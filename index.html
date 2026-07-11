@@ -147,11 +147,32 @@
   .hostRow button{background:var(--purple);border:none;color:#fff;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;}
   .hostNote{font-size:11px;color:var(--muted);margin-top:4px;}
   .rigTag{display:inline-block;background:#3a2557;color:#c9a2ff;font-size:10px;padding:2px 6px;border-radius:5px;margin-left:6px;}
-  .plyRow{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;}
-  .plyRow .nm{font-weight:700;}
-  .plyRow .bal{color:var(--gold);}
-  .plyRow .btns{display:flex;gap:4px;}
-  .plyRow .btns button{background:#26303c;border:none;color:#fff;width:24px;height:24px;border-radius:5px;cursor:pointer;font-size:13px;}
+  .plyRow{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;font-size:13px;}
+  .plyRow .nm{font-weight:700;font-size:14px;}
+  .plyRow .bal{color:var(--gold);font-weight:800;font-size:15px;}
+  .plyRow .btns{display:flex;gap:6px;}
+  .plyRow .btns button{background:#26303c;border:1px solid var(--border);color:#fff;min-width:40px;height:36px;padding:0 10px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;}
+  .plyRow .btns button:hover{background:#2f3b49;}
+  .plyRow .btns button.danger{background:var(--red-dark);}
+  .plyRow .btns button.danger:hover{background:#8c1a29;}
+  .plyRow .btns button.ok{background:var(--green-dark);}
+  .plyRow .btns button.ok:hover{background:#0c9e42;}
+  .plyRow .customAdj{display:flex;gap:6px;align-items:center;}
+  .plyRow .customAdj input{width:70px;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 6px;font-size:13px;text-align:center;}
+  .adminSearch{width:100%;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:10px;padding:11px 14px;font-size:13px;margin-bottom:10px;}
+  .adminOverview{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px;}
+  .adminOverview .ov{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;}
+  .adminOverview .ov .n{font-size:20px;font-weight:800;color:var(--gold);}
+  .adminOverview .ov .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:2px;}
+  .settingsGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media(max-width:520px){.settingsGrid{grid-template-columns:1fr;}}
+  .toggleRow{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+  .toggleRow span{font-size:13px;font-weight:700;}
+  .bigSwitch{position:relative;width:46px;height:26px;background:#2a3340;border-radius:20px;cursor:pointer;flex-shrink:0;}
+  .bigSwitch.on{background:var(--green-dark);}
+  .bigSwitch .knob{position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:left .15s;}
+  .bigSwitch.on .knob{left:23px;}
+  .saveSettingsBtn{width:100%;padding:12px 0;margin-top:12px;border:none;border-radius:8px;background:linear-gradient(180deg,var(--gold) 0%,#b57a00 100%);color:#111;font-weight:800;font-size:14px;cursor:pointer;}
   .reqRow{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;}
   .reqRow .top{display:flex;justify-content:space-between;margin-bottom:6px;}
   .reqRow .btns{display:flex;gap:6px;}
@@ -466,11 +487,28 @@
 
 <!-- HOST PANEL MODAL -->
 <div class="modalOverlay" id="hostModal">
-  <div class="modalBox">
+  <div class="modalBox" style="max-width:640px;">
     <h3>⚙️ Host Panel <span class="rigTag">admin only</span></h3>
+
+    <div class="adminOverview" id="adminOverview"></div>
+
+    <div class="hostSection">
+      <h4>⚡ Site controls</h4>
+      <div class="settingsGrid">
+        <div class="toggleRow"><span>Deposits enabled</span><div class="bigSwitch" id="toggleDeposits" onclick="toggleSiteSetting('allowDeposits')"><div class="knob"></div></div></div>
+        <div class="toggleRow"><span>Withdrawals enabled</span><div class="bigSwitch" id="toggleWithdraws" onclick="toggleSiteSetting('allowWithdraws')"><div class="knob"></div></div></div>
+        <div class="toggleRow"><span>Referral bonus enabled</span><div class="bigSwitch" id="toggleReferral" onclick="toggleSiteSetting('referralEnabled')"><div class="knob"></div></div></div>
+        <div class="field"><label>Referral bonus %</label><input type="number" id="settingReferralPct" min="0" max="100" step="1"></div>
+        <div class="field"><label>Minimum bet (৳)</label><input type="number" id="settingMinBet" min="1" step="1"></div>
+        <div class="field"><label>Support contact note</label><input type="text" id="settingSupportNote" placeholder="e.g. WhatsApp +880..."></div>
+      </div>
+      <button class="saveSettingsBtn" onclick="saveGlobalSettings()">Save site settings</button>
+      <div class="hostNote" id="settingsSaveStatus"></div>
+    </div>
 
     <div class="hostSection">
       <h4>👥 Players &amp; balances</h4>
+      <input type="text" class="adminSearch" id="playerSearch" placeholder="Search by name or email…" oninput="renderHostPlayerList()">
       <div id="hostPlayerList"></div>
     </div>
 
@@ -569,8 +607,13 @@ function saveState(){
   if (!firebaseReady || !db || !currentUser) return;
   const p = currentProfile();
   if (!p) return;
-  const { status, role, uid, email, createdAt, balance, referralBonusAwarded, ...safeFields } = p;
-  db.collection('users').doc(currentUser.uid).set(safeFields, { merge:true }).catch(err=>console.error('saveState', err));
+  // balance IS included here on purpose — a player has to be able to write
+  // their own balance for gameplay to work at all. What they can NEVER
+  // write (enforced server-side in firestore.rules, not just here) is
+  // role, status, uid, email, createdAt, or referralBonusAwarded.
+  const { status, role, uid, email, createdAt, referralBonusAwarded, ...safeFields } = p;
+  db.collection('users').doc(currentUser.uid).set(safeFields, { merge:true })
+    .catch(err=>{ console.error('saveState', err); showToast('Could not save — please check your connection.', 'error'); });
 }
 function currentProfile(){ return state.profiles.find(p=>p.id===state.currentProfileId) || null; }
 function fmt(n){ return (n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
