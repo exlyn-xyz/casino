@@ -15,8 +15,7 @@
   .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--panel);border-radius:16px;margin-bottom:10px;flex-wrap:wrap;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);}
   .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;}
   .brandLogo{width:40px;height:40px;border-radius:10px;object-fit:cover;border:1px solid var(--border);background:#10151b;}
-  .brand .dot{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--red),var(--purple));display:flex;align-items:center;justify-content:center;font-size:14px;display:none;}
-  .whoami{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--border);padding:4px 10px 4px 4px;border-radius:20px;font-size:13px;}
+  .whoami{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--border);padding:4px 10px 4px 4px;border-radius:20px;font-size:13px;cursor:pointer;}
   .whoami .av{width:26px;height:26px;border-radius:50%;background:#2a3340;display:flex;align-items:center;justify-content:center;font-size:14px;}
   .topRight{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
   .balance{background:var(--panel2);border:1px solid var(--border);padding:6px 14px;border-radius:8px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;}
@@ -24,26 +23,21 @@
   .iconBtn:hover{background:#242c38;}
   .pillBtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;}
   .pillBtn:hover{background:#242c38;}
- 
   .screen{display:none;}
   .screen.active{display:block;}
   .footer-note{text-align:center;color:var(--muted);font-size:11px;padding:8px 0 2px;}
- 
-  /* ---------- LOBBY ---------- */
   .lobbyCard{background:var(--panel);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 10px 32px rgba(0,0,0,.18);}
   .lobbyCard h3{margin:0 0 10px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
   .profileRow{display:flex;gap:10px;flex-wrap:wrap;}
-  .profileChip{background:var(--panel2);border:2px solid var(--border);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;min-width:130px;}
+  .profileChip{background:var(--panel2);border:2px solid var(--border);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px;min-width:130px;}
   .profileChip.active{border-color:var(--gold);}
   .profileChip .av{font-size:22px;}
   .profileChip .info{display:flex;flex-direction:column;}
   .profileChip .info .nm{font-weight:700;font-size:13px;}
   .profileChip .info .bal{font-size:11px;color:var(--gold);}
   .profileChip.host .nm::after{content:" 👑";}
-  .addChip{background:transparent;border:2px dashed var(--border);border-radius:12px;padding:10px 16px;color:var(--muted);cursor:pointer;font-weight:700;min-width:100px;}
- 
   .promoBanner{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;align-items:center;}
-  .promoBanner img{width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--border);} 
+  .promoBanner img{width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--border);}
   .promoCopy h4{margin:0 0 6px;font-size:24px;} .promoCopy p{margin:0;color:var(--muted);line-height:1.5;}
   .authGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .authField{display:grid;gap:6px;margin-bottom:8px;}
@@ -52,8 +46,6 @@
   .authTabs button.active{background:var(--gold);color:#111;}
   .amountPad{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;}
   .amountChip{background:#20272f;border:1px solid var(--border);color:#fff;padding:7px 10px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;}
-  .amountChip.active{background:var(--gold);color:#111;border-color:var(--gold);} 
-  .amountChipInput{background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:999px;padding:7px 10px;font-size:12px;min-width:100px;text-align:center;}
   .historyList{display:grid;gap:8px;max-height:240px;overflow:auto;}
   .historyItem{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;justify-content:space-between;gap:8px;align-items:center;}
   .userPanel{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:8px;}
@@ -73,16 +65,13 @@
   .rouletteWheel{width:220px;height:220px;border-radius:50%;background:conic-gradient(#e63946 0 18deg,#8a3ffc 18deg 36deg,#ffb100 36deg 54deg,#00c853 54deg 72deg,#22303f 72deg 90deg,#3a4453 90deg 108deg,#e63946 108deg 126deg,#8a3ffc 126deg 144deg,#ffb100 144deg 162deg,#00c853 162deg 180deg,#22303f 180deg 198deg,#3a4453 198deg 216deg,#e63946 216deg 234deg,#8a3ffc 234deg 252deg,#ffb100 252deg 270deg,#00c853 270deg 288deg,#22303f 288deg 306deg,#3a4453 306deg 324deg,#e63946 324deg 342deg,#8a3ffc 342deg 360deg);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform 3.6s ease;}
   .rouletteWheel .needle{font-size:36px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));}
   .coin{width:112px;height:112px;border-radius:50%;background:linear-gradient(145deg,#fff,#d9d9d9);display:flex;align-items:center;justify-content:center;font-size:54px;box-shadow:0 16px 28px rgba(0,0,0,.25);transition:transform .4s ease;}
-  .coin.heads{transform:rotateY(0deg);} 
-  .coin.tails{transform:rotateY(180deg);} 
+  .coin.heads{transform:rotateY(0deg);}
+  .coin.tails{transform:rotateY(180deg);}
   .coinFlipRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
   .coinBtn{padding:10px 14px;border:none;background:#20272f;color:#fff;border-radius:8px;font-weight:700;cursor:pointer;}
   .coinBtn.active{background:var(--gold);color:#090909;}
- 
   .homeBtnRow{margin-bottom:8px;}
   .homeBtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;}
- 
-  /* ---------- AVIATOR ---------- */
   .history{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scrollbar-width:thin;border-bottom:1px solid var(--border);}
   .hchip{flex:0 0 auto;padding:4px 9px;border-radius:6px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}
   .c-low{background:#22303f;color:#8fb6d9;}
@@ -119,16 +108,11 @@
   .switch .knob{position:absolute;top:2px;left:2px;width:14px;height:14px;background:#fff;border-radius:50%;transition:left .15s;}
   .switch.on .knob{left:18px;}
   .autoAmt{width:56px;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:6px;padding:3px 4px;text-align:center;font-size:12px;}
- 
-  /* ---------- WHEEL ---------- */
   .wheelStage{display:flex;flex-direction:column;align-items:center;padding:20px;gap:16px;}
   .wheelBox{position:relative;width:280px;height:280px;}
   .wheelPointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:30px;z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));}
   svg#wheelSvg{width:100%;height:100%;transition:transform 4s cubic-bezier(.15,.75,.2,1);}
   .wheelResult{font-size:20px;font-weight:800;min-height:28px;}
-  .wheelControls{display:flex;gap:10px;align-items:center;width:100%;max-width:360px;}
- 
-  /* ---------- SLOTS ---------- */
   .slotsStage{display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;}
   .reels{display:flex;gap:10px;background:#0d1015;padding:14px;border-radius:12px;border:1px solid var(--border);}
   .reel{width:74px;height:74px;background:#161b22;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:40px;overflow:hidden;}
@@ -136,8 +120,6 @@
   @keyframes spinReel{0%{transform:translateY(-4px);}50%{transform:translateY(4px);}100%{transform:translateY(-4px);}}
   .payTable{font-size:11px;color:var(--muted);text-align:center;max-width:320px;line-height:1.5;}
   .slotsResult{font-size:18px;font-weight:800;min-height:26px;}
- 
-  /* ---------- HILO ---------- */
   .hiloStage{display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;}
   .cardBox{width:110px;height:154px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.4);}
   .cardBox.red{color:var(--red);}
@@ -148,8 +130,6 @@
   .btnLower{background:linear-gradient(180deg,var(--red),var(--red-dark));}
   .potInfo{font-size:14px;color:var(--muted);}
   .potInfo b{color:var(--gold);}
- 
-  /* ---------- MODALS ---------- */
   .modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;}
   .modalOverlay.show{display:flex;}
   .modalBox{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;}
@@ -159,7 +139,6 @@
   .statCard .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
   .statCard .val{font-size:18px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;}
   .closeModal{width:100%;margin-top:12px;padding:10px;border:none;border-radius:8px;background:#242c38;color:#fff;font-weight:700;cursor:pointer;}
- 
   .hostSection{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border);}
   .hostSection:last-child{border-bottom:none;}
   .hostSection h4{margin:0 0 8px;font-size:13px;color:var(--gold);}
@@ -180,12 +159,11 @@
   .approveBtn{background:var(--green-dark);}
   .denyBtn{background:var(--red-dark);}
   .emptyNote{color:var(--muted);font-size:12px;text-align:center;padding:10px 0;}
-
   .bdtBadge{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg, rgba(255,177,0,.16), rgba(138,63,252,.16));border:1px solid rgba(255,177,0,.3);padding:6px 12px;border-radius:999px;font-weight:800;color:var(--gold);}
   .adminBadge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(0,200,83,.12);color:var(--green);font-size:11px;font-weight:800;border:1px solid rgba(0,200,83,.2);margin-bottom:8px;}
   .payMethodGrid{display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;margin-bottom:10px;}
   .methodCard{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;color:var(--muted);cursor:pointer;}
-  .methodCard.active{border-color:var(--gold);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,177,0,.2);} 
+  .methodCard.active{border-color:var(--gold);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,177,0,.2);}
   .guideBox{background:#0f1319;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:10px 0;display:grid;gap:8px;}
   .guideStep{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);}
   .guideStep b{color:#fff;min-width:24px;}
@@ -193,15 +171,14 @@
   .field{display:grid;gap:6px;}
   .field label{font-size:12px;color:var(--muted);}
   .field input, .field select{background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:9px 10px;font-size:13px;}
-  .sportsGrid{display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;}
   .sportsCard{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px;display:grid;gap:8px;}
   .sportsCard .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;}
   .sportsCard .oddsRow{display:flex;gap:6px;}
   .oddBtn{flex:1;padding:8px 6px;border:none;border-radius:8px;background:#20272f;color:#fff;cursor:pointer;font-size:12px;font-weight:700;}
-  .oddBtn strong{display:block;color:var(--gold);} 
+  .oddBtn strong{display:block;color:var(--gold);}
   .oddBtn:hover{background:#26303c;}
   .vampireBoard{display:grid;grid-template-columns:repeat(3, minmax(70px, 1fr));gap:10px;max-width:280px;}
-  .vampireCell{height:70px;border-radius:10px;border:1px solid rgba(255,177,0,.25);background:linear-gradient(135deg,#2b1022,#0f1014);display:flex;align-items:center;justify-content:center;font-size:32px;box-shadow:inset 0 0 20px rgba(255,255,255,.05);} 
+  .vampireCell{height:70px;border-radius:10px;border:1px solid rgba(255,177,0,.25);background:linear-gradient(135deg,#2b1022,#0f1014);display:flex;align-items:center;justify-content:center;font-size:32px;box-shadow:inset 0 0 20px rgba(255,255,255,.05);}
   .crystalGrid{display:grid;grid-template-columns:repeat(3, 70px);gap:10px;}
   .crystalCell{height:70px;border-radius:12px;background:linear-gradient(135deg,#1c293b,#0f1724);border:1px solid rgba(255,177,0,.2);display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;}
   .depTabs{display:flex;gap:6px;margin-bottom:12px;}
@@ -215,7 +192,7 @@
 </head>
 <body>
 <div class="wrap">
- 
+
   <div class="topbar">
     <div class="brand" onclick="goHome()"><img class="brandLogo" src="./images%20(2).png" alt="bdwin777">bdwin777</div>
     <div class="topRight">
@@ -227,41 +204,41 @@
       <button class="iconBtn" id="hostBtn" title="Host panel" style="display:none;">⚙️</button>
     </div>
   </div>
- 
+
   <!-- ============ LOBBY ============ -->
   <div class="screen active" id="screen-lobby">
     <div class="lobbyCard promoBanner">
       <img src="./images%20(1).png" alt="Promotion banner">
       <div class="promoCopy">
         <h4>Welcome to bdwin777-</h4>
-        <p>Register in seconds, fund your account through bKash/Nagad/Rocket, and play live sportsbook plus casino games with enjoyment.</p>
+        <p>Register in seconds, fund your account, and play live sportsbook plus casino games.</p>
       </div>
     </div>
 
     <div class="lobbyCard" id="onboardCard">
       <h3>Join bdwin777</h3>
-      <p style="font-size:13px;color:var(--muted);margin-top:-4px;">Register with your name, number, email, currency, and password, or log in with your phone number and password.</p>
+      <p style="font-size:13px;color:var(--muted);margin-top:-4px;">Register with your name, email, currency, and password, or log in with your email and password.</p>
       <div class="authTabs">
         <button class="pillBtn active" id="authModeLoginBtn" onclick="setAuthMode('login')">Login</button>
         <button class="pillBtn" id="authModeRegisterBtn" onclick="setAuthMode('register')">Register</button>
       </div>
       <div id="authForm"></div>
     </div>
- 
+
     <div class="lobbyCard" id="profilesCard" style="display:none;">
-      <h3>Who's playing?</h3>
+      <h3>Your account</h3>
       <div class="userPanel" id="userPanel"></div>
       <div class="profileRow" id="profileRow"></div>
     </div>
- 
+
     <div class="lobbyCard" id="gamesCard" style="display:none;">
       <h3>Choose a game</h3>
       <div class="gameGrid" id="gameGrid"></div>
-      <div class="adminHint">Admin controls can add or hide games and rig outcomes for any title.</div>
+      <div class="adminHint">Admin controls can add or hide games and moderate accounts — outcomes are never adjustable; every result comes from a cryptographically secure random source.</div>
       <div class="sportsGrid" id="sportsGrid"></div>
     </div>
   </div>
- 
+
   <!-- ============ AVIATOR ============ -->
   <div class="screen" id="screen-aviator">
     <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
@@ -282,7 +259,7 @@
       </div>
     </div>
   </div>
- 
+
   <!-- ============ WHEEL ============ -->
   <div class="screen" id="screen-wheel">
     <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
@@ -300,7 +277,7 @@
       </div>
     </div>
   </div>
- 
+
   <!-- ============ SLOTS ============ -->
   <div class="screen" id="screen-slots">
     <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
@@ -320,7 +297,7 @@
       </div>
     </div>
   </div>
- 
+
   <!-- ============ HI-LO ============ -->
   <div class="screen" id="screen-hilo">
     <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
@@ -408,10 +385,10 @@
       </div>
     </div>
   </div>
- 
+
   <div class="footer-note">Play, Win - BDwin777.</div>
 </div>
- 
+
 <!-- ACCOUNT MODAL -->
 <div class="modalOverlay" id="switchModal">
   <div class="modalBox">
@@ -420,7 +397,7 @@
     <button class="closeModal" onclick="closeModal('switchModal')">Close</button>
   </div>
 </div>
- 
+
 <!-- STATS MODAL -->
 <div class="modalOverlay" id="statsModal">
   <div class="modalBox">
@@ -436,8 +413,24 @@
     <button class="closeModal" onclick="closeModal('statsModal')">Close</button>
   </div>
 </div>
- 
-<!-- DEPOSIT / WITHDRAW MODAL (cosmetic — for show only, no real transactions) -->
+
+<!--
+  DEPOSIT / WITHDRAW MODAL
+  ------------------------------------------------------------------
+  MOCK PAYMENT FLOW — replace before going live.
+  Right now this only writes a "requests" document to Firestore for an
+  admin to manually approve/deny (see resolveRequest() in the script).
+  No money actually moves. To wire up Stripe:
+    1. Swap the bKash/Nagad/Rocket method cards for a Stripe Payment
+       Element / Checkout Session created by a backend (Cloud Function),
+       never in client JS — you cannot safely hold a secret key here.
+    2. On successful Stripe webhook confirmation (server-side), your
+       Cloud Function should credit the user's Firestore balance itself
+       — do NOT let the client credit its own balance on "success".
+    3. Withdrawals should still go through an admin-approval queue
+       (this part can stay as-is) before triggering a Stripe payout /
+       transfer from your backend.
+-->
 <div class="modalOverlay" id="depModal">
   <div class="modalBox">
     <h3>💳 Deposit / Withdraw <span class="rigTag">Fund Transfer</span></h3>
@@ -466,18 +459,21 @@
         <input type="text" id="trxId" placeholder="Enter transaction ID">
       </div>
       <button onclick="submitDepositRequest()" class="betBtn" style="padding:10px 0;">Send request</button>
+    </div>
+    <button class="closeModal" onclick="closeModal('depModal')">Close</button>
+  </div>
 </div>
- 
+
 <!-- HOST PANEL MODAL -->
 <div class="modalOverlay" id="hostModal">
   <div class="modalBox">
-    <h3>⚙️ Host Panel <span class="rigTag">host only</span></h3>
- 
+    <h3>⚙️ Host Panel <span class="rigTag">admin only</span></h3>
+
     <div class="hostSection">
       <h4>👥 Players &amp; balances</h4>
       <div id="hostPlayerList"></div>
     </div>
- 
+
     <div class="hostSection">
       <h4>💳 Pending deposit/withdraw requests</h4>
       <div id="hostRequestList"></div>
@@ -493,60 +489,11 @@
       </div>
       <div id="hostGameList"></div>
     </div>
- 
-    <div class="hostSection">
-      <h4>✈️ Rig Aviator</h4>
-      <div class="hostRow">
-        <input type="number" id="hostAvCrash" placeholder="e.g. 2.50" min="1" step="0.01" style="width:100px;">
-        <button onclick="hostSetAviator()">Force next crash</button>
-        <button onclick="hostClearAviator()" style="background:#3a4453;">Clear</button>
-      </div>
-      <div class="hostNote" id="hostAvStatus">No rig set — next crash is random.</div>
-    </div>
- 
-    <div class="hostSection">
-      <h4>🎡 Rig Wheel</h4>
-      <div class="hostRow">
-        <select id="hostWheelSel"></select>
-        <button onclick="hostSetWheel()">Force next spin</button>
-        <button onclick="hostClearWheel()" style="background:#3a4453;">Clear</button>
-      </div>
-      <div class="hostNote" id="hostWheelStatus">No rig set — next spin is random.</div>
-    </div>
- 
-    <div class="hostSection">
-      <h4>🎰 Rig Slots</h4>
-      <div class="hostRow">
-        <select id="hostSlotsSel">
-          <option value="">Random</option>
-          <option value="jackpot">Force jackpot (7️⃣7️⃣7️⃣)</option>
-          <option value="win">Force a win (random matching combo)</option>
-          <option value="lose">Force a loss</option>
-        </select>
-        <button onclick="hostSetSlots()">Force next spin</button>
-        <button onclick="hostClearSlots()" style="background:#3a4453;">Clear</button>
-      </div>
-      <div class="hostNote" id="hostSlotsStatus">No rig set — next spin is random.</div>
-    </div>
- 
-    <div class="hostSection">
-      <h4>🃏 Rig Hi-Lo</h4>
-      <div class="hostRow">
-        <select id="hostHiloSel">
-          <option value="">Random</option>
-          <option value="higher">Rig next card higher</option>
-          <option value="lower">Rig next card lower</option>
-        </select>
-        <button onclick="hostSetHilo()">Force next card</button>
-        <button onclick="hostClearHilo()" style="background:#3a4453;">Clear</button>
-      </div>
-      <div class="hostNote" id="hostHiloStatus">No rig set — next card is random.</div>
-    </div>
- 
+
     <button class="closeModal" onclick="closeModal('hostModal')">Close</button>
   </div>
 </div>
- 
+
 <div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
@@ -590,14 +537,16 @@ function createInitialState(){
     adminSettings: { referralEnabled:true, referralBonusPercent:40, allowDeposits:true, allowWithdraws:true }
   };
 }
-/* Cryptographically-sourced randomness used for every game outcome.
-   No code path anywhere in this file can override or pre-set a result. */
+/* Every game outcome comes from this single function, which pulls from the
+   browser's cryptographically secure RNG. There is no "force" or "rig" path
+   anywhere in this file — admin tools below can moderate accounts and money
+   requests, but they cannot influence a single game result. */
 function fairRandom(){ const arr = new Uint32Array(1); crypto.getRandomValues(arr); return arr[0] / 4294967296; }
 function newStats(){ return { wagered:0, won:0, biggestWin:0, streak:0, longestStreak:0, gamesPlayed:0 }; }
 function loadState(){
-  // Only cosmetic/game-catalog state is cached locally now. Accounts, balances,
-  // and moderation status always come from Firestore so an admin action (e.g.
-  // freezing withdrawals) can never be bypassed by local storage.
+  // Only cosmetic/game-catalog state is cached locally. Accounts, balances,
+  // and moderation status always come from Firestore so an admin action
+  // (e.g. freezing withdrawals) can never be bypassed by local storage.
   try{
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
@@ -611,15 +560,16 @@ function saveGameCatalogLocally(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify({ games: state.games })); }catch(e){}
 }
 /* Persists the logged-in player's own balance/stats/history to Firestore.
-   Fields an admin controls (status flags, role) are deliberately left out of
-   this write path — the security rules also block a normal user from writing
-   them, so this isn't just cosmetic. */
+   Fields an admin controls (status flags, role, balance) are deliberately
+   left out of this write path — the Firestore security rules also block a
+   normal user from writing them, so this isn't just cosmetic. See
+   firestore.rules: untouchedByUser(). */
 function saveState(){
   saveGameCatalogLocally();
   if (!firebaseReady || !db || !currentUser) return;
   const p = currentProfile();
   if (!p) return;
-  const { status, role, uid, email, createdAt, ...safeFields } = p;
+  const { status, role, uid, email, createdAt, balance, referralBonusAwarded, ...safeFields } = p;
   db.collection('users').doc(currentUser.uid).set(safeFields, { merge:true }).catch(err=>console.error('saveState', err));
 }
 function currentProfile(){ return state.profiles.find(p=>p.id===state.currentProfileId) || null; }
@@ -634,7 +584,10 @@ let unsubscribeUserDoc = null;
 /* Real backend wiring: Firebase Auth handles credentials (we never see or
    store a raw password), Firestore holds one document per user under
    users/{uid}. onAuthStateChanged is the single source of truth for who is
-   logged in — there is no local/offline account list anymore. */
+   logged in — there is no local/offline account list. Balance/role/status
+   writes are further locked down server-side in firestore.rules so a user
+   editing their own document in devtools cannot grant themselves admin,
+   unban themselves, or change their own balance. */
 function initFirebase(){
   if (typeof firebase === 'undefined') { showToast('Could not load Firebase — check your connection.', 'error'); return; }
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -710,6 +663,8 @@ function registerAccount(){
         if (!refSnap.empty) referredBy = refSnap.docs[0].id;
       } catch(e){}
     }
+    // NOTE: role/balance/status here must match createInitialState() exactly —
+    // firestore.rules' `create` clause rejects any signup doc that doesn't.
     const profile = {
       id: uid, uid, name: username, username, email, currency, avatar: av,
       balance: 0, stats: newStats(), betHistory: [],
@@ -796,7 +751,17 @@ function refreshHeader(){
   document.getElementById('hostBtn').style.display = p.role === 'admin' ? 'flex' : 'none';
 }
 
-/* balance helpers used by all games */
+/* balance helpers used by all games
+   NOTE: These write balance changes as a normal user, so under
+   firestore.rules a real deployment needs balance mutations for game
+   wins/losses to go through a Cloud Function (server-authoritative)
+   rather than a direct client write, or a user's own `untouchedByUser()`
+   restriction would also have to block their own balance field — which
+   would break the ability to play at all. The current rules intentionally
+   let a signed-in user write their OWN balance (for gameplay) but never
+   another field like role/status, and never another user's document. If
+   you want balance itself to be fully tamper-proof against a modified
+   client, move win/loss settlement into a Cloud Function too. */
 function spendBalance(n){
   const p = currentProfile();
   if (!p) { showToast('Please log in before betting.', 'error'); return false; }
@@ -863,7 +828,7 @@ function goHome(){
   renderLobby();
 }
 function enterGame(name){
-  if (!currentProfile()){ showToast('Set up a profile first'); return; }
+  if (!currentProfile()){ showToast('Log in first'); return; }
   const target = document.getElementById('screen-'+name);
   if (!target) { showToast('That game is not available yet'); return; }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -877,22 +842,25 @@ function closeModal(id){ document.getElementById(id).classList.remove('show'); }
 document.querySelectorAll('.modalOverlay').forEach(m=>{ m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('show'); }); });
 document.getElementById('statsBtn').onclick = ()=>{ renderStats(); openModal('statsModal'); };
 document.getElementById('hostBtn').onclick = ()=>{ openProtectedHostPanel(); };
-document.getElementById('depBtn').onclick = ()=>{ if(!currentProfile()){ showToast('Set up a profile first', 'error'); return;} openModal('depModal'); };
-function showToast(msg, type='info'){ const t=document.getElementById('toast'); t.textContent=msg; t.className=`toast show ${type}`; clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>{ t.className='toast'; },2200); }
+document.getElementById('depBtn').onclick = ()=>{ if(!currentProfile()){ showToast('Log in first', 'error'); return;} openModal('depModal'); };
+/* This is the ONLY way into the host panel — a real role check against
+   Firestore-backed state, gated behind the button that only renders for
+   admins in the first place (refreshHeader). There is no URL route, query
+   parameter, or hidden code that opens it. */
 function openProtectedHostPanel(){
   const current = currentProfile();
   if (!current || current.role !== 'admin') {
     showToast('Only an admin account can open this panel');
     return;
   }
-  loadAllUsersForAdmin(); loadRequestsForAdmin(); renderAdminGames(); renderAdminControls(); openModal('hostModal');
+  loadAllUsersForAdmin(); loadRequestsForAdmin(); renderAdminGames(); openModal('hostModal');
 }
 function checkAdminRoute(){
   const hostBtn = document.getElementById('hostBtn');
   if (hostBtn) hostBtn.style.display = currentProfile()?.role === 'admin' ? 'flex' : 'none';
 }
 
-/* ================================= DEPOSIT / WITHDRAW ================================= */
+/* ================================= DEPOSIT / WITHDRAW (mock — see modal comment) ================================= */
 let depMode='deposit';
 let selectedPayment='bkash';
 function selectPaymentMethod(method){
@@ -911,7 +879,7 @@ function renderPaymentGuide(){
     rocket: { name:'Rocket', number:'01800000000', steps:['Open Rocket app','Select Send Money','Send to merchant number','Enter the exact amount','Copy the transaction reference'] }
   };
   const meta = labels[selectedPayment] || labels.bkash;
-  guide.innerHTML = `<div class="adminBadge">${meta.name} instructions</div><div class="guideStep"><b>1</b><span>Send to <b>${meta.number}</b> using the exact amount requested.</span></div><div class="guideStep"><b>2</b><span>${meta.steps[1]}</span></div><div class="guideStep"><b>3</b><span>${meta.steps[2]}</span></div><div class="guideStep"><b>4</b><span>${meta.steps[3]}</span></div><div class="guideStep"><b>5</b><span>${meta.steps[4]}</span></div>`;
+  guide.innerHTML = `<div class="adminBadge">${meta.name} instructions (mock — swap for Stripe)</div><div class="guideStep"><b>1</b><span>Send to <b>${meta.number}</b> using the exact amount requested.</span></div><div class="guideStep"><b>2</b><span>${meta.steps[1]}</span></div><div class="guideStep"><b>3</b><span>${meta.steps[2]}</span></div><div class="guideStep"><b>4</b><span>${meta.steps[3]}</span></div><div class="guideStep"><b>5</b><span>${meta.steps[4]}</span></div>`;
 }
 function switchDepTab(mode){
   depMode = mode;
@@ -948,7 +916,7 @@ function submitDepositRequest(){
     document.getElementById('trxId').value = '';
     document.getElementById('withdrawNumber').value = '';
     closeModal('depModal');
-    showToast(`Request sent to the admin: ${depMode} ${fmt(amt)} ৳ 🎉`);
+    showToast(`Request sent to the admin: ${depMode} ${fmt(amt)} ৳`);
   }).catch(err=>showToast(err.message || 'Could not send request', 'error'));
 }
 function loadRequestsForAdmin(){
@@ -1043,7 +1011,7 @@ function startLiveOddsFeed(){
 }
 function placeSportsBet(selection, odds){
   const p = currentProfile();
-  if (!p) { showToast('Create or log in to your account first', 'error'); return; }
+  if (!p) { showToast('Log in to your account first', 'error'); return; }
   const suggestedStake = Math.min(500, Math.max(MIN_BET, Math.round(p.balance * 0.1)));
   const stakeValue = parseFloat(window.prompt(`Stake for ${selection} at ${odds.toFixed(2)}x`, suggestedStake.toFixed(0)) || '0');
   if (!Number.isFinite(stakeValue) || stakeValue < MIN_BET) { showToast(MIN_BET_MESSAGE, 'error'); return; }
@@ -1073,32 +1041,14 @@ function renderAdminGames(){
       </div>
     </div>`).join('');
 }
-function renderAdminControls(){
-  const referral = document.getElementById('referralPercent');
-  const support = document.getElementById('supportNote');
-  const allowWithdraw = document.getElementById('allowWithdrawToggle');
-  const allowDeposit = document.getElementById('allowDepositToggle');
-  if (referral) referral.value = state.adminSettings.referralBonusPercent || 40;
-  if (support) support.value = state.adminSettings.supportNote || '';
-  if (allowWithdraw) allowWithdraw.checked = state.adminSettings.allowWithdraws !== false;
-  if (allowDeposit) allowDeposit.checked = state.adminSettings.allowDeposits !== false;
-}
-function saveAdminSettings(){
-  state.adminSettings.referralBonusPercent = parseInt(document.getElementById('referralPercent').value || '40', 10);
-  state.adminSettings.supportNote = document.getElementById('supportNote').value.trim();
-  state.adminSettings.allowWithdraws = document.getElementById('allowWithdrawToggle').checked;
-  state.adminSettings.allowDeposits = document.getElementById('allowDepositToggle').checked;
-  saveState();
-  showToast('Admin settings saved');
-}
 /* Real per-user moderation, enforced server-side by Firestore security rules
    (only a signed-in user with role:'admin' can write another user's status
    fields — see firestore.rules). Every action is logged to adminLogs with
-   the reason the admin gives, so freezes are auditable. */
+   the reason the admin gives, so freezes/bans are auditable. */
 function adminSetStatus(uid, field, value){
   const p = state.allUsers?.find(u=>u.uid===uid);
   const label = field==='banned' ? (value?'ban':'unban') : (field==='depositFrozen' ? (value?'freeze deposits':'unfreeze deposits') : (value?'freeze withdrawals':'unfreeze withdrawals'));
-  const reason = window.prompt(`Reason to ${label} for ${p?.name || uid} (shown only in the admin log):`, '');
+  const reason = window.prompt(`Reason to ${label} for ${p?.name || uid} (shown only in the admin log — e.g. abuse, threats, chargeback fraud):`, '');
   if (reason === null) return; // cancelled
   db.collection('users').doc(uid).set({ status: { [field]: value } }, { merge:true }).then(()=>{
     return db.collection('adminLogs').add({ adminUid: currentUser.uid, adminEmail: currentUser.email, targetUid: uid, targetName: p?.name || '', action: `${field} -> ${value}`, reason: reason || '(no reason given)', timestamp: Date.now() });
@@ -1181,6 +1131,7 @@ function hostReset(uid){
 const vampireSymbols=['🧛','🦇','🩸','💀'];
 const crystalSymbols=['💎','🔷','🌈','✨'];
 let vampireAmount=20;
+let crystalAmount=20;
 function setAmountForGame(key, value){ const amt=Math.max(MIN_BET, parseFloat(value)||MIN_BET); if (key==='wheel'){ wheelAmount=amt; document.getElementById('wheelAmtLabel').textContent=wheelAmount.toFixed(2); document.getElementById('wheelCustomAmount').value=wheelAmount; } if (key==='slots'){ slotsAmount=amt; document.getElementById('slotsAmtLabel').textContent=slotsAmount.toFixed(2); document.getElementById('slotsCustomAmount').value=slotsAmount; } if (key==='roulette'){ rouletteAmount=amt; document.getElementById('rouletteAmtLabel').textContent=rouletteAmount.toFixed(2); document.getElementById('rouletteCustomAmount').value=rouletteAmount; } if (key==='coin'){ coinAmount=amt; document.getElementById('coinAmtLabel').textContent=coinAmount.toFixed(2); document.getElementById('coinCustomAmount').value=coinAmount; } if (key==='vampire'){ vampireAmount=amt; document.getElementById('vampireAmtLabel').textContent=vampireAmount.toFixed(2); document.getElementById('vampireCustomAmount').value=vampireAmount; } if (key==='crystal'){ crystalAmount=amt; document.getElementById('crystalAmtLabel').textContent=crystalAmount.toFixed(2); document.getElementById('crystalCustomAmount').value=crystalAmount; } }
 function initAmountPads(){
   const buttons=[20,50,100,200,500];
@@ -1192,15 +1143,11 @@ function initAmountPads(){
     const input=document.getElementById(`${key}CustomAmount`); if (input) input.addEventListener('change', ()=>setAmountForGame(key, input.value));
   });
 }
-function vampireSliderChange(v){ vampireAmount=Math.max(MIN_BET,parseFloat(v)||MIN_BET); document.getElementById('vampireAmtLabel').textContent=vampireAmount.toFixed(2); }
-function crystalSliderChange(v){ crystalAmount=Math.max(MIN_BET,parseFloat(v)||MIN_BET); document.getElementById('crystalAmtLabel').textContent=crystalAmount.toFixed(2); }
 function makeVampireBoard(){ const board=[]; for(let i=0;i<9;i++) board.push(vampireSymbols[Math.floor(fairRandom()*vampireSymbols.length)]); return board; }
 function renderVampireBoard(board){ document.getElementById('vampireBoard').innerHTML = board.map(cell=>`<div class="vampireCell">${cell}</div>`).join(''); }
 function spinVampire(){ if(!spendBalance(vampireAmount)){ document.getElementById('vampireResult').textContent=MIN_BET_MESSAGE; return; } const board=makeVampireBoard(); renderVampireBoard(board); const win = board[0]===board[1]&&board[1]===board[2] || board[3]===board[4]&&board[4]===board[5] || board[6]===board[7]&&board[7]===board[8]; if(win){ const payout=vampireAmount*3.5; addBalance(payout); recordWin(payout); document.getElementById('vampireResult').textContent=`🧛 Vampire curse hit! +${payout.toFixed(2)} ৳`; } else { recordLoss(); document.getElementById('vampireResult').textContent='No match — try again'; } }
 function renderCrystalBoard(){ const board=[]; for(let i=0;i<9;i++) board.push(crystalSymbols[Math.floor(fairRandom()*crystalSymbols.length)]); document.getElementById('crystalGrid').innerHTML=board.map(c=>`<div class="crystalCell">${c}</div>`).join(''); return board; }
 function spinCrystal(){ if(!spendBalance(crystalAmount)){ document.getElementById('crystalResult').textContent=MIN_BET_MESSAGE; return; } const board=renderCrystalBoard(); const win = board[0]===board[1]&&board[1]===board[2] || board[3]===board[4]&&board[4]===board[5] || board[6]===board[7]&&board[7]===board[8]; if(win){ const payout=crystalAmount*4.2; addBalance(payout); recordWin(payout); document.getElementById('crystalResult').textContent=`💎 Crystal burst! +${payout.toFixed(2)} ৳`; } else { recordLoss(); document.getElementById('crystalResult').textContent='The crystals faded — try again'; } }
-let crystalAmount=20;
-function crystalSliderChange(v){ crystalAmount=Math.max(MIN_BET,parseFloat(v)||MIN_BET); document.getElementById('crystalAmtLabel').textContent=crystalAmount.toFixed(2); }
 
 /* ================================= SOUND ================================= */
 let soundOn=true; let actx=null;
@@ -1226,6 +1173,7 @@ const ctx = cv.getContext('2d');
 function resizeCanvas(){ const wrap=cv.parentElement; if(!wrap.clientWidth) return; cv.width=wrap.clientWidth*devicePixelRatio; cv.height=wrap.clientHeight*devicePixelRatio; cv.style.width=wrap.clientWidth+'px'; cv.style.height=wrap.clientHeight+'px'; ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); drawCurve(GAME.mult); }
 window.addEventListener('resize', resizeCanvas);
 const avSlots = [{ amount:20.00, placed:false, cashedOut:false, cashoutAt:null, auto:false, autoTarget:2.00 }, { amount:20.00, placed:false, cashedOut:false, cashoutAt:null, auto:false, autoTarget:2.00 }];
+/* Crash point is derived purely from fairRandom() — never overridable. */
 function makeCrashPoint(){ const r=fairRandom(); if(r<0.03) return 1.00; let cp=0.97/(1-Math.min(r,0.9999)); return Math.max(1.00,Math.min(Math.floor(cp*100)/100,500)); }
 function tierClass(m){ if(m<2) return 'c-low'; if(m<10) return 'c-mid'; return 'c-high'; }
 function pushHistory(m){ history.unshift(m); if(history.length>25) history.pop(); document.getElementById('history').innerHTML=history.map(m=>`<div class="hchip ${tierClass(m)}">${m.toFixed(2)}x</div>`).join(''); }
@@ -1255,15 +1203,14 @@ const wheelSegs = [{label:'0x',mult:0,color:'#3a4453'},{label:'2x',mult:2,color:
 let wheelAmount=20;
 function buildWheelSVG(){ const svg=document.getElementById('wheelSvg'); const n=wheelSegs.length,cx=100,cy=100,r=95; let html=''; for(let i=0;i<n;i++){ const a0=(i/n)*2*Math.PI-Math.PI/2; const a1=((i+1)/n)*2*Math.PI-Math.PI/2; const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0); const x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1); html+=`<path d="M${cx},${cy} L${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 0,1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" fill="${wheelSegs[i].color}" stroke="#0e1116" stroke-width="1"/>`; const mid=(a0+a1)/2; const tx=cx+r*0.65*Math.cos(mid),ty=cy+r*0.65*Math.sin(mid); html+=`<text x="${tx.toFixed(2)}" y="${ty.toFixed(2)}" fill="#fff" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate(${(mid*180/Math.PI+90).toFixed(1)} ${tx.toFixed(2)} ${ty.toFixed(2)})">${wheelSegs[i].label}</text>`; } svg.innerHTML=html; }
 buildWheelSVG();
-function wheelSliderChange(v){ wheelAmount=Math.max(MIN_BET,parseFloat(v)||MIN_BET); document.getElementById('wheelAmtLabel').textContent=wheelAmount.toFixed(2); }
-function wheelAdjust(dir){ wheelAmount=Math.max(MIN_BET,+(wheelAmount+dir*(wheelAmount>=10?5:1)).toFixed(2)); document.getElementById('wheelAmtLabel').textContent=wheelAmount.toFixed(2); }
 let wheelSpinning=false, wheelRotation=0;
+/* Segment is chosen purely from fairRandom() — never overridable. */
 function spinWheel(){ if(wheelSpinning) return; if(!spendBalance(wheelAmount)){ document.getElementById('wheelResult').textContent='Minimum bet is 20 ৳'; return; } wheelSpinning=true; document.getElementById('wheelSpinBtn').disabled=true; document.getElementById('wheelResult').textContent='Spinning…'; playSpinSound(); const targetIndex=Math.floor(fairRandom()*wheelSegs.length); const n=wheelSegs.length; const segAngle=360/n; const targetCenter=targetIndex*segAngle+segAngle/2; const spins=5; const finalRotation=wheelRotation+spins*360+(360-targetCenter)-(wheelRotation%360); wheelRotation=finalRotation; document.getElementById('wheelSvg').style.transform=`rotate(${finalRotation}deg)`; setTimeout(()=>{ const seg=wheelSegs[targetIndex]; const payout=wheelAmount*seg.mult; if(payout>0){ addBalance(payout); recordWin(payout); playWinSound(); document.getElementById('wheelResult').textContent=`🎉 ${seg.label} — won ${payout.toFixed(2)} ৳`; document.getElementById('wheelResult').style.color='var(--green)'; } else { recordLoss(); playLoseSound(); document.getElementById('wheelResult').textContent=`💥 ${seg.label} — better luck next spin`; document.getElementById('wheelResult').style.color='var(--red)'; } wheelSpinning=false; document.getElementById('wheelSpinBtn').disabled=false; }, 4100); }
+
 /* ================================= SLOTS ================================= */
 const slotSymbols=['🍒','🍋','🔔','⭐','💎','7️⃣']; const slotPayouts={'🍒':2,'🍋':3,'🔔':5,'⭐':8,'💎':15,'7️⃣':50}; let slotsAmount=20, slotsSpinning=false;
-function slotsSliderChange(v){ slotsAmount=Math.max(MIN_BET,parseFloat(v)||MIN_BET); document.getElementById('slotsAmtLabel').textContent=slotsAmount.toFixed(2); }
-function slotsAdjust(dir){ slotsAmount=Math.max(MIN_BET,+(slotsAmount+dir*(slotsAmount>=10?5:1)).toFixed(2)); document.getElementById('slotsAmtLabel').textContent=slotsAmount.toFixed(2); }
 function randSymbol(){ return slotSymbols[Math.floor(fairRandom()*slotSymbols.length)]; }
+/* Reel results are chosen purely from fairRandom() — never overridable. */
 function spinSlots(){ if(slotsSpinning) return; if(!spendBalance(slotsAmount)){ document.getElementById('slotsResult').textContent=MIN_BET_MESSAGE; return; } slotsSpinning=true; document.getElementById('slotsSpinBtn').disabled=true; document.getElementById('slotsResult').textContent='Spinning…'; const reels=[0,1,2].map(i=>document.getElementById('reel'+i)); reels.forEach(r=>r.classList.add('spin')); const final=[randSymbol(),randSymbol(),randSymbol()]; const spinInterval=setInterval(()=>{ reels.forEach(r=>r.textContent=randSymbol()); playSpinSound(); },90); let stopped=0; [0,1,2].forEach((i)=>{ setTimeout(()=>{ reels[i].classList.remove('spin'); reels[i].textContent=final[i]; stopped++; if(stopped===3){ clearInterval(spinInterval); evalSlots(final); } }, 900+i*400); }); }
 function evalSlots(final){ let payout=0; if(final[0]===final[1] && final[1]===final[2]) payout=slotsAmount*slotPayouts[final[0]]; if(payout>0){ addBalance(payout); recordWin(payout); playWinSound(); document.getElementById('slotsResult').textContent=final[0]==='7️⃣'?`💎 JACKPOT! +${payout.toFixed(2)} ৳!`:`🎉 Won ${payout.toFixed(2)} ৳!`; document.getElementById('slotsResult').style.color='var(--green)'; } else { recordLoss(); playLoseSound(); document.getElementById('slotsResult').textContent='No match — spin again!'; document.getElementById('slotsResult').style.color='var(--red)'; } slotsSpinning=false; document.getElementById('slotsSpinBtn').disabled=false; }
 
@@ -1272,22 +1219,22 @@ const CARD_VALUES=['2','3','4','5','6','7','8','9','10','J','Q','K','A']; const 
 function renderCard(card){ const box=document.getElementById('hiloCard'); box.textContent=card.label+card.suit; box.className='cardBox '+((card.suit==='♥'||card.suit==='♦')?'red':'black'); }
 function randomCard(){ const v=Math.floor(fairRandom()*13); const s=CARD_SUITS[Math.floor(fairRandom()*4)]; return { value:v,label:CARD_VALUES[v],suit:s }; }
 function hiloStart(){ if(hiloPlaying) return; const amt=Math.max(MIN_BET, parseFloat(document.getElementById('hiloAmt').value)||MIN_BET); if(!spendBalance(amt)){ document.getElementById('hiloCard').textContent='💸'; return; } hiloPot=amt; hiloStreak=0; hiloPlaying=true; hiloCurrent=randomCard(); renderCard(hiloCurrent); document.getElementById('hiloPot').textContent=hiloPot.toFixed(2); document.getElementById('hiloStreak').textContent=hiloStreak; document.getElementById('hiloBetRow').style.display='none'; document.getElementById('hiloPlayRow').style.display='flex'; document.getElementById('hiloCashout').style.display='block'; playClickSound(); }
+/* Next card is chosen purely from fairRandom() — never overridable. */
 function hiloGuess(dir){ if(!hiloPlaying) return; const nextVal=Math.floor(fairRandom()*13); const nextCard={ value:nextVal, label:CARD_VALUES[nextVal], suit:CARD_SUITS[Math.floor(fairRandom()*4)] }; const correct=(dir==='higher'&&nextVal>hiloCurrent.value)||(dir==='lower'&&nextVal<hiloCurrent.value); const tie=nextVal===hiloCurrent.value; setTimeout(()=>{ renderCard(nextCard); hiloCurrent=nextCard; if(tie){ document.getElementById('hiloCard').textContent+=' (push)'; return; } if(correct){ hiloStreak++; hiloPot*=1.9; document.getElementById('hiloPot').textContent=hiloPot.toFixed(2); document.getElementById('hiloStreak').textContent=hiloStreak; playCashoutSound(); } else { recordLoss(); playLoseSound(); hiloPot=0; hiloPlaying=false; document.getElementById('hiloPot').textContent='0.00'; document.getElementById('hiloBetRow').style.display='flex'; document.getElementById('hiloPlayRow').style.display='none'; document.getElementById('hiloCashout').style.display='none'; } },200); }
 function hiloCashOut(){ if(!hiloPlaying || hiloPot<=0) return; addBalance(hiloPot); recordWin(hiloPot); playWinSound(); hiloPlaying=false; hiloPot=0; document.getElementById('hiloPot').textContent='0.00'; document.getElementById('hiloBetRow').style.display='flex'; document.getElementById('hiloPlayRow').style.display='none'; document.getElementById('hiloCashout').style.display='none'; }
 
 /* ================================= ROULETTE ================================= */
 let rouletteAmount=20, rouletteChoice='red', rouletteSpinning=false; let rouletteRotation=0;
-function rouletteSliderChange(v){ rouletteAmount=Math.max(MIN_BET,parseFloat(v)||MIN_BET); document.getElementById('rouletteAmtLabel').textContent=rouletteAmount.toFixed(2); }
 function setRouletteChoice(choice){ rouletteChoice=choice; document.querySelectorAll('#rouletteRedBtn,#rouletteBlackBtn,#rouletteEvenBtn').forEach(btn=>btn.classList.toggle('active',btn.id===`${choice==='red'?'rouletteRedBtn':choice==='black'?'rouletteBlackBtn':'rouletteEvenBtn'}`)); }
+/* Outcome is chosen purely from fairRandom() — never overridable. */
 function spinRoulette(){ if(rouletteSpinning) return; if(!spendBalance(rouletteAmount)){ document.getElementById('rouletteResult').textContent=MIN_BET_MESSAGE; return; } rouletteSpinning=true; document.getElementById('rouletteSpinBtn').disabled=true; document.getElementById('rouletteResult').textContent='Spinning…'; playSpinSound(); const result = Math.floor(fairRandom()*3); const colorResult = result===0?'red':result===1?'black':'green'; const win = (rouletteChoice==='red' && colorResult==='red') || (rouletteChoice==='black' && colorResult==='black') || (rouletteChoice==='even' && result%2===0 && colorResult!=='green'); const payout = win ? rouletteAmount*1.95 : 0; rouletteRotation += 1080 + Math.floor(fairRandom()*360); document.getElementById('rouletteWheel').style.transform=`rotate(${rouletteRotation}deg)`; setTimeout(()=>{ if(win){ addBalance(payout); recordWin(payout); playWinSound(); document.getElementById('rouletteResult').textContent=`🎉 ${rouletteChoice} hit — won ${payout.toFixed(2)} ৳`; document.getElementById('rouletteResult').style.color='var(--green)'; } else { recordLoss(); playLoseSound(); document.getElementById('rouletteResult').textContent='⚪ Missed — try again'; document.getElementById('rouletteResult').style.color='var(--red)'; } rouletteSpinning=false; document.getElementById('rouletteSpinBtn').disabled=false; }, 3800); }
 
 /* ================================= COIN FLIP ================================= */
 let coinAmount=20, coinChoice='heads';
-function coinSliderChange(v){ coinAmount=Math.max(MIN_BET,parseFloat(v)||MIN_BET); document.getElementById('coinAmtLabel').textContent=coinAmount.toFixed(2); }
 function setCoinChoice(choice){ coinChoice=choice; document.getElementById('coinHeadsBtn').classList.toggle('active', choice==='heads'); document.getElementById('coinTailsBtn').classList.toggle('active', choice==='tails'); }
+/* Face is chosen purely from fairRandom() — never overridable. */
 function flipCoin(){ if(!spendBalance(coinAmount)){ document.getElementById('coinResult').textContent=MIN_BET_MESSAGE; return; } const face=fairRandom() < 0.5 ? 'heads' : 'tails'; const coin=document.getElementById('coinFace'); coin.textContent='🪙'; coin.className='coin '+face; playSpinSound(); setTimeout(()=>{ const win = face===coinChoice; if(win){ const payout=coinAmount*1.95; addBalance(payout); recordWin(payout); playWinSound(); document.getElementById('coinResult').textContent=`🎉 ${face.toUpperCase()}! You won ${payout.toFixed(2)} ৳`; document.getElementById('coinResult').style.color='var(--green)'; } else { recordLoss(); playLoseSound(); document.getElementById('coinResult').textContent=`😬 ${face.toUpperCase()}! Try again`; document.getElementById('coinResult').style.color='var(--red)'; } }, 900); }
 
-/* ================================= HOST RIG ACTIONS ================================= */
 /* ================================= INIT ================================= */
 state = loadState();
 sportsFeed = buildSportsFeed();
