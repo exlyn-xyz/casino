@@ -99,6 +99,10 @@
   .canvasWrap{position:relative;height:380px;background:radial-gradient(ellipse at 50% 100%, #1a0c10 0%, #0c0d10 70%);}
   canvas{width:100%;height:100%;display:block;}
   .status{position:absolute;top:14px;left:0;right:0;text-align:center;font-size:13px;color:var(--muted);letter-spacing:.5px;pointer-events:none;}
+  .liveBadge{position:absolute;top:12px;left:14px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--green);pointer-events:none;}
+  .liveBadge .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulseDot 1.4s infinite;}
+  @keyframes pulseDot{0%,100%{opacity:1;}50%{opacity:.3;}}
+  .roundBadge{position:absolute;top:12px;right:14px;font-size:11px;font-weight:700;color:var(--muted);pointer-events:none;}
   .multOverlay{position:absolute;top:44%;left:0;right:0;text-align:center;transform:translateY(-50%);pointer-events:none;}
   .multOverlay .num{font-size:52px;font-weight:800;color:#fff;text-shadow:0 0 24px rgba(230,57,70,.6);}
   .multOverlay .num.crashed{color:var(--red);}
@@ -132,6 +136,8 @@
   .wheelPointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:30px;z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));}
   svg#wheelSvg{width:100%;height:100%;transition:transform 4s cubic-bezier(.15,.75,.2,1);}
   .wheelResult{font-size:20px;font-weight:800;min-height:28px;}
+  .amountChip.target{border-color:rgba(255,177,0,.4);}
+  .amountChip.target.active{background:var(--gold);color:#111;border-color:var(--gold);}
   .slotsStage{display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;}
   .reels{display:flex;gap:10px;background:#0d1015;padding:14px;border-radius:12px;border:1px solid var(--border);}
   .reel{width:74px;height:74px;background:#161b22;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:40px;overflow:hidden;}
@@ -286,6 +292,8 @@
       <div class="history" id="history"></div>
       <div class="canvasWrap">
         <canvas id="cv"></canvas>
+        <div class="liveBadge"><div class="dot"></div>LIVE · GLOBAL ROUND</div>
+        <div class="roundBadge" id="roundBadge">Round #0</div>
         <div class="flash" id="flash"></div>
         <div class="status" id="status">WAITING FOR NEXT ROUND</div>
         <div class="multOverlay" id="multOverlay">
@@ -309,8 +317,8 @@
           <div class="wheelPointer">🔻</div>
           <svg id="wheelSvg" viewBox="0 0 200 200"></svg>
         </div>
-        <div class="wheelResult" id="wheelResult">Pick a target multiplier and spin!</div>
-        <div class="hostNote">Predict the exact segment — win only if the wheel lands on your pick.</div>
+        <div class="wheelResult" id="wheelResult">Pick one or more numbers, then spin!</div>
+        <div class="hostNote">Select any number of targets — win if the wheel lands on ANY of them, paid at that segment's multiplier.</div>
         <div class="amountPad" id="wheelTargetPad"></div>
         <div class="amountPad" id="wheelAmountPad"></div>
         <input type="number" id="wheelCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
@@ -335,7 +343,7 @@
         <input type="number" id="slotsCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
         <div style="font-size:13px;color:var(--muted);">Bet: <b id="slotsAmtLabel" style="color:#fff;">50.00</b> ৳</div>
         <button class="betBtn" style="max-width:260px;" id="slotsSpinBtn" onclick="spinSlots()">SPIN</button>
-        <div class="payTable">🍒🍒🍒 = 2x &nbsp;|&nbsp; 🍋🍋🍋 = 3x &nbsp;|&nbsp; 🔔🔔🔔 = 5x &nbsp;|&nbsp; ⭐⭐⭐ = 8x &nbsp;|&nbsp; 💎💎💎 = 15x &nbsp;|&nbsp; 7️⃣7️⃣7️⃣ = 50x</div>
+        <div class="payTable">Any pair = 1.4x &nbsp;|&nbsp; 🍒🍒🍒 = 2x &nbsp;|&nbsp; 🍋🍋🍋 = 3x &nbsp;|&nbsp; 🔔🔔🔔 = 5x &nbsp;|&nbsp; ⭐⭐⭐ = 8x &nbsp;|&nbsp; 💎💎💎 = 15x &nbsp;|&nbsp; 7️⃣7️⃣7️⃣ = 50x</div>
       </div>
     </div>
   </div>
@@ -410,7 +418,7 @@
     <div style="background:var(--panel);border-radius:10px;">
       <div class="slotsStage">
         <div class="vampireBoard" id="vampireBoard"></div>
-        <div class="slotsResult" id="vampireResult">Find matching symbols for a 3.5x payout.</div>
+        <div class="slotsResult" id="vampireResult">Find matching symbols for a payout.</div>
         <div class="amountPad" id="vampireAmountPad"></div>
         <input type="number" id="vampireCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
         <div style="font-size:13px;color:var(--muted);">Bet: <b id="vampireAmtLabel" style="color:#fff;">5.00</b> ৳</div>
@@ -1112,7 +1120,6 @@ function loadMyRequests(){
     state.myRequests = snap.docs.map(d=>({ id:d.id, ...d.data() }));
     renderMyRequestList();
   }).catch(()=>{
-    // orderBy may need a composite index the first time; fall back to unordered
     db.collection('requests').where('uid','==',p.uid).limit(10).get().then(snap=>{
       state.myRequests = snap.docs.map(d=>({ id:d.id, ...d.data() })).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
       renderMyRequestList();
@@ -1194,7 +1201,6 @@ function renderSiteSettingsForm(){
 }
 function toggleSiteSetting(key){
   state.adminSettings[key] = state.adminSettings[key] === false ? true : (state.adminSettings[key] === true ? false : !state.adminSettings[key]);
-  // normalize to explicit boolean
   state.adminSettings[key] = !!state.adminSettings[key];
   renderSiteSettingsForm();
 }
@@ -1426,11 +1432,6 @@ let soundOn=true; let actx=null;
 function ensureAudio(){ if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); } return actx; }
 document.getElementById('soundBtn').onclick = ()=>{ soundOn=!soundOn; document.getElementById('soundBtn').textContent=soundOn?'🔊':'🔇'; if(!soundOn) stopEngine(); };
 let engineOsc=null;
-/* Engine drone only plays while the Aviator screen is actually visible —
-   this is the fix for "hearing aviator sound from the home page": the
-   background round timer keeps the game state ticking even when you're
-   not looking at it (so the round is still "live" if you come back), but
-   sound is muted unless you're actually on that screen. */
 function startEngine(){ if(!soundOn || !isAviatorActive()) return; const ac=ensureAudio(); stopEngine(); engineOsc=ac.createOscillator(); const gain=ac.createGain(); engineOsc.type='sawtooth'; engineOsc.frequency.value=90; gain.gain.value=0.035; engineOsc.connect(gain).connect(ac.destination); engineOsc.start(); }
 function updateEnginePitch(mult){ if(engineOsc) engineOsc.frequency.setTargetAtTime(90+Math.min(mult,20)*10, ensureAudio().currentTime,0.05); }
 function stopEngine(){ if(engineOsc){ try{engineOsc.stop();}catch(e){} engineOsc=null; } }
@@ -1509,10 +1510,6 @@ function hiloGuess(dir){ if(!hiloPlaying) return; const nextVal=Math.floor(fairR
 function hiloCashOut(){ if(!hiloPlaying || hiloPot<=0) return; addBalance(hiloPot); recordWin(hiloPot); playWinSound(); hiloPlaying=false; hiloPot=0; document.getElementById('hiloPot').textContent='0.00'; document.getElementById('hiloBetRow').style.display='flex'; document.getElementById('hiloPlayRow').style.display='none'; document.getElementById('hiloCashout').style.display='none'; }
 
 /* ================================= ROULETTE ================================= */
-/* Real European (single-zero) roulette: 37 pockets, numbers 0-36.
-   Standard red-number set below; everything else non-zero is black; 0 is green.
-   Payouts: red/black/odd/even pay 1.95x (matches your site's other 50/50-style
-   games); the single green pocket (0) pays 34x, reflecting its ~1-in-37 odds. */
 const ROULETTE_RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 function pocketColor(n){ if(n===0) return 'green'; return ROULETTE_RED.has(n) ? 'red' : 'black'; }
 let rouletteAmount=20, rouletteChoice='red', rouletteSpinning=false; let rouletteRotation=0;
@@ -1522,7 +1519,7 @@ function spinRoulette(){
   if(!spendBalance(rouletteAmount)){ document.getElementById('rouletteResult').textContent=`Minimum bet is ${state.adminSettings.minBet||MIN_BET} ৳`; return; }
   rouletteSpinning=true; document.getElementById('rouletteSpinBtn').disabled=true; document.getElementById('rouletteResult').textContent='Spinning…';
   playSpinSound();
-  const pocket = Math.floor(fairRandom()*37); // 0-36, uniform — true European odds
+  const pocket = Math.floor(fairRandom()*37);
   const color = pocketColor(pocket);
   const isOdd = pocket !== 0 && pocket % 2 === 1;
   const isEven = pocket !== 0 && pocket % 2 === 0;
