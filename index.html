@@ -521,15 +521,15 @@
 -->
 <div class="modalOverlay" id="depModal">
   <div class="modalBox">
-    <h3>💳 Deposit / Withdraw <span class="rigTag">Secure Request</span></h3>
+    <h3><i class="fa-solid fa-wallet"></i>  Deposit / Withdraw <span class="rigTag">Secure Request</span></h3>
     <div class="depTabs">
       <button class="active" id="depTabD" onclick="switchDepTab('deposit')">Deposit</button>
       <button id="depTabW" onclick="switchDepTab('withdraw')">Withdraw</button>
     </div>
     <div class="payMethodGrid" id="payMethodGrid">
-      <div class="methodCard active" onclick="selectPaymentMethod('bkash')">📱 bKash</div>
-      <div class="methodCard" onclick="selectPaymentMethod('nagad')">💚 Nagad</div>
-      <div class="methodCard" onclick="selectPaymentMethod('rocket')">🚀 Rocket</div>
+      <div class="methodCard active" onclick="selectPaymentMethod('bkash')"><i class="fa-solid fa-money-bill-wave"></i> bKash</div>
+      <div class="methodCard" onclick="selectPaymentMethod('nagad')"><i class="fa-solid fa-money-bill-wave"></i> Nagad</div>
+      <div class="methodCard" onclick="selectPaymentMethod('rocket')"><i class="fa-solid fa-money-bill-wave"></i> Rocket</div>
     </div>
     <div class="guideBox" id="paymentGuide"></div>
     <div class="splitStack">
@@ -548,7 +548,7 @@
       <button onclick="submitDepositRequest()" class="betBtn" style="padding:10px 0;">Submit request</button>
     </div>
     <div class="hostSection" style="border-bottom:none;margin-top:16px;padding-bottom:0;">
-      <h4>🧾 Your recent requests</h4>
+      <h4><i class="fa-solid fa-file-invoice"></i> Your recent requests</h4>
       <div id="myRequestList"></div>
     </div>
     <button class="closeModal" onclick="closeModal('depModal')">Close</button>
@@ -558,7 +558,7 @@
 <!-- HOST PANEL MODAL -->
 <div class="modalOverlay" id="hostModal">
   <div class="modalBox" style="max-width:640px;">
-    <h3>⚙️ Host Panel <span class="rigTag">admin only</span></h3>
+    <h3><i class="fa-solid fa-gear"></i>  Host Panel <span class="rigTag">admin only</span></h3>
 
     <div class="adminOverview" id="adminOverview"></div>
 
@@ -583,7 +583,7 @@
     </div>
 
     <div class="hostSection">
-      <h4>💳 Pending deposit/withdraw requests</h4>
+      <h4><i class="fa-solid fa-file-invoice"></i> Pending deposit/withdraw requests</h4>
       <div id="hostRequestList"></div>
     </div>
 
@@ -634,14 +634,14 @@ function createInitialState(){
     currentProfileId: null,
     authMode: 'login',
     games: [
-      { id:'aviator', title:'Aviator', desc:'Cash out before it flies away', icon:'🚀', enabled:true },
-      { id:'wheel', title:'Spin the Wheel', desc:'Predict the exact segment', icon:'🎡', enabled:true },
-      { id:'slots', title:'Slots', desc:'Match three symbols', icon:'🎰', enabled:true },
-      { id:'hilo', title:'Hi-Lo', desc:'Guess higher or lower', icon:'🃏', enabled:true },
-      { id:'roulette', title:'Roulette', desc:'European single-zero wheel', icon:'🎲', enabled:true },
-      { id:'coinflip', title:'Coin Flip', desc:'Heads or tails for a quick win', icon:'🪙', enabled:true },
-      { id:'vampire', title:'Vampire Curse', desc:'Match dark symbols', icon:'🧛', enabled:true },
-      { id:'crystal', title:'Crystal Burst', desc:'Shatter a crystal combo', icon:'💎', enabled:true }
+      { id:'aviator', title:'Aviator', desc:'Cash out before it flies away', icon:'<i class="fa-solid fa-rocket"></i> ', enabled:true },
+      { id:'wheel', title:'Spin the Wheel', desc:'Predict the exact segment', icon:'<i class="fa-solid fa-circle-notch"></i>', enabled:true },
+      { id:'slots', title:'Slots', desc:'Match three symbols', icon:'<i class="fa-solid fa-slot-machine"></i>', enabled:true },
+      { id:'hilo', title:'Hi-Lo', desc:'Guess higher or lower', icon:'<i class="fa-solid fa-clone"></i>', enabled:true },
+      { id:'roulette', title:'Roulette', desc:'European single-zero wheel', icon:'<i class="fa-solid fa-dice"></i>', enabled:true },
+      { id:'coinflip', title:'Coin Flip', desc:'Heads or tails for a quick win', icon:'<i class="fa-solid fa-coins"></i> ', enabled:true },
+      { id:'vampire', title:'Vampire Curse', desc:'Match dark symbols', icon:'<i class="fa-solid fa-bat"></i>', enabled:true },
+      { id:'crystal', title:'Crystal Burst', desc:'Shatter a crystal combo', icon:'<i class="fa-solid fa-gem"></i>', enabled:true }
     ],
     adminSettings: { referralEnabled:true, referralBonusPercent:40, allowDeposits:true, allowWithdraws:true, minBet:20, supportNote:'' }
   };
