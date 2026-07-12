@@ -1365,8 +1365,15 @@ function renderHostPlayerList(){
       <div class="hostNote">${p.email || ''}${s.depositFrozen?' · deposits frozen':''}${s.withdrawFrozen?' · withdrawals frozen':''} · ref: ${p.referralCode||'—'}</div>
       <div class="customAdj">
         <input type="number" id="adj-${p.uid}" placeholder="Amount" step="1">
-        <button onclick="hostAdjust('${p.uid}', parseFloat(document.getElementById('adj-${p.uid}').value)||0)">Add</button>
-        <button onclick="hostAdjust('${p.uid}', -(parseFloat(document.getElementById('adj-${p.uid}').value)||0))">Subtract</button>
+        <button class="btn-add"
+        onclick="hostAdjust('${p.uid}', parseFloat(document.getElementById('adj-${p.uid}').value)||0)">
+        <i class="fa-solid fa-plus"></i> Add
+    </button>
+
+    <button class="btn-subtract"
+        onclick="hostAdjust('${p.uid}', -(parseFloat(document.getElementById('adj-${p.uid}').value)||0))">
+        <i class="fa-solid fa-minus"></i> Subtract
+    </button>
       </div>
       <div class="btns" style="flex-wrap:wrap;">
         <button onclick="hostAdjust('${p.uid}', 100)">+100</button>
