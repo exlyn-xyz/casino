@@ -1070,6 +1070,10 @@ function switchDepTab(mode){
   document.getElementById('withdrawField').style.display = mode === 'withdraw' ? 'grid' : 'none';
   document.getElementById('trxField').style.display = mode === 'deposit' ? 'grid' : 'none';
   document.getElementById('amountLabel').textContent = mode === 'withdraw' ? 'Withdraw amount (৳)' : 'Amount (৳)';
+
+  // NEW: hide payment method selector + instructions on withdraw
+  document.getElementById('payMethodGrid').style.display = mode === 'withdraw' ? 'none' : 'grid';
+  document.getElementById('paymentGuide').style.display = mode === 'withdraw' ? 'none' : 'grid';
   renderPaymentGuide();
 }
 function submitDepositRequest(){
