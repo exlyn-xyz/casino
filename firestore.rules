@@ -1,0 +1,78 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- helpers ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    // Fields a normal user is NEVER allowed to touch on their own doc,
+    // even though they can read/write the rest of it (name, avatar, betHistory, stats...).
+    // balance is deliberately NOT in this list — a player has to be able to
+    // write their own balance for bets/wins to persist. This is the known
+    // trust gap: a modified client could inflate its own balance. Closing
+    // it fully means moving bet settlement into a Cloud Function so the
+    // server (not the client) is the one crediting wins. Until then, this
+    // rule at least stops a user from touching role/status/admin-only
+    // fields, and floors balance at zero below.
+    function untouchedByUser() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['role', 'status', 'uid', 'email', 'createdAt', 'referralBonusAwarded']);
+    }
+
+    // ---- users/{uid} ----
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      // Account creation happens once, right after Firebase Auth signup —
+      // client sets its own starting doc (balance 0, role user, status all false).
+      allow create: if isSelf(uid)
+        && request.resource.data.role == 'user'
+        && request.resource.data.balance == 0
+        && request.resource.data.status.banned == false
+        && request.resource.data.status.depositFrozen == false
+        && request.resource.data.status.withdrawFrozen == false;
+      // A user can update their own profile fields, including balance (for
+      // gameplay), but never role/status/uid/email/createdAt/referralBonusAwarded,
+      // and never into the negative. An admin can update anything on anyone's
+      // doc (ban, freeze, balance adjustments).
+      allow update: if isAdmin()
+        || (isSelf(uid) && untouchedByUser() && request.resource.data.balance >= 0);
+      allow delete: if false;
+    }
+
+    // ---- settings/global  (site-wide toggles: deposits/withdrawals enabled,
+    // referral bonus %, min bet, support note — edited from the admin panel) ----
+    match /settings/global {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---- requests/{id}  (deposit / withdraw requests) ----
+    match /requests/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      // A user may only file a request for themselves, and it must start pending.
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending';
+      // Only an admin may change status (approve/deny) — never the requester.
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---- adminLogs/{id}  (audit trail for ban/freeze actions) ----
+    match /adminLogs/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.adminUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
