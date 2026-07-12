@@ -1123,7 +1123,7 @@ function renderMyRequestList(){
   const statusColor = { pending:'var(--gold)', approved:'var(--green)', denied:'var(--red)' };
   el.innerHTML = list.map(r=>`
     <div class="reqRow">
-      <div class="top"><span>${r.type==='deposit'?'⬆️ Deposit':'⬇️ Withdraw'} <b>${fmt(r.amount)}</b> ৳</span><span style="color:${statusColor[r.status]||'var(--muted)'};font-weight:800;text-transform:capitalize;">${r.status}</span></div>
+      <div class="top"><span>${r.type==='deposit'?'<i class="fa-solid fa-upload"></i> Deposit':'<i class="fa-solid fa-download"></i> Withdraw'} <b>${fmt(r.amount)}</b> ৳</span><span style="color:${statusColor[r.status]||'var(--muted)'};font-weight:800;text-transform:capitalize;">${r.status}</span></div>
       <div class="hostNote">${r.method || ''}${r.trxId ? ` · TX: ${r.trxId}` : ''} · ${new Date(r.createdAt||Date.now()).toLocaleString()}</div>
     </div>`).join('');
 }
