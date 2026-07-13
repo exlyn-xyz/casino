@@ -1476,25 +1476,6 @@ function drawCurve(mult){ if(!cv.clientWidth) return; const w=cv.clientWidth, h=
 renderAvPanels(); startWaiting();
 
 /* ================================= WHEEL (prediction mode) ================================= */
-const wheelSegs = [{label:'0x',mult:0,color:'#3a4453'},{label:'2x',mult:2,color:'#22303f'},{label:'5x',mult:5,color:'#8a3ffc'},{label:'0x',mult:0,color:'#3a4453'},{label:'8x',mult:8,color:'#e63946'},{label:'10x',mult:10,color:'#22303f'},{label:'20x',mult:20,color:'#ffb100'},{label:'0x',mult:0,color:'#3a4453'},{label:'2x',mult:2,color:'#8a3ffc'},{label:'50x',mult:50,color:'#00c853'}];
-const wheelTargets = [...new Set(wheelSegs.map(s=>s.mult).filter(m=>m>0))].sort((a,b)=>a-b);
-let wheelAmount=20;
-let wheelTarget = wheelTargets[0] || 2;
-function buildWheelSVG(){ const svg=document.getElementById('wheelSvg'); const n=wheelSegs.length,cx=100,cy=100,r=95; let html=''; for(let i=0;i<n;i++){ const a0=(i/n)*2*Math.PI-Math.PI/2; const a1=((i+1)/n)*2*Math.PI-Math.PI/2; const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0); const x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1); html+=`<path d="M${cx},${cy} L${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 0,1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" fill="${wheelSegs[i].color}" stroke="#0e1116" stroke-width="1"/>`; const mid=(a0+a1)/2; const tx=cx+r*0.65*Math.cos(mid),ty=cy+r*0.65*Math.sin(mid); html+=`<text x="${tx.toFixed(2)}" y="${ty.toFixed(2)}" fill="#fff" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate(${(mid*180/Math.PI+90).toFixed(1)} ${tx.toFixed(2)} ${ty.toFixed(2)})">${wheelSegs[i].label}</text>`; } svg.innerHTML=html; }
-buildWheelSVG();
-function initWheelTargetPad(){
-  const pad = document.getElementById('wheelTargetPad');
-  if (!pad) return;
-  pad.innerHTML = wheelTargets.map(m=>`<button class="amountChip ${m===wheelTarget?'active':''}" onclick="setWheelTarget(${m})">${m}x</button>`).join('');
-}
-function setWheelTarget(m){
-  wheelTarget = m;
-  document.getElementById('wheelTargetLabel').textContent = m+'x';
-  document.querySelectorAll('#wheelTargetPad .amountChip').forEach(btn=>btn.classList.toggle('active', btn.textContent===m+'x'));
-}
-let wheelSpinning=false, wheelRotation=0;
-function spinWheel(){ if(wheelSpinning) return; if(!spendBalance(wheelAmount)){ document.getElementById('wheelResult').textContent=`Minimum bet is ${state.adminSettings.minBet||MIN_BET} ৳`; return; } wheelSpinning=true; document.getElementById('wheelSpinBtn').disabled=true; document.getElementById('wheelResult').textContent='Spinning…'; playSpinSound(); const targetIndex=Math.floor(fairRandom()*wheelSegs.length); const n=wheelSegs.length; const segAngle=360/n; const targetCenter=targetIndex*segAngle+segAngle/2; const spins=5; const finalRotation=wheelRotation+spins*360+(360-targetCenter)-(wheelRotation%360); wheelRotation=finalRotation; document.getElementById('wheelSvg').style.transform=`rotate(${finalRotation}deg)`; setTimeout(()=>{ const seg=wheelSegs[targetIndex]; const hit = seg.mult === wheelTarget; const payout = hit ? wheelAmount*seg.mult : 0; if(payout>0){ addBalance(payout); recordWin(payout); playWinSound(); document.getElementById('wheelResult').textContent=`🎉 Landed on ${seg.label} — you called it! Won ${payout.toFixed(2)} ৳`; document.getElementById('wheelResult').style.color='var(--green)'; } else { recordLoss(); playLoseSound(); document.getElementById('wheelResult').textContent=`💥 Landed on ${seg.label} — you predicted ${wheelTarget}x`; document.getElementById('wheelResult').style.color='var(--red)'; } wheelSpinning=false; document.getElementById('wheelSpinBtn').disabled=false; }, 4100); }
-
 /* ================================= SLOTS ================================= */
 const slotSymbols=['🍒','🍋','🔔','⭐','💎','7️⃣']; const slotPayouts={'🍒':2,'🍋':3,'🔔':5,'⭐':8,'💎':15,'7️⃣':50}; let slotsAmount=20, slotsSpinning=false;
 function randSymbol(){ return slotSymbols[Math.floor(fairRandom()*slotSymbols.length)]; }
