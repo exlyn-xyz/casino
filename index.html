@@ -1479,16 +1479,16 @@ renderAvPanels(); startWaiting();
 
 // এখানে prob (Probability) যোগ করা হয়েছে। সবগুলোর prob এর যোগফল ১০০ হতে হবে।
 const wheelSegs = [
-  {label:'0x', mult:0, color:'#3a4453', prob: 12}, // 12% chance
+  {label:'0x', mult:0, color:'#3a4453', prob: 14}, // 12% chance
   {label:'2x', mult:2, color:'#22303f', prob: 13}, // 13% chance
   {label:'5x', mult:5, color:'#8a3ffc', prob: 15}, // 15% chance
   {label:'0x', mult:0, color:'#3a4453', prob: 12}, // 12% chance
   {label:'8x', mult:8, color:'#e63946', prob: 10}, // 10% chance
   {label:'10x', mult:10, color:'#22303f', prob: 8},  // 8% chance
-  {label:'20x', mult:20, color:'#ffb100', prob: 5},  // 5% chance
-  {label:'0x', mult:0, color:'#3a4453', prob: 11}, // 11% chance
+  {label:'20x', mult:20, color:'#ffb100', prob: 3},  // 5% chance
+  {label:'0x', mult:0, color:'#3a4453', prob: 12}, // 11% chance
   {label:'2x', mult:2, color:'#8a3ffc', prob: 12}, // 12% chance
-  {label:'50x', mult:50, color:'#00c853', prob: 2}   // 2% chance
+  {label:'50x', mult:50, color:'#00c853', prob: 1}   // 2% chance
 ]; 
 
 const wheelTargets = [...new Set(wheelSegs.map(s=>s.mult).filter(m=>m>0))].sort((a,b)=>a-b);
