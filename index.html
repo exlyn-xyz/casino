@@ -308,25 +308,7 @@
     </div>
   </div>
 
-  <!-- ============ WHEEL ============ -->
-  <div class="screen" id="screen-wheel">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--panel);border-radius:10px;">
-      <div class="wheelStage">
-        <div class="wheelBox">
-          <div class="wheelPointer">🔻</div>
-          <svg id="wheelSvg" viewBox="0 0 200 200"></svg>
-        </div>
-        <div class="wheelResult" id="wheelResult">Pick one or more numbers, then spin!</div>
-        <div class="hostNote">Select any number of targets — win if the wheel lands on ANY of them, paid at that segment's multiplier.</div>
-        <div class="amountPad" id="wheelTargetPad"></div>
-        <div class="amountPad" id="wheelAmountPad"></div>
-        <input type="number" id="wheelCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
-        <div style="font-size:13px;color:var(--muted);">Bet: <b id="wheelAmtLabel" style="color:#fff;">50.00</b> ৳ on <b id="wheelTargetLabel" style="color:var(--gold);">2x</b></div>
-        <button class="betBtn" style="max-width:260px;" id="wheelSpinBtn" onclick="spinWheel()">SPIN</button>
-      </div>
-    </div>
-  </div>
+
 
   <!-- ============ SLOTS ============ -->
   <div class="screen" id="screen-slots">
