@@ -1729,35 +1729,203 @@ function spinWheel(){
     document.getElementById('wheelSpinBtn').disabled = false; 
   }, 4100); 
 }
-/* ================================= ROULETTE ================================= */
 const ROULETTE_RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
-function pocketColor(n){ if(n===0) return 'green'; return ROULETTE_RED.has(n) ? 'red' : 'black'; }
-let rouletteAmount=20, rouletteChoice='red', rouletteSpinning=false; let rouletteRotation=0;
-function setRouletteChoice(choice){ rouletteChoice=choice; document.querySelectorAll('#rouletteRedBtn,#rouletteBlackBtn,#rouletteOddBtn,#rouletteEvenBtn,#rouletteGreenBtn').forEach(btn=>btn.classList.remove('active')); const idMap={red:'rouletteRedBtn',black:'rouletteBlackBtn',odd:'rouletteOddBtn',even:'rouletteEvenBtn',green:'rouletteGreenBtn'}; document.getElementById(idMap[choice])?.classList.add('active'); }
-function spinRoulette(){
-  if(rouletteSpinning) return;
-  if(!spendBalance(rouletteAmount)){ document.getElementById('rouletteResult').textContent=`Minimum bet is ${state.adminSettings.minBet||MIN_BET} ৳`; return; }
-  rouletteSpinning=true; document.getElementById('rouletteSpinBtn').disabled=true; document.getElementById('rouletteResult').textContent='Spinning…';
-  playSpinSound();
-  const pocket = Math.floor(fairRandom()*37);
-  const color = pocketColor(pocket);
+function pocketColor(n) { 
+  if (n === 0) return 'green'; 
+  return ROULETTE_RED.has(n) ? 'red' : 'black'; 
+}
+
+// State Variables
+let currentSelectedChip = 10;
+let placedBets = {}; // Format: { "red": 50, "straight_5": 10 }
+let rouletteSpinning = false; 
+let rouletteRotation = 0;
+
+// Board Generation
+function generateBoardNumbers() {
+  const board = document.getElementById('rouletteBoard');
+  const sequence = [
+    [3,6,9,12,15,18,21,24,27,30,33,36],
+    [2,5,8,11,14,17,20,23,26,29,32,35],
+    [1,4,7,10,13,16,19,22,25,28,31,34]
+  ];
+  
+  sequence.forEach((row, rowIndex) => {
+    row.forEach((num, colIndex) => {
+      const colorClass = pocketColor(num) === 'red' ? 'bg-red' : 'bg-black';
+      const div = document.createElement('div');
+      div.className = `bet-btn ${colorClass} col-row-${rowIndex + 1}`;
+      div.style.gridColumnStart = colIndex + 2;
+      div.innerText = num;
+      div.dataset.zone = `straight_${num}`;
+      
+      // Events for Multiple Bets
+      div.onclick = () => placeBetClick(`straight_${num}`);
+      div.ondragover = allowDrop;
+      div.ondrop = dropChip;
+      
+      board.appendChild(div);
+    });
+  });
+  setupDragEvents();
+}
+document.addEventListener('DOMContentLoaded', generateBoardNumbers);
+
+// --- Chip & Betting System ---
+
+function selectChip(amount, element) {
+  currentSelectedChip = amount;
+  document.querySelectorAll('.casino-chip').forEach(el => el.classList.remove('active-chip'));
+  element.classList.add('active-chip');
+}
+
+function allowDrop(ev) {
+  ev.preventDefault();
+}
+
+function setupDragEvents() {
+  document.querySelectorAll('.casino-chip').forEach(chip => {
+    chip.addEventListener('dragstart', (ev) => {
+      ev.dataTransfer.setData("chipValue", ev.target.dataset.val);
+    });
+  });
+}
+
+function dropChip(ev) {
+  ev.preventDefault();
+  const val = parseInt(ev.dataTransfer.getData("chipValue"));
+  let target = ev.target;
+  // If dropped on the badge instead of the cell, get parent
+  if(!target.dataset.zone) target = target.parentElement;
+  
+  if(target && target.dataset.zone && val) {
+    addBetToZone(target.dataset.zone, val, target);
+  }
+}
+
+function placeBetClick(zoneId) {
+  const target = document.querySelector(`[data-zone="${zoneId}"]`);
+  addBetToZone(zoneId, currentSelectedChip, target);
+}
+
+function addBetToZone(zoneId, amount, element) {
+  if (rouletteSpinning) return;
+  
+  if(!placedBets[zoneId]) placedBets[zoneId] = 0;
+  placedBets[zoneId] += amount;
+  
+  updateBetUI(zoneId, element);
+  updateTotalBetDisplay();
+}
+
+function updateBetUI(zoneId, element) {
+  let badge = element.querySelector('.bet-badge');
+  if(!badge) {
+    badge = document.createElement('div');
+    badge.className = 'bet-badge';
+    element.appendChild(badge);
+  }
+  badge.innerText = placedBets[zoneId] >= 1000 ? (placedBets[zoneId]/1000).toFixed(1)+'k' : placedBets[zoneId];
+}
+
+function clearAllBets() {
+  if (rouletteSpinning) return;
+  placedBets = {};
+  document.querySelectorAll('.bet-badge').forEach(badge => badge.remove());
+  updateTotalBetDisplay();
+}
+
+function updateTotalBetDisplay() {
+  const total = Object.values(placedBets).reduce((acc, val) => acc + val, 0);
+  document.getElementById('rouletteTotalBetAmount').innerText = total;
+  return total;
+}
+
+// --- Winning Calculation & Payout ---
+// House Edge is maintained by Casino Standard Payouts
+function checkZoneWin(zone, pocket, color) {
   const isOdd = pocket !== 0 && pocket % 2 === 1;
   const isEven = pocket !== 0 && pocket % 2 === 0;
-  let win = false, payoutMult = 0;
-  if (rouletteChoice==='red' && color==='red') { win=true; payoutMult=1.95; }
-  else if (rouletteChoice==='black' && color==='black') { win=true; payoutMult=1.95; }
-  else if (rouletteChoice==='odd' && isOdd) { win=true; payoutMult=1.95; }
-  else if (rouletteChoice==='even' && isEven) { win=true; payoutMult=1.95; }
-  else if (rouletteChoice==='green' && pocket===0) { win=true; payoutMult=34; }
-  const payout = win ? rouletteAmount*payoutMult : 0;
-  rouletteRotation += 1080 + Math.floor(fairRandom()*360);
-  document.getElementById('rouletteWheel').style.transform=`rotate(${rouletteRotation}deg)`;
-  setTimeout(()=>{
-    const colorEmoji = color==='red' ? '🔴' : color==='black' ? '⚫' : '🟢';
-    document.getElementById('rouletteLastResult').textContent = `Ball landed on ${pocket} ${colorEmoji} ${color}`;
-    if(win){ addBalance(payout); recordWin(payout); playWinSound(); document.getElementById('rouletteResult').textContent=`🎉 Won ${payout.toFixed(2)} ৳`; document.getElementById('rouletteResult').style.color='var(--green)'; }
-    else { recordLoss(); playLoseSound(); document.getElementById('rouletteResult').textContent='⚪ No win this round'; document.getElementById('rouletteResult').style.color='var(--red)'; }
-    rouletteSpinning=false; document.getElementById('rouletteSpinBtn').disabled=false;
+
+  // Standard Casino Multipliers (Includes original bet)
+  if (zone.startsWith('straight_')) {
+    if (pocket === parseInt(zone.split('_')[1])) return 36; 
+  } 
+  else if (zone === 'red' && color === 'red') return 2;
+  else if (zone === 'black' && color === 'black') return 2;
+  else if (zone === 'odd' && isOdd) return 2;
+  else if (zone === 'even' && isEven) return 2;
+  else if (zone === 'low' && pocket >= 1 && pocket <= 18) return 2;
+  else if (zone === 'high' && pocket >= 19 && pocket <= 36) return 2;
+  else if (zone === 'dozen_1' && pocket >= 1 && pocket <= 12) return 3;
+  else if (zone === 'dozen_2' && pocket >= 13 && pocket <= 24) return 3;
+  else if (zone === 'dozen_3' && pocket >= 25 && pocket <= 36) return 3;
+  else if (zone === 'col_1' && pocket % 3 === 1) return 3;
+  else if (zone === 'col_2' && pocket % 3 === 2) return 3;
+  else if (zone === 'col_3' && pocket !== 0 && pocket % 3 === 0) return 3;
+
+  return 0; // Loss
+}
+
+function spinRoulette() {
+  if (rouletteSpinning) return;
+  const totalBet = updateTotalBetDisplay();
+  
+  if (totalBet <= 0) {
+    document.getElementById('rouletteResult').textContent = `Please place a bet first!`; 
+    return;
+  }
+
+  // spendBalance() আপনার মূল গেমিং স্ক্রিপ্টের ফাংশন হিসেবে ধরে নিচ্ছি
+  if (!spendBalance(totalBet)) { 
+    document.getElementById('rouletteResult').textContent = `Insufficient balance for this total bet!`; 
+    return; 
+  }
+  
+  rouletteSpinning = true; 
+  document.getElementById('rouletteSpinBtn').disabled = true; 
+  document.getElementById('rouletteResult').textContent = 'Spinning...';
+  if(typeof playSpinSound === 'function') playSpinSound();
+  
+  const pocket = Math.floor(fairRandom() * 37); // 0 to 36
+  const color = pocketColor(pocket);
+  
+  rouletteRotation += 1080 + Math.floor(fairRandom() * 360);
+  document.getElementById('rouletteWheel').style.transform = `rotate(${rouletteRotation}deg)`;
+  
+  setTimeout(() => {
+    let iconClass = color === 'red' ? 'fa-circle text-danger' : color === 'black' ? 'fa-circle text-dark' : 'fa-circle text-success';
+    document.getElementById('rouletteLastResult').innerHTML = `Landed on <b>${pocket}</b> <i class="fas ${iconClass}"></i> ${color.toUpperCase()}`;
+    
+    // Calculate Payouts for all placed bets
+    let totalWinAmount = 0;
+    
+    for (const [zone, amount] of Object.entries(placedBets)) {
+      const multiplier = checkZoneWin(zone, pocket, color);
+      if (multiplier > 0) {
+        totalWinAmount += (amount * multiplier);
+      }
+    }
+    
+    if (totalWinAmount > 0) { 
+      addBalance(totalWinAmount); 
+      if(typeof recordWin === 'function') recordWin(totalWinAmount); 
+      if(typeof playWinSound === 'function') playWinSound(); 
+      
+      const profit = totalWinAmount - totalBet;
+      document.getElementById('rouletteResult').innerHTML = `<i class="fas fa-trophy"></i> Won ${totalWinAmount.toFixed(2)} ৳ (Profit: ${profit > 0 ? '+'+profit : profit} ৳)`; 
+      document.getElementById('rouletteResult').style.color = 'var(--roulette-green)'; 
+    } else { 
+      if(typeof recordLoss === 'function') recordLoss(); 
+      if(typeof playLoseSound === 'function') playLoseSound(); 
+      document.getElementById('rouletteResult').innerHTML = '<i class="fas fa-times-circle"></i> House Wins. Better luck next time!'; 
+      document.getElementById('rouletteResult').style.color = 'var(--roulette-red)'; 
+    }
+    
+    // Reset state for next spin
+    clearAllBets();
+    rouletteSpinning = false; 
+    document.getElementById('rouletteSpinBtn').disabled = false;
   }, 3800);
 }
 
