@@ -799,7 +799,7 @@ function loginAccount(){
   const password = document.getElementById('authPassword').value;
   if (!firebaseReady) { showToast('Still connecting — please try again in a moment.', 'error'); return; }
   firebase.auth().signInWithEmailAndPassword(email, password).then(()=>{
-    showToast('Welcome back', 'success');
+    showToast('Logged In !', 'success');
   }).catch(err=>{ showToast(err.message || 'Invalid email or password', 'error'); });
 }
 function logoutAccount(){
@@ -856,7 +856,7 @@ function refreshHeader(){
   const p = currentProfile();
   if (!p){
     document.getElementById('whoName').textContent='Guest';
-    document.getElementById('whoAv').textContent='🙂';
+    document.getElementById('whoAv').textContent='👤';
     document.getElementById('balance').textContent='0.00 ৳';
     document.getElementById('hostBtn').style.display='none';
     return;
@@ -1081,7 +1081,7 @@ function switchDepTab(mode){
 
   // NEW: hide payment method selector + instructions on withdraw
   document.getElementById('payMethodGrid').style.display = mode === 'withdraw' ? 'none' : 'grid';
-  document.getElementById('paymentGuide').style.display = mode === 'withdraw' ? 'none' : 'grid';
+  
   renderPaymentGuide();
 }
 function submitDepositRequest(){
