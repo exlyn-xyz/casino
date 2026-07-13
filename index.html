@@ -369,30 +369,166 @@
     </div>
   </div>
 
-  <!-- ============ ROULETTE ============ -->
-  <div class="screen" id="screen-roulette">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--panel);border-radius:10px;">
-      <div class="rouletteStage">
-        <div class="rouletteWheel" id="rouletteWheel"><div class="needle">🔻</div></div>
-        <div class="slotsResult" id="rouletteResult">European roulette · 37 pockets (0–36) · single zero</div>
-        <div class="amountPad" id="rouletteAmountPad"></div>
-        <input type="number" id="rouletteCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
-        <div style="font-size:13px;color:var(--muted);">Bet: <b id="rouletteAmtLabel" style="color:#fff;">50.00</b> ৳</div>
-        <div class="coinFlipRow">
-          <button class="coinBtn active" id="rouletteRedBtn" onclick="setRouletteChoice('red')">🔴 Red <small>(1.95x)</small></button>
-          <button class="coinBtn" id="rouletteBlackBtn" onclick="setRouletteChoice('black')">⚫ Black <small>(1.95x)</small></button>
-        </div>
-        <div class="coinFlipRow">
-          <button class="coinBtn" id="rouletteOddBtn" onclick="setRouletteChoice('odd')">Odd <small>(1.95x)</small></button>
-          <button class="coinBtn" id="rouletteEvenBtn" onclick="setRouletteChoice('even')">Even <small>(1.95x)</small></button>
-          <button class="coinBtn" id="rouletteGreenBtn" onclick="setRouletteChoice('green')">🟢 0 <small>(34x)</small></button>
-        </div>
-        <button class="betBtn" style="max-width:260px;" id="rouletteSpinBtn" onclick="spinRoulette()">SPIN</button>
-        <div class="hostNote" id="rouletteLastResult"></div>
-      </div>
+  <style>
+  :root {
+    --roulette-green: #016D29;
+    --roulette-red: #E0080B;
+    --roulette-black: #222222;
+    --table-bg: #015922;
+  }
+  .roulette-board {
+    display: grid;
+    grid-template-columns: 40px repeat(12, 1fr) 40px;
+    grid-template-rows: repeat(5, 40px);
+    gap: 2px;
+    background: var(--table-bg);
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    color: white;
+    font-weight: bold;
+    font-size: 14px;
+    text-align: center;
+    user-select: none;
+    overflow-x: auto;
+    position: relative;
+  }
+  .bet-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.2);
+    transition: 0.2s;
+    position: relative;
+  }
+  .bet-btn:hover { border-color: white; filter: brightness(1.2); }
+  
+  /* Placed Bet Badge (চিপের এমাউন্ট দেখানোর জন্য) */
+  .bet-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #FFD700;
+    color: #000;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 5px;
+    border-radius: 10px;
+    border: 1px solid #000;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .bg-green { background-color: var(--roulette-green); }
+  .bg-red { background-color: var(--roulette-red); }
+  .bg-black { background-color: var(--roulette-black); }
+  
+  .zero { grid-column: 1; grid-row: 1 / 4; border-radius: 50% 0 0 50%; }
+  .col-row-1 { grid-row: 1; }
+  .col-row-2 { grid-row: 2; }
+  .col-row-3 { grid-row: 3; }
+  .column-bet { grid-column: 14; font-size: 11px; }
+  .dozen { grid-row: 4; grid-column: span 4; }
+  .outside { grid-row: 5; grid-column: span 2; }
+
+  /* Chips Container */
+  .chip-container {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+  }
+  .casino-chip {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fff;
+    color: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 12px;
+    border: 4px dashed #000;
+    cursor: pointer;
+    transition: 0.2s;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  }
+  .casino-chip.active-chip {
+    transform: translateY(-5px) scale(1.1);
+    box-shadow: 0 0 10px #FFD700;
+    border-color: #FFD700;
+  }
+  .chip-10 { background: #3498db; color: #fff; border-color: #2980b9; }
+  .chip-50 { background: #e74c3c; color: #fff; border-color: #c0392b; }
+  .chip-100 { background: #2ecc71; color: #fff; border-color: #27ae60; }
+  .chip-500 { background: #9b59b6; color: #fff; border-color: #8e44ad; }
+  
+  .control-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+</style>
+
+<div class="screen" id="screen-roulette">
+  <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()"><i class="fas fa-arrow-left"></i> Home</button></div>
+  <div style="background:var(--panel);border-radius:10px; padding: 15px;">
+    
+    <!-- Chip Selector -->
+    <div style="text-align: center; color: var(--muted); font-size: 12px; margin-bottom: 5px;">Select a chip & click on board (or Drag & Drop)</div>
+    <div class="chip-container" id="chipSelector">
+      <div class="casino-chip chip-10 active-chip" draggable="true" data-val="10" onclick="selectChip(10, this)">10</div>
+      <div class="casino-chip chip-50" draggable="true" data-val="50" onclick="selectChip(50, this)">50</div>
+      <div class="casino-chip chip-100" draggable="true" data-val="100" onclick="selectChip(100, this)">100</div>
+      <div class="casino-chip chip-500" draggable="true" data-val="500" onclick="selectChip(500, this)">500</div>
+    </div>
+
+    <!-- Roulette Board -->
+    <div class="roulette-board" id="rouletteBoard">
+      <!-- Zero -->
+      <div class="bet-btn bg-green zero" data-zone="straight_0" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('straight_0')">0</div>
+      
+      <!-- JavaScript will inject numbers 1-36 here -->
+      
+      <!-- Column Bets (2:1) -->
+      <div class="bet-btn column-bet bg-green col-row-1" data-zone="col_3" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('col_3')">2:1</div>
+      <div class="bet-btn column-bet bg-green col-row-2" data-zone="col_2" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('col_2')">2:1</div>
+      <div class="bet-btn column-bet bg-green col-row-3" data-zone="col_1" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('col_1')">2:1</div>
+      
+      <!-- Dozens -->
+      <div class="bet-btn bg-green dozen" style="grid-column-start: 2;" data-zone="dozen_1" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('dozen_1')">1st 12</div>
+      <div class="bet-btn bg-green dozen" style="grid-column-start: 6;" data-zone="dozen_2" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('dozen_2')">2nd 12</div>
+      <div class="bet-btn bg-green dozen" style="grid-column-start: 10;" data-zone="dozen_3" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('dozen_3')">3rd 12</div>
+      
+      <!-- Outside Bets -->
+      <div class="bet-btn bg-green outside" style="grid-column-start: 2;" data-zone="low" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('low')">1-18</div>
+      <div class="bet-btn bg-green outside" style="grid-column-start: 4;" data-zone="even" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('even')">Even</div>
+      <div class="bet-btn bg-red outside" style="grid-column-start: 6;" data-zone="red" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('red')"><i class="fas fa-square" style="color:var(--roulette-red)"></i></div>
+      <div class="bet-btn bg-black outside" style="grid-column-start: 8;" data-zone="black" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('black')"><i class="fas fa-square" style="color:var(--roulette-black)"></i></div>
+      <div class="bet-btn bg-green outside" style="grid-column-start: 10;" data-zone="odd" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('odd')">Odd</div>
+      <div class="bet-btn bg-green outside" style="grid-column-start: 12;" data-zone="high" ondrop="dropChip(event)" ondragover="allowDrop(event)" onclick="placeBetClick('high')">19-36</div>
+    </div>
+
+    <!-- Controls -->
+    <div class="control-row">
+      <button class="coinBtn" style="background:#e74c3c; color:#fff;" onclick="clearAllBets()"><i class="fas fa-trash"></i> Clear Bets</button>
+      <div style="font-size:16px; font-weight:bold;">Total Bet: <span id="rouletteTotalBetAmount" style="color:#FFD700;">0</span> ৳</div>
+    </div>
+
+    <div class="rouletteStage">
+      <!-- Wheel Animation -->
+      <div class="rouletteWheel" id="rouletteWheel"><div class="needle"><i class="fas fa-caret-down" style="color:red; font-size:24px;"></i></div></div>
+      <div class="slotsResult" id="rouletteResult">European roulette · 37 pockets</div>
+      
+      <button class="betBtn" style="max-width:260px; margin-top:15px;" id="rouletteSpinBtn" onclick="spinRoulette()">SPIN <i class="fas fa-sync"></i></button>
+      <div class="hostNote" id="rouletteLastResult"></div>
     </div>
   </div>
+</div>
 
   <!-- ============ COIN FLIP ============ -->
   <div class="screen" id="screen-coinflip">
