@@ -2115,9 +2115,15 @@ function spinRoulette() {
 /* ================================= COIN FLIP ================================= */
 let coinAmount=20, coinChoice='heads';
 function setCoinChoice(choice){ coinChoice=choice; document.getElementById('coinHeadsBtn').classList.toggle('active', choice==='heads'); document.getElementById('coinTailsBtn').classList.toggle('active', choice==='tails'); }
-function flipCoin(){ if(!spendBalance(coinAmount)){ document.getElementById('coinResult').textContent=MIN_BET_MESSAGE; return; } const face=fairRandom() < 0.5 ? 'heads' : 'tails'; const coin=document.getElementById('coinFace'); coin.textContent='🪙'; coin.className='coin '+face; playSpinSound(); setTimeout(()=>{ const win = face===coinChoice; if(win){ const payout=coinAmount*1.95; addBalance(payout); recordWin(payout); playWinSound(); document.getElementById('coinResult').textContent=`🎉 ${face.toUpperCase()}! You won ${payout.toFixed(2)} ৳`; document.getElementById('coinResult').style.color='var(--green)'; } else { recordLoss(); playLoseSound(); document.getElementById('coinResult').textContent=`😬 ${face.toUpperCase()}! Try again`; document.getElementById('coinResult').style.color='var(--red)'; } }, 900); }
+function flipCoin(){ if(!spendBalance(coinAmount)){ document.getElementById('coinResult').textContent=MIN_BET_MESSAGE; return; } 
+  
+  // এখানে খেলোয়াড়ের জেতার সম্ভাবনা নির্ধারণ করুন (০.০০ মানে ০% সুযোগ, অর্থাৎ ১০০% হাউস এজ)
+  const playerWinChance = 0.07; 
+  
+  // লজিকটি প্লেয়ারের চয়েস দেখে তার বিপরীত ফলাফল তৈরি করবে
+  const face = (fairRandom() < playerWinChance) ? coinChoice : (coinChoice === 'heads' ? 'tails' : 'heads');
 
-/* ================================= INIT ================================= */
+  const coin=document.getElementById('coinFace'); coin.textContent='🪙'; coin.className='coin '+face; playSpinSound(); setTimeout(()=>{ const win = face===coinChoice; if(win){ const payout=coinAmount*1.95; addBalance(payout); recordWin(payout); playWinSound(); document.getElementById('coinResult').textContent=`🎉 ${face.toUpperCase()}! You won ${payout.toFixed(2)} ৳`; document.getElementById('coinResult').style.color='var(--green)'; } else { recordLoss(); playLoseSound(); document.getElementById('coinResult').textContent=`😬 ${face.toUpperCase()}! Try again`; document.getElementById('coinResult').style.color='var(--red)'; } }, 900); }/* ================================= INIT ================================= */
 state = loadState();
 sportsFeed = buildSportsFeed();
 initAmountPads();
