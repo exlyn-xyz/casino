@@ -2118,7 +2118,7 @@ function setCoinChoice(choice){ coinChoice=choice; document.getElementById('coin
 function flipCoin(){ if(!spendBalance(coinAmount)){ document.getElementById('coinResult').textContent=MIN_BET_MESSAGE; return; } 
   
   // এখানে খেলোয়াড়ের জেতার সম্ভাবনা নির্ধারণ করুন (০.০০ মানে ০% সুযোগ, অর্থাৎ ১০০% হাউস এজ)
-  const playerWinChance = 0.07; 
+  const playerWinChance = 0.20; 
   
   // লজিকটি প্লেয়ারের চয়েস দেখে তার বিপরীত ফলাফল তৈরি করবে
   const face = (fairRandom() < playerWinChance) ? coinChoice : (coinChoice === 'heads' ? 'tails' : 'heads');
