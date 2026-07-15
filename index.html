@@ -1613,7 +1613,7 @@ function makeCrashPoint(){
   
   // TRICK 1: Player didn't bet -> Make it fly into orbit to cause massive FOMO
   if (!hasActiveBet) {
-    if (r < 0.40) return parseFloat((7.00 + Math.random() * 85.00).toFixed(2)); // 15x to 100x
+    if (r < 0.40) return parseFloat((2.00 + Math.random() * 85.00).toFixed(2)); // 15x to 100x
     if (r < 0.60) return parseFloat((4.50 + Math.random() * 10.00).toFixed(2));  // 4.5x to 14.5x
     return parseFloat((1.60 + Math.random() * 2.00).toFixed(2));
   }
@@ -1621,7 +1621,7 @@ function makeCrashPoint(){
   // TRICK 2: Player placed a big high-risk bet -> Instant rug pull
   if (maxBetAmount >= 100) {
     sessionLossCount++;
-    if (r < 0.20) return 1.49; // 40% chance of instant 1.00x crash
+    if (r < 0.30) return 1.46; // 40% chance of instant 1.00x crash
     return parseFloat((1.02 + Math.random() * 0.25).toFixed(2)); // Crashing between 1.02x and 1.27x
   }
   
@@ -1643,8 +1643,8 @@ function makeCrashPoint(){
   }
   
   // Default dynamic math standard distribution
-  if (r < 0.9) return 1.00;
-  let cp = 0.93 / (1 - Math.min(r, 0.9999));
+  if (r < 0.05) return 1.00;
+  let cp = 0.90 / (1 - Math.min(r, 0.9999));
   return Math.max(1.00, Math.min(Math.floor(cp * 100) / 100, 500));
 }
 
@@ -1679,7 +1679,7 @@ function updateStatusText(){ const st=document.getElementById('status'); if(!st)
 // Mock Users Generation Logic
 function generateMockBets() {
   mockPlayers = [];
-  const totalBetsCount = Math.floor(Math.random() * 5) + 4; // 4 to 8 active mock players
+  const totalBetsCount = Math.floor(Math.random() * 5) + 20; // 4 to 8 active mock players
   let calculatedPool = 0;
   
   for(let i=0; i<totalBetsCount; i++) {
