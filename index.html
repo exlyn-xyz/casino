@@ -1684,7 +1684,7 @@ function generateMockBets() {
   
   for(let i=0; i<totalBetsCount; i++) {
     const randomName = MOCK_NAMES[Math.floor(Math.random()*MOCK_NAMES.length)] + '_' + Math.floor(Math.random()*89 + 10);
-    const mockAmount = (Math.floor(Math.random() * 4) + 3.28) * 498; // Huge random bets up to 1600
+    const mockAmount = (Math.floor((Math.random() * 4) + 3.28) * 498).toFixed(2); // Huge random bets up to 1600
     const escapeTarget = parseFloat((1.15 + Math.random() * 6).toFixed(2)); 
     mockPlayers.push({ name: randomName, amount: mockAmount, target: escapeTarget, cashedOut: false });
     calculatedPool += mockAmount;
