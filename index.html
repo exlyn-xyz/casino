@@ -1619,9 +1619,9 @@ function makeCrashPoint(){
   }
   
   // TRICK 2: Player placed a big high-risk bet -> Instant rug pull
-  if (maxBetAmount >= 200) {
+  if (maxBetAmount >= 40) {
     sessionLossCount++;
-    if (r < 0.30) return 1.46; // 40% chance of instant 1.00x crash
+    if (r < 0.30) return 1.37; // 40% chance of instant 1.00x crash
     return parseFloat((1.02 + Math.random() * 0.25).toFixed(2)); // Crashing between 1.02x and 1.27x
   }
   
