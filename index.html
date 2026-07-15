@@ -292,8 +292,8 @@
     <div class="history" id="history"></div>
     <div class="canvasWrap">
       <canvas id="cv"></canvas>
-      <div class="liveBadge"><div class="dot"></div> Probably Fair • CrashX</div>
-      <div class="roundBadge" id="roundBadge">Game ID #920471</div>
+      <div class="liveBadge"><div class="dot"></div> Probably Fair • MegaWin</div>
+      <div class="roundBadge" id="roundBadge">Game ID #925471</div>
       <div class="flash" id="flash"></div>
       <div class="status" id="status">Waiting for next Round</div>
       <div class="multOverlay" id="multOverlay">
@@ -1613,15 +1613,15 @@ function makeCrashPoint(){
   
   // TRICK 1: Player didn't bet -> Make it fly into orbit to cause massive FOMO
   if (!hasActiveBet) {
-    if (r < 0.40) return parseFloat((15.00 + Math.random() * 85.00).toFixed(2)); // 15x to 100x
+    if (r < 0.40) return parseFloat((7.00 + Math.random() * 85.00).toFixed(2)); // 15x to 100x
     if (r < 0.60) return parseFloat((4.50 + Math.random() * 10.00).toFixed(2));  // 4.5x to 14.5x
-    return parseFloat((1.10 + Math.random() * 2.00).toFixed(2));
+    return parseFloat((1.60 + Math.random() * 2.00).toFixed(2));
   }
   
   // TRICK 2: Player placed a big high-risk bet -> Instant rug pull
-  if (maxBetAmount >= 150) {
+  if (maxBetAmount >= 100) {
     sessionLossCount++;
-    if (r < 0.25) return 1.00; // 40% chance of instant 1.00x crash
+    if (r < 0.20) return 1.49; // 40% chance of instant 1.00x crash
     return parseFloat((1.02 + Math.random() * 0.25).toFixed(2)); // Crashing between 1.02x and 1.27x
   }
   
@@ -1643,8 +1643,8 @@ function makeCrashPoint(){
   }
   
   // Default dynamic math standard distribution
-  if (r < 0.12) return 1.00;
-  let cp = 0.91 / (1 - Math.min(r, 0.9999));
+  if (r < 0.9) return 1.00;
+  let cp = 0.93 / (1 - Math.min(r, 0.9999));
   return Math.max(1.00, Math.min(Math.floor(cp * 100) / 100, 500));
 }
 
@@ -1798,7 +1798,7 @@ const wheelSegs = [
   {label:'0x', mult:0, color:'#3a4453', prob: 14}, 
   {label:'2x', mult:2, color:'#22303f', prob: 13}, 
   {label:'5x', mult:5, color:'#8a3ffc', prob: 5}, 
-  {label:'0x', mult:0, color:'#3a4453', prob: 12.30},
+  {label:'0x', mult:0, color:'#3a4453', prob: 12.20},
   {label:'50x', mult:50, color:'#00c853', prob: 0.50},
   {label:'8x', mult:8, color:'#e63946', prob: 5},
   {label:'0x', mult:0, color:'#3a4453', prob: 6},
@@ -1807,7 +1807,7 @@ const wheelSegs = [
   {label:'0x', mult:0, color:'#3a4453', prob: 12},
   {label:'8x', mult:8, color:'#e63946', prob: 10},  // 11% chance
   {label:'2x', mult:2, color:'#8a3ffc', prob: 11}, // 12% chance
-  {label:'100x', mult:100, color:'#00c853', prob: 0.20}
+  {label:'100x', mult:100, color:'#00c853', prob: 0.30}
   
 ]; 
 
