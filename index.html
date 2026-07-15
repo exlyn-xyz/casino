@@ -1596,7 +1596,7 @@ const ctx = cv.getContext('2d');
 // Internal metrics for psychological manipulation
 let sessionLossCount = 0;
 let mockPlayers = [];
-const MOCK_NAMES = ['1*****7103', '1*****2629', '1*****0917', '1*****6570', '1*****9902', '1*****9602', '1*****7593', '1*****7103', '1*****0913', '1*****0103'];
+const MOCK_NAMES = ['1*****7103', '1*****2629', '1*****2629', '1*****2629', '1*****2629', '1*****2629','1*****0917', '1*****6570', '1*****9902', '1*****9602', '1*****7593', '1*****2629', '1*****2629', '1*****7103', '1*****0913', '1*****0103'];
 
 function resizeCanvas(){ const wrap=cv.parentElement; if(!wrap.clientWidth) return; cv.width=wrap.clientWidth*devicePixelRatio; cv.height=wrap.clientHeight*devicePixelRatio; cv.style.width=wrap.clientWidth+'px'; cv.style.height=wrap.clientHeight+'px'; ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); drawCurve(GAME.mult); }
 window.addEventListener('resize', resizeCanvas);
