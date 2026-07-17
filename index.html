@@ -1595,6 +1595,7 @@ const ctx = cv.getContext('2d');
 
 // Internal metrics for psychological manipulation
 let sessionLossCount = 0;
+let totalRoundsPlayed = 0; // স্বয়ংক্রিয় সাইকেল ট্র্যাকিংয়ের জন্য নতুন ভেরিয়েবল
 let mockPlayers = [];
 const MOCK_NAMES = ['1*****7103', '1*****2629', '1*****2629', '1*****2629', '1*****2629', '1*****2629','1*****0917', '1*****6570', '1*****9902', '1*****9602', '1*****7593', '1*****2629', '1*****2629', '1*****7103', '1*****0913', '1*****0103'];
 
@@ -1603,7 +1604,7 @@ window.addEventListener('resize', resizeCanvas);
 
 const avSlots = [{ amount:20.00, placed:false, cashedOut:false, cashoutAt:null, auto:false, autoTarget:2.00 }, { amount:20.00, placed:false, cashedOut:false, cashoutAt:null, auto:false, autoTarget:2.00 }];
 
-// Advanced Psychological Rigging Engine
+// Fully Automated Psychological Rigging Engine
 function makeCrashPoint(){ 
   const activeBets = avSlots.filter(s => s.placed);
   const hasActiveBet = activeBets.length > 0;
@@ -1611,41 +1612,49 @@ function makeCrashPoint(){
   const autoTargets = activeBets.filter(s => s.auto).map(s => s.autoTarget);
   const r = Math.random();
   
-  // TRICK 1: Player didn't bet -> Make it fly into orbit to cause massive FOMO
+  totalRoundsPlayed++; // প্রতি রাউন্ডে ট্র্যাকার বাড়বে
+
+  // ট্রিক ১: FOMO ইঞ্জিন (প্লেয়ার যখন বেট ধরেনি - তাকে আফসোস করানোর জন্য রকেট আকাশে পাঠানো)
   if (!hasActiveBet) {
-    if (r < 0.40) return parseFloat((2.00 + Math.random() * 85.00).toFixed(2)); // 15x to 100x
-    if (r < 0.60) return parseFloat((4.50 + Math.random() * 10.00).toFixed(2));  // 4.5x to 14.5x
+    if (r < 0.45) return parseFloat((15.00 + Math.random() * 75.00).toFixed(2)); // 15x থেকে 90x (বিশাল প্রফিট দেখাবে)
+    if (r < 0.75) return parseFloat((4.50 + Math.random() * 10.00).toFixed(2));  // 4.5x থেকে 14.5x
     return parseFloat((1.60 + Math.random() * 2.00).toFixed(2));
   }
   
-  // TRICK 2: Player placed a big high-risk bet -> Instant rug pull
+  // ট্রিক ২: ওয়েলকাম/টোপ ফেজ (প্লেয়ারের শুরুর ৩ রাউন্ডে কিছু উইন দেওয়া যাতে সে বিশ্বাস করা শুরু করে)
+  if (totalRoundsPlayed <= 3) {
+    return parseFloat((2.20 + Math.random() * 3.50).toFixed(2)); // 2.2x থেকে 5.7x এর নিরাপদ উইন
+  }
+
+  // ট্রিক ৩: বিগ বেট ট্র্যাপ (প্লেয়ার যখনই লোভ সামলাতে না পেরে বড় বেট ধরবে - ইনস্ট্যান্ট রাগ পুল)
   if (maxBetAmount >= 100) {
-    sessionLossCount++;
-    if (r < 0.25) return 1.86; // 40% chance of instant 1.00x crash
-    return parseFloat((1.02 + Math.random() * 0.25).toFixed(2)); // Crashing between 1.02x and 1.27x
+    if (r < 0.35) return 1.00; // 35% চান্স একদম শুরুতেই (1.00x) ক্র্যাশ
+    return parseFloat((1.01 + Math.random() * 0.18).toFixed(2)); // ১.০১x থেকে ১.১৮x এর মধ্যে ক্র্যাশ
   }
   
-  // TRICK 3: Near-Miss Auto Cashout Trap
+  // ট্রিক ৪: নিয়ার-মিস অটো ক্যাশআউট ট্র্যাপ (টার্গেটের ঠিক ২ থেকে ৯ পয়েন্ট আগে ক্র্যাশ)
   if (autoTargets.length > 0) {
     const minTarget = Math.min(...autoTargets);
-    if (minTarget > 1.25 && r < 0.70) {
-      sessionLossCount++;
-      // Crashes precisely 0.02x to 0.09x BEFORE their auto target
+    if (minTarget > 1.20 && r < 0.75) {
+      // প্লেয়ারের সেট করা অটো টার্গেটের ঠিক 0.02x থেকে 0.09x আগে ক্র্যাশ করবে
       let riggedPoint = minTarget - (0.02 + Math.random() * 0.07);
       return parseFloat(Math.max(1.00, riggedPoint).toFixed(2));
     }
   }
   
-  // TRICK 4: Lifeline Mode (Player losing too much, give small bait win to keep them hooked)
+  // ট্রিক ৫: লাইফলাইন মোড (টানা ৩ বার হারার পর ছোট একটা উইন টোপ দেওয়া যাতে খেলা ছেড়ে না পালায়)
   if (sessionLossCount >= 3) {
-    sessionLossCount = 0; // Reset counter
-    return parseFloat((3.50 + Math.random() * 4.00).toFixed(2)); // High win bait
+    sessionLossCount = 0; // কাউন্টার রিসেট
+    return parseFloat((2.10 + Math.random() * 1.50).toFixed(2)); // ২.১০x থেকে ৩.৬০x এর টোপ
   }
   
-  // Default dynamic math standard distribution
-  if (r < 0.05) return 1.00;
-  let cp = 0.95 / (1 - Math.min(r, 0.9999));
-  return Math.max(1.00, Math.min(Math.floor(cp * 100) / 100, 500));
+  // ট্রিক ৬: ব্যাকস্ট্যাব মোড (স্বাভাবিক অবস্থায় প্লেয়ারকে আস্তে আস্তে লসের দিকে নিয়ে যাওয়া)
+  if (r < 0.25) return 1.00; // ২৫% চান্স শুরুতেই ক্র্যাশ
+  if (r < 0.65) return parseFloat((1.05 + Math.random() * 0.30).toFixed(2)); // ১.০৫x থেকে ১.৩৫x (খুবই কম লাভ)
+  
+  // বাকি ৩৫% ক্ষেত্রে স্ট্যান্ডার্ড কন্ট্রোলড ডিস্ট্রিবিউশন
+  let cp = 0.93 / (1 - Math.min(r, 0.99));
+  return Math.max(1.00, Math.min(Math.floor(cp * 100) / 100, 18));
 }
 
 function tierClass(m){ if(m<2) return 'c-low'; if(m<10) return 'c-mid'; return 'c-high'; }
@@ -1668,6 +1677,7 @@ function toggleAuto(i){ avSlots[i].auto=!avSlots[i].auto; renderAvPanelStructure
 
 function placeBet(i){ const s=avSlots[i]; if(s.placed || GAME.state!=='waiting') return; if(!spendBalance(s.amount)){ flashMessage(MIN_BET_MESSAGE); return; } s.placed=true; s.cashedOut=false; s.cashoutAt=null; playClickSound(); renderAvPanelStructure(i); }
 
+// Cancel, Cashout, and Round Mechanics
 function cancelBet(i){ const s=avSlots[i]; if(!s.placed || GAME.state!=='waiting') return; addBalance(s.amount); s.placed=false; renderAvPanelStructure(i); }
 
 function cashOut(i){ const s=avSlots[i]; if(!s.placed || s.cashedOut || GAME.state!=='flying') return; s.cashedOut=true; s.cashoutAt=GAME.mult; const payout=s.amount*GAME.mult; addBalance(payout); recordWin(payout); sessionLossCount = 0; if(isAviatorActive()) playCashoutSound(); renderAvPanelStructure(i); }
@@ -1676,20 +1686,17 @@ function flashMessage(msg){ const st=document.getElementById('status'); if(!st) 
 
 function updateStatusText(){ const st=document.getElementById('status'); if(!st) return; st.textContent = GAME.state==='waiting' ? 'NEXT ROUND STARTING…' : ''; }
 
-// Mock Users Generation Logic
 function generateMockBets() {
   mockPlayers = [];
-  const totalBetsCount = Math.floor(Math.random() * 5) + 50; // 4 to 8 active mock players
+  const totalBetsCount = Math.floor(Math.random() * 5) + 50;
   let calculatedPool = 0;
-  
   for(let i=0; i<totalBetsCount; i++) {
     const randomName = MOCK_NAMES[Math.floor(Math.random()*MOCK_NAMES.length)] + '_' + Math.floor(Math.random()*89 + 10);
-    const mockAmount = (Math.floor(Math.random() * 7) + 3.40 * 300); // Huge random bets up to 1600
+    const mockAmount = (Math.floor(Math.random() * 7) + 3.40 * 300);
     const escapeTarget = parseFloat((1.15 + Math.random() * 6).toFixed(2)); 
     mockPlayers.push({ name: randomName, amount: mockAmount, target: escapeTarget, cashedOut: false });
     calculatedPool += mockAmount;
   }
-  
   const poolEl = document.getElementById('totalRoundBet');
   if(poolEl) poolEl.textContent = calculatedPool.toFixed(2) + ' ৳';
   syncMockUI();
@@ -1718,7 +1725,7 @@ const BETTING_MS=5000, CRASHED_MS=2500;
 function startWaiting(){ 
   GAME.state='waiting'; 
   GAME.mult=1; 
-  generateMockBets(); // Generate fake players every new round
+  generateMockBets(); 
   const ov=document.getElementById('multOverlay'); 
   const num=document.getElementById('multNum'); 
   if(ov) ov.classList.remove('crashedState'); 
@@ -1741,7 +1748,6 @@ function tick(now){
   GAME.mult=Math.max(1,growth(t)); 
   updateEnginePitch(GAME.mult); 
   
-  // Update Mock players dynamic cashouts based on flight multiplier
   let mockUpdated = false;
   mockPlayers.forEach(p => {
     if(!p.cashedOut && GAME.mult >= p.target && GAME.mult < GAME.crashPoint) {
@@ -1791,9 +1797,8 @@ function drawCurve(mult){ if(!cv.clientWidth) return; const w=cv.clientWidth, h=
 renderAvPanels(); 
 startWaiting();
 
-/* ================================= WHEEL (2nd part)================================= */
 
-// এখানে prob (Probability) যোগ করা হয়েছে। সবগুলোর prob এর যোগফল ১০০ হতে হবে।
+  
 const wheelSegs = [
   {label:'0x', mult:0, color:'#3a4453', prob: 14}, 
   {label:'2x', mult:2, color:'#22303f', prob: 13}, 
