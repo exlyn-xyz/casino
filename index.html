@@ -1071,24 +1071,344 @@
 </div>
 
   <!-- ============ SLOTS ============ -->
-  <div class="screen" id="screen-slots">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--panel);border-radius:10px;">
-      <div class="slotsStage">
-        <div class="reels">
-          <div class="reel" id="reel0">🍒</div>
-          <div class="reel" id="reel1">🍋</div>
-          <div class="reel" id="reel2">⭐</div>
+ <!-- ============ SLOTS GAME PROFESSIONAL STYLES ============ -->
+<style>
+  :root {
+    --bg-dark: #0a0e17;
+    --panel-bg: rgba(20, 25, 40, 0.85);
+    --panel-border: rgba(255, 255, 255, 0.08);
+    --neon-gold: #ffb703;
+    --neon-cyan: #00f2fe;
+    --neon-green: #00e676;
+    --neon-red: #ff3b4e;
+    --text-main: #ffffff;
+    --text-muted: #8b9bb4;
+  }
+
+  /* Main Screen Container */
+  #screen-slots {
+    background: radial-gradient(circle at top, #231230 0%, #070a10 100%);
+    padding: 16px;
+    border-radius: 16px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text-main);
+    max-width: 680px;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+
+  .homeBtnRow {
+    margin-bottom: 12px;
+  }
+
+  .homeBtn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--panel-border);
+    color: var(--text-muted);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .homeBtn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 10px rgba(0, 242, 254, 0.25);
+  }
+
+  /* Slots Stage Container */
+  .slotsStage {
+    background: var(--panel-bg);
+    border-radius: 16px;
+    padding: 20px 16px;
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
+  }
+
+  /* 3D Casino Slot Reels Window */
+  .reels {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 420px;
+    background: linear-gradient(180deg, #090c14 0%, #171d2c 50%, #090c14 100%);
+    padding: 16px 12px;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 183, 3, 0.3);
+    box-shadow: inset 0 0 25px rgba(0,0,0,0.9), 0 0 20px rgba(255, 183, 3, 0.15);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Reel Column Box */
+  .reel {
+    flex: 1;
+    height: 90px;
+    background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.6) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    box-shadow: inset 0 4px 10px rgba(0,0,0,0.8), 0 2px 6px rgba(0,0,0,0.5);
+    transition: transform 0.1s ease, filter 0.2s ease;
+  }
+
+  .reel svg {
+    width: 44px;
+    height: 44px;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.7));
+  }
+
+  /* Result Status Badge */
+  .slotsResult {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(0, 242, 254, 0.3);
+    color: var(--neon-cyan);
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.5px;
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.15);
+    max-width: 90%;
+  }
+
+  /* Amount Selection Pad */
+  .amountPad {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .amountPad button {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .amountPad button:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: var(--neon-gold);
+    color: var(--neon-gold);
+  }
+
+  .amountPad button.active, .amountPad button.selected {
+    background: linear-gradient(135deg, var(--neon-gold) 0%, #e67e22 100%);
+    color: #000;
+    border-color: var(--neon-gold);
+    box-shadow: 0 0 10px rgba(255, 183, 3, 0.4);
+  }
+
+  /* Custom Bet Input Field */
+  #slotsCustomAmount {
+    width: 150px;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.6) !important;
+    border: 1px solid var(--neon-gold) !important;
+    color: #fff !important;
+    border-radius: 10px !important;
+    padding: 8px 12px !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.8);
+    outline: none;
+  }
+
+  #slotsCustomAmount:focus {
+    box-shadow: 0 0 10px rgba(255, 183, 3, 0.5), inset 0 2px 5px rgba(0,0,0,0.8);
+  }
+
+  .betInfoLabel {
+    font-size: 13px;
+    color: var(--text-muted);
+    background: rgba(0, 0, 0, 0.3);
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  /* Big Spin Button */
+  #slotsSpinBtn {
+    width: 100%;
+    max-width: 280px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: none;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-transform: uppercase;
+    background: linear-gradient(180deg, #ffb703 0%, #d48806 100%);
+    color: #0a0e17;
+    box-shadow: 0 4px 15px rgba(255, 183, 3, 0.4);
+    transition: transform 0.1s ease, filter 0.2s ease;
+  }
+
+  #slotsSpinBtn:hover {
+    filter: brightness(1.15);
+    box-shadow: 0 6px 20px rgba(255, 183, 3, 0.6);
+  }
+
+  #slotsSpinBtn:active {
+    transform: scale(0.98);
+  }
+
+  #slotsSpinBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    filter: grayscale(0.8);
+  }
+
+  /* Professional SVG PayTable Badges Grid */
+  .payTable {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: rgba(0, 0, 0, 0.3);
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .payItem {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .payItem svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .payItem b {
+    color: #fff;
+  }
+
+  .payItem .multiplier {
+    color: var(--neon-gold);
+    font-weight: 800;
+  }
+
+  /* Mobile Responsive Fixes */
+  @media (max-width: 480px) {
+    #screen-slots {
+      padding: 10px;
+    }
+    .reel {
+      height: 75px;
+    }
+    .reel svg {
+      width: 36px;
+      height: 36px;
+    }
+    .slotsStage {
+      padding: 14px 10px;
+      gap: 12px;
+    }
+    #slotsSpinBtn {
+      max-width: 100%;
+    }
+  }
+</style>
+
+<!-- ============ SLOTS GAME HTML STRUCTURE ============ -->
+<div class="screen" id="screen-slots">
+  <div class="homeBtnRow">
+    <button class="homeBtn" onclick="goHome()">← Home</button>
+  </div>
+
+  <div style="background:var(--panel-bg); border-radius:16px;">
+    <div class="slotsStage">
+      
+      <!-- 3D Reel Slot Machine Box -->
+      <div class="reels">
+        <!-- Initial SVG Symbols (Emoji Free) -->
+        <div class="reel" id="reel0">
+          <svg viewBox="0 0 24 24" fill="#00f2fe"><path d="M12 2L2 9l10 13L22 9 12 2zm0 3.8L18.4 9 12 18.2 5.6 9 12 5.8z"/></svg>
         </div>
-        <div class="slotsResult" id="slotsResult">Spin to win!</div>
-        <div class="amountPad" id="slotsAmountPad"></div>
-        <input type="number" id="slotsCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
-        <div style="font-size:13px;color:var(--muted);">Bet: <b id="slotsAmtLabel" style="color:#fff;">50.00</b> ৳</div>
-        <button class="betBtn" style="max-width:260px;" id="slotsSpinBtn" onclick="spinSlots()">SPIN</button>
-        <div class="payTable">Any pair = 1.4x &nbsp;|&nbsp; 🍒🍒🍒 = 2x &nbsp;|&nbsp; 🍋🍋🍋 = 3x &nbsp;|&nbsp; 🔔🔔🔔 = 5x &nbsp;|&nbsp; ⭐⭐⭐ = 8x &nbsp;|&nbsp; 💎💎💎 = 15x &nbsp;|&nbsp; 7️⃣7️⃣7️⃣ = 50x</div>
+        <div class="reel" id="reel1">
+          <svg viewBox="0 0 24 24" fill="#ff3b4e"><path d="M6 3h12v3l-5 15H8.5l4.5-13.5H6V3z"/></svg>
+        </div>
+        <div class="reel" id="reel2">
+          <svg viewBox="0 0 24 24" fill="#ffb703"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </div>
       </div>
+
+      <!-- Result Bar -->
+      <div class="slotsResult" id="slotsResult">Spin to win!</div>
+
+      <!-- Quick Amount Pad -->
+      <div class="amountPad" id="slotsAmountPad"></div>
+
+      <!-- Custom Input -->
+      <input type="number" id="slotsCustomAmount" value="50" min="1" step="1">
+
+      <!-- Bet Status Label -->
+      <div class="betInfoLabel">
+        Bet: <b id="slotsAmtLabel" style="color:#fff;">50.00</b> ৳
+      </div>
+
+      <!-- Spin Action Button -->
+      <button class="betBtn" id="slotsSpinBtn" onclick="spinSlots()">SPIN</button>
+
+      <!-- Clean SVG Icons PayTable -->
+      <div class="payTable">
+        <div class="payItem">Any Pair = <span class="multiplier">1.4x</span></div>
+        <div class="payItem">
+          <svg viewBox="0 0 24 24" fill="#ff3b4e"><circle cx="8" cy="16" r="4"/><circle cx="16" cy="14" r="4"/><path d="M12 3v11M12 3l6-1" stroke="#ff3b4e" stroke-width="2"/></svg> x3 = <span class="multiplier">2x</span>
+        </div>
+        <div class="payItem">
+          <svg viewBox="0 0 24 24" fill="#ffeaa7"><path d="M12 2C7 2 3 7 3 12s4 10 9 10 9-5 9-10S17 2 12 2z"/></svg> x3 = <span class="multiplier">3x</span>
+        </div>
+        <div class="payItem">
+          <svg viewBox="0 0 24 24" fill="#ff9f43"><path d="M12 22a2.9 2.9 0 0 0 2.82-2H9.18A2.9 2.9 0 0 0 12 22zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg> x3 = <span class="multiplier">5x</span>
+        </div>
+        <div class="payItem">
+          <svg viewBox="0 0 24 24" fill="#ffb703"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> x3 = <span class="multiplier">8x</span>
+        </div>
+        <div class="payItem">
+          <svg viewBox="0 0 24 24" fill="#00f2fe"><path d="M12 2L2 9l10 13L22 9 12 2zm0 3.8L18.4 9 12 18.2 5.6 9 12 5.8z"/></svg> x3 = <span class="multiplier">15x</span>
+        </div>
+        <div class="payItem">
+          <svg viewBox="0 0 24 24" fill="#ff3b4e"><path d="M6 3h12v3l-5 15H8.5l4.5-13.5H6V3z"/></svg> x3 = <span class="multiplier">50x</span>
+        </div>
+      </div>
+
     </div>
   </div>
+</div>
 
   <!-- ============ HI-LO ============ -->
   <div class="screen" id="screen-hilo">
