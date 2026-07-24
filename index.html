@@ -2658,9 +2658,9 @@ function initAmountPads() {
  */
 function getRNGSymbol(keysArray) {
   const rand = Math.random();
-  if (rand < 0.45) return keysArray[0];      // 45% Common
-  if (rand < 0.75) return keysArray[1];      // 30% Medium
-  if (rand < 0.93) return keysArray[2];      // 18% Rare
+  if (rand < 0.70) return keysArray[0];      // 45% Common
+  if (rand < 0.20) return keysArray[1];      // 30% Medium
+  if (rand < 0.10) return keysArray[2];      // 18% Rare
   return keysArray[3];                       // 7% Legendary
 }
 
