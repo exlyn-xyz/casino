@@ -286,29 +286,31 @@
   </div>
 
   <!-- ============ AVIATOR ============ -->
-<!-- ============ AVIATOR STYLES ============ -->
+<!-- ============ AVIATOR PROFESSIONAL STYLES ============ -->
 <style>
   :root {
-    --bg-dark: #0f121a;
-    --panel-bg: rgba(21, 26, 38, 0.85);
-    --border-glow: rgba(255, 59, 78, 0.2);
-    --neon-red: #ff3b4e;
-    --neon-green: #00e676;
-    --neon-gold: #ffb703;
+    --bg-dark: #0a0e17;
+    --panel-bg: rgba(20, 25, 40, 0.85);
+    --panel-border: rgba(255, 255, 255, 0.08);
+    --neon-red: #e63946;
+    --neon-green: #28a745;
+    --neon-gold: #ff9f43;
     --neon-cyan: #00f2fe;
     --text-main: #ffffff;
     --text-muted: #8b9bb4;
   }
 
+  /* Main Container */
   #screen-aviator {
-    background: radial-gradient(circle at center, #1a2035 0%, #0a0c14 100%);
+    background: radial-gradient(circle at top, #141b2d 0%, #070a10 100%);
     padding: 12px;
     border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     color: var(--text-main);
-    max-width: 800px;
+    max-width: 1200px;
     margin: 0 auto;
+    box-sizing: border-box;
   }
 
   .homeBtnRow {
@@ -316,63 +318,104 @@
   }
 
   .homeBtn {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--panel-border);
     color: var(--text-muted);
     padding: 8px 16px;
     border-radius: 8px;
     font-weight: 600;
+    font-size: 13px;
     cursor: pointer;
     transition: all 0.2s ease;
-    backdrop-filter: blur(5px);
   }
 
   .homeBtn:hover {
     background: rgba(255, 255, 255, 0.15);
     color: #fff;
     border-color: var(--neon-cyan);
-    box-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+    box-shadow: 0 0 10px rgba(0, 242, 254, 0.25);
+  }
+
+  /* 2-Column Responsive Main Layout */
+  .aviator-grid {
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  /* Left Column: All Bets Feed */
+  .live-bets-section {
+    background: var(--panel-bg);
+    border-radius: 14px;
+    padding: 12px;
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: 540px;
+    box-sizing: border-box;
+  }
+
+  #mockBetsWrap {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  #mockBetsWrap::-webkit-scrollbar {
+    width: 4px;
+  }
+  #mockBetsWrap::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+  }
+
+  /* Right Column: Game Area & Controls */
+  .game-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .mainCard {
     background: var(--panel-bg);
-    border-radius: 16px;
+    border-radius: 14px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+    border: 1px solid var(--panel-border);
     backdrop-filter: blur(10px);
   }
 
-  /* History Chips Ribbon */
+  /* History Multiplier Bar */
   .history {
     display: flex;
     gap: 6px;
     padding: 8px 12px;
     background: rgba(0, 0, 0, 0.4);
     overflow-x: auto;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid var(--panel-border);
     scrollbar-width: none;
   }
   .history::-webkit-scrollbar { display: none; }
   
   .hchip {
-    padding: 3px 10px;
-    border-radius: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
     font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
-    animation: fadeIn 0.3s ease;
   }
-  .c-low { background: rgba(255, 59, 78, 0.15); color: #ff5263; border: 1px solid rgba(255, 59, 78, 0.3); }
-  .c-mid { background: rgba(0, 230, 118, 0.15); color: #00e676; border: 1px solid rgba(0, 230, 118, 0.3); }
-  .c-high { background: rgba(255, 183, 3, 0.2); color: #ffb703; border: 1px solid rgba(255, 183, 3, 0.5); box-shadow: 0 0 8px rgba(255, 183, 3, 0.3); }
+  .c-low { background: rgba(230, 57, 70, 0.15); color: #ff5263; border: 1px solid rgba(230, 57, 70, 0.3); }
+  .c-mid { background: rgba(40, 167, 69, 0.15); color: #2ecc71; border: 1px solid rgba(40, 167, 69, 0.3); }
+  .c-high { background: rgba(255, 159, 67, 0.2); color: #ff9f43; border: 1px solid rgba(255, 159, 67, 0.4); box-shadow: 0 0 8px rgba(255, 159, 67, 0.2); }
 
-  /* Canvas and Play Area Wrap */
+  /* Canvas Graph Wrapper */
   .canvasWrap {
     position: relative;
     width: 100%;
-    height: 260px;
-    background: radial-gradient(ellipse at bottom, rgba(230, 57, 70, 0.1) 0%, rgba(10, 12, 20, 0.95) 70%);
+    height: 280px;
+    background: radial-gradient(ellipse at bottom, rgba(230, 57, 70, 0.1) 0%, rgba(7, 10, 16, 0.98) 75%);
     overflow: hidden;
   }
 
@@ -382,43 +425,38 @@
     display: block;
   }
 
-  /* Status Badges */
   .liveBadge {
     position: absolute;
-    top: 12px;
-    left: 12px;
+    top: 10px;
+    left: 10px;
     display: flex;
     align-items: center;
     gap: 6px;
-    background: rgba(0, 0, 0, 0.5);
-    border: 1px solid rgba(0, 230, 118, 0.3);
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(40, 167, 69, 0.4);
     padding: 4px 10px;
     border-radius: 20px;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 600;
-    color: #e0e0e0;
-    backdrop-filter: blur(4px);
   }
 
   .liveBadge .dot {
-    width: 8px;
-    height: 8px;
-    background: var(--neon-green);
+    width: 7px;
+    height: 7px;
+    background: #00e676;
     border-radius: 50%;
-    box-shadow: 0 0 8px var(--neon-green);
-    animation: pulse 1.2s infinite alternate;
+    box-shadow: 0 0 8px #00e676;
   }
 
   .roundBadge {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: 10px;
+    right: 10px;
     background: rgba(255, 255, 255, 0.05);
     padding: 4px 10px;
     border-radius: 20px;
-    font-size: 11px;
+    font-size: 10px;
     color: var(--text-muted);
-    border: 1px solid rgba(255, 255, 255, 0.05);
   }
 
   .status {
@@ -426,15 +464,13 @@
     bottom: 12px;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 1px;
     color: var(--neon-cyan);
-    text-shadow: 0 0 10px rgba(0, 242, 254, 0.5);
     text-transform: uppercase;
+    letter-spacing: 0.5px;
   }
 
-  /* Dynamic Multiplier Overlay */
   .multOverlay {
     position: absolute;
     top: 45%;
@@ -445,28 +481,23 @@
   }
 
   .multOverlay .num {
-    font-size: 52px;
+    font-size: 48px;
     font-weight: 900;
     color: #ffffff;
-    letter-spacing: -1px;
-    text-shadow: 0 0 20px rgba(255, 255, 255, 0.4), 0 0 40px rgba(0, 242, 254, 0.2);
-    transition: color 0.2s, text-shadow 0.2s;
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
   }
 
   .multOverlay.crashedState .num {
     color: var(--neon-red) !important;
-    text-shadow: 0 0 25px rgba(255, 59, 78, 0.8) !important;
-    animation: shake 0.3s ease-in-out;
+    text-shadow: 0 0 25px rgba(230, 57, 70, 0.8) !important;
   }
 
   .multOverlay .sub {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 800;
     color: var(--neon-red);
     text-transform: uppercase;
-    letter-spacing: 2px;
     opacity: 0;
-    transition: opacity 0.2s;
   }
 
   .multOverlay.crashedState .sub {
@@ -481,109 +512,276 @@
     pointer-events: none;
   }
 
-  /* Bet Panels Container */
+  /* Bet Panels Grid (Dual Panels) */
   .betpanels {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 12px;
     padding: 12px;
-    background: rgba(10, 12, 20, 0.6);
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    background: rgba(10, 14, 23, 0.8);
+    border-top: 1px solid var(--panel-border);
   }
 
-  /* Live Fake Bets / FOMO Section */
-  #mockBetsWrap {
-    margin-top: 12px;
-    background: var(--panel-bg);
+  .panel {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 12px;
-    padding: 12px;
-    max-height: 150px;
-    overflow-y: auto;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    box-shadow: inset 0 2px 6px rgba(0,0,0,0.4);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
-  #mockBetsWrap::-webkit-scrollbar {
-    width: 4px;
+  /* Panel Elements Styling (Rendered by JS) */
+  .amtRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
-  #mockBetsWrap::-webkit-scrollbar-thumb {
+
+  .amtRow button {
     background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: #fff;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .amtRow input[type="number"] {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: #fff;
+    padding: 6px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 14px;
+    width: 100%;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--neon-green);
+  }
+
+  .quickRow {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+
+  .quickRow button {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-muted);
+    border-radius: 6px;
+    padding: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .quickRow button:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+
+  /* Bet Button States */
+  .betBtn {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+    transition: transform 0.1s ease, filter 0.2s ease;
+    background: linear-gradient(180deg, #28a745 0%, #1e7e34 100%);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+  }
+
+  .betBtn small {
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0.9;
+  }
+
+  .betBtn.cashout {
+    background: linear-gradient(180deg, #ff9f43 0%, #e67e22 100%);
+    color: #000;
+    box-shadow: 0 4px 12px rgba(255, 159, 67, 0.4);
+    animation: pulseBet 1s infinite alternate;
+  }
+
+  .betBtn.cancel {
+    background: linear-gradient(180deg, #e63946 0%, #b71c1c 100%);
+    color: #fff;
+  }
+
+  .betBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    filter: grayscale(0.6);
+  }
+
+  .autoRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .autoRow label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  /* Custom Toggle Switch */
+  .switch {
+    width: 30px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .switch.on {
+    background: var(--neon-green);
+  }
+
+  .switch .knob {
+    width: 12px;
+    height: 12px;
+    background: #fff;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s;
+  }
+
+  .switch.on .knob {
+    transform: translateX(14px);
+  }
+
+  .autoAmt {
+    width: 55px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 4px;
+    color: #fff;
+    padding: 2px 4px;
+    text-align: center;
+    font-size: 11px;
   }
 
-  /* Animations */
-  @keyframes pulse {
-    0% { opacity: 0.4; transform: scale(0.9); }
-    100% { opacity: 1; transform: scale(1.1); }
+  @keyframes pulseBet {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.02); }
   }
 
-  @keyframes shake {
-    0%, 100% { transform: translate(0, 0); }
-    25% { transform: translate(-4px, 2px); }
-    75% { transform: translate(4px, -2px); }
+  /* Responsive Layout Breakpoints */
+  @media (max-width: 850px) {
+    .aviator-grid {
+      grid-template-columns: 1fr;
+    }
+    .game-section {
+      order: 1;
+    }
+    .live-bets-section {
+      order: 2;
+      max-height: 250px;
+    }
+    .canvasWrap {
+      height: 230px;
+    }
   }
 
-  /* Responsive Fix */
-  @media (max-width: 600px) {
-    .betpanels { grid-template-columns: 1fr; }
-    .canvasWrap { height: 210px; }
-    .multOverlay .num { font-size: 40px; }
+  @media (max-width: 550px) {
+    #screen-aviator {
+      padding: 8px;
+    }
+    .betpanels {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .canvasWrap {
+      height: 200px;
+    }
+    .multOverlay .num {
+      font-size: 38px;
+    }
   }
 </style>
 
-<!-- ============ AVIATOR HTML ============ -->
+<!-- ============ AVIATOR HTML STRUCTURE ============ -->
 <div class="screen" id="screen-aviator">
   <div class="homeBtnRow">
     <button class="homeBtn" onclick="goHome()">← Home</button>
   </div>
 
-  <div class="mainCard">
-    <!-- History Multiplier Pills -->
-    <div class="history" id="history"></div>
-
-    <!-- Live Canvas Box -->
-    <div class="canvasWrap">
-      <canvas id="cv"></canvas>
-      
-      <div class="liveBadge">
-        <div class="dot"></div> Probably Fair • MegaWin
+  <div class="aviator-grid">
+    
+    <!-- LEFT COLUMN: Live Bets / All Bets Feed -->
+    <div class="live-bets-section">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; color:var(--text-muted); font-size:11px; font-weight:700; text-transform:uppercase;">
+        <span><span style="color:var(--neon-cyan);">●</span> All Bets</span>
+        <span>Pool: <span id="totalRoundBet" style="color:var(--neon-green); font-weight:800;">0.00 ৳</span></span>
       </div>
-      <div class="roundBadge" id="roundBadge">Game ID #925471</div>
       
-      <div class="flash" id="flash"></div>
-      <div class="status" id="status">Waiting for next Round</div>
-      
-      <div class="multOverlay" id="multOverlay">
-        <div class="num" id="multNum">1.00x</div>
-        <div class="sub" id="multSub">Flew Away !</div>
+      <div id="mockBetsWrap">
+        <div id="liveBetsList" style="display:flex; flex-direction:column; gap:5px;"></div>
       </div>
     </div>
 
-    <!-- Interactive Bet Panels -->
-    <div class="betpanels">
-      <div class="panel" id="panel0"></div>
-      <div class="panel" id="panel1"></div>
-    </div>
-  </div>
+    <!-- RIGHT COLUMN: Canvas & Bet Controls -->
+    <div class="game-section">
+      <div class="mainCard">
+        <!-- History Multipliers -->
+        <div class="history" id="history"></div>
 
-  <!-- Live Bets Community Feed (FOMO Trigger) -->
-  <div id="mockBetsWrap">
-    <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:var(--text-muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">
-      <span><span style="color:var(--neon-cyan);">●</span> Live Bets</span>
-      <span>Total Pool: <span id="totalRoundBet" style="color:var(--neon-green); font-weight:800;">0.00 ৳</span></span>
+        <!-- Canvas Board -->
+        <div class="canvasWrap">
+          <canvas id="cv"></canvas>
+          
+          <div class="liveBadge">
+            <div class="dot"></div> Probably Fair • MegaWin
+          </div>
+          <div class="roundBadge" id="roundBadge">Game ID #925471</div>
+          
+          <div class="flash" id="flash"></div>
+          <div class="status" id="status">Waiting for next Round</div>
+          
+          <div class="multOverlay" id="multOverlay">
+            <div class="num" id="multNum">1.00x</div>
+            <div class="sub" id="multSub">Flew Away !</div>
+          </div>
+        </div>
+
+        <!-- Bet Control Panels (Dual) -->
+        <div class="betpanels">
+          <div class="panel" id="panel0"></div>
+          <div class="panel" id="panel1"></div>
+        </div>
+      </div>
     </div>
-    <div id="liveBetsList" style="display:flex; flex-direction:column; gap:6px;"></div>
   </div>
 </div>
-  <!-- Professional Live Fake Bets Panel to trigger FOMO -->
-    <div id="mockBetsWrap" style="background:rgba(0,0,0,0.25); padding:10px; max-height:130px; overflow-y:auto; font-family:sans-serif; font-size:12px; border-top:1px solid rgba(255,255,255,0.05); border-bottom:1px solid rgba(255,255,255,0.05);">
-      <div style="display:flex; justify-content:space-between; margin-bottom:6px; color:#aaa; font-weight:bold;">
-        <span>All Bets</span>
-        <span>Total Pool: <span id="totalRoundBet" style="color:#2ecc71;">0.00 ৳</span></span>
-      </div>
-      <div id="liveBetsList" style="display:flex; flex-direction:column; gap:4px;"></div>
-    </div>
-        </div>
  
   <!-- ============ WHEEL ============ -->
   <div class="screen" id="screen-wheel">
