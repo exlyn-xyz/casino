@@ -783,25 +783,292 @@
   </div>
 </div>
  
-  <!-- ============ WHEEL ============ -->
-  <div class="screen" id="screen-wheel">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--panel);border-radius:10px;">
-      <div class="wheelStage">
-        <div class="wheelBox">
-          <div class="wheelPointer">🔻</div>
-          <svg id="wheelSvg" viewBox="0 0 200 200"></svg>
-        </div>
-        <div class="wheelResult" id="wheelResult">Pick one or more numbers, then spin!</div>
-        <div class="hostNote">Select any number of targets — win if the wheel lands on ANY of them, paid at that segment's multiplier.</div>
-        <div class="amountPad" id="wheelTargetPad"></div>
-        <div class="amountPad" id="wheelAmountPad"></div>
-        <input type="number" id="wheelCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
-        <div style="font-size:13px;color:var(--muted);">Bet: <b id="wheelAmtLabel" style="color:#fff;">50.00</b> ৳ on <b id="wheelTargetLabel" style="color:var(--gold);">2x</b></div>
-        <button class="betBtn" style="max-width:260px;" id="wheelSpinBtn" onclick="spinWheel()">SPIN</button>
-      </div>
-    </div>
+ <!-- ============ WHEEL GAME PROFESSIONAL STYLES ============ -->
+<style>
+  :root {
+    --bg-dark: #0a0e17;
+    --panel-bg: rgba(20, 25, 40, 0.85);
+    --panel-border: rgba(255, 255, 255, 0.08);
+    --neon-gold: #ffb703;
+    --neon-cyan: #00f2fe;
+    --neon-green: #00e676;
+    --neon-red: #ff3b4e;
+    --text-main: #ffffff;
+    --text-muted: #8b9bb4;
+  }
+
+  /* Main Wheel Screen Container */
+  #screen-wheel {
+    background: radial-gradient(circle at top, #1a233a 0%, #070a10 100%);
+    padding: 16px;
+    border-radius: 16px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text-main);
+    max-width: 650px;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+
+  .homeBtnRow {
+    margin-bottom: 12px;
+  }
+
+  .homeBtn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--panel-border);
+    color: var(--text-muted);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .homeBtn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 10px rgba(0, 242, 254, 0.25);
+  }
+
+  /* Main Card Stage */
+  .wheelStage {
+    background: var(--panel-bg);
+    border-radius: 16px;
+    padding: 20px 16px;
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+  }
+
+  /* Glowing Wheel Container */
+  .wheelBox {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    margin: 10px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    padding: 8px;
+    background: radial-gradient(circle, rgba(255,183,3,0.1) 0%, rgba(0,0,0,0.6) 70%);
+    box-shadow: 0 0 25px rgba(255, 183, 3, 0.2), inset 0 0 15px rgba(0,0,0,0.8);
+    border: 2px solid rgba(255, 183, 3, 0.3);
+  }
+
+  /* Wheel Top Pointer Indicator */
+  .wheelPointer {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 26px;
+    z-index: 10;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.9));
+    animation: pointerGlow 1.5s infinite alternate;
+  }
+
+  /* SVG Wheel Graphic */
+  #wheelSvg {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    filter: drop-shadow(0 0 10px rgba(0,0,0,0.6));
+    transition: transform 4s cubic-bezier(0.15, 0.99, 0.18, 1);
+  }
+
+  /* Result Display Badge */
+  .wheelResult {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(0, 242, 254, 0.3);
+    color: var(--neon-cyan);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.5px;
+    box-shadow: 0 0 12px rgba(0, 242, 254, 0.15);
+    max-width: 90%;
+  }
+
+  /* Host Note / Instruction Text */
+  .hostNote {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.4;
+    max-width: 90%;
+    background: rgba(255, 255, 255, 0.02);
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px dashed rgba(255, 255, 255, 0.08);
+  }
+
+  /* Pads Container (Target Pads & Amount Pads) */
+  .amountPad {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  /* Dynamic Buttons Inside Pads (Rendered via JS) */
+  .amountPad button {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .amountPad button:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: var(--neon-gold);
+    color: var(--neon-gold);
+  }
+
+  .amountPad button.active, .amountPad button.selected {
+    background: linear-gradient(135deg, var(--neon-gold) 0%, #e67e22 100%);
+    color: #000;
+    border-color: var(--neon-gold);
+    box-shadow: 0 0 10px rgba(255, 183, 3, 0.4);
+  }
+
+  /* Custom Bet Amount Input */
+  #wheelCustomAmount {
+    width: 150px;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.6) !important;
+    border: 1px solid var(--neon-gold) !important;
+    color: #fff !important;
+    border-radius: 10px !important;
+    padding: 8px 12px !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.8);
+    outline: none;
+    transition: box-shadow 0.2s ease;
+  }
+
+  #wheelCustomAmount:focus {
+    box-shadow: 0 0 10px rgba(255, 183, 3, 0.5), inset 0 2px 5px rgba(0,0,0,0.8);
+  }
+
+  /* Bet Details Status Label */
+  .betInfoLabel {
+    font-size: 13px;
+    color: var(--text-muted);
+    background: rgba(0, 0, 0, 0.3);
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  /* Big Spin Action Button */
+  #wheelSpinBtn {
+    width: 100%;
+    max-width: 280px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: none;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    text-transform: uppercase;
+    background: linear-gradient(180deg, #ffb703 0%, #d48806 100%);
+    color: #0a0e17;
+    box-shadow: 0 4px 15px rgba(255, 183, 3, 0.4);
+    transition: transform 0.1s ease, filter 0.2s ease;
+  }
+
+  #wheelSpinBtn:hover {
+    filter: brightness(1.15);
+    box-shadow: 0 6px 20px rgba(255, 183, 3, 0.6);
+  }
+
+  #wheelSpinBtn:active {
+    transform: scale(0.98);
+  }
+
+  #wheelSpinBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    filter: grayscale(0.8);
+  }
+
+  @keyframes pointerGlow {
+    0% { transform: translateX(-50%) scale(1); }
+    100% { transform: translateX(-50%) scale(1.15); filter: drop-shadow(0 4px 12px rgba(255, 183, 3, 0.8)); }
+  }
+
+  /* Mobile Responsiveness */
+  @media (max-width: 480px) {
+    #screen-wheel {
+      padding: 10px;
+    }
+    .wheelBox {
+      width: 220px;
+      height: 220px;
+    }
+    .wheelStage {
+      padding: 14px 10px;
+      gap: 10px;
+    }
+    #wheelSpinBtn {
+      max-width: 100%;
+    }
+  }
+</style>
+
+<!-- ============ WHEEL GAME HTML STRUCTURE ============ -->
+<div class="screen" id="screen-wheel">
+  <div class="homeBtnRow">
+    <button class="homeBtn" onclick="goHome()">← Home</button>
   </div>
+
+  <div class="wheelStage">
+    <!-- Wheel Graphic Box -->
+    <div class="wheelBox">
+      <div class="wheelPointer">🔻</div>
+      <svg id="wheelSvg" viewBox="0 0 200 200"></svg>
+    </div>
+
+    <!-- Live Status & Notes -->
+    <div class="wheelResult" id="wheelResult">Pick one or more numbers, then spin!</div>
+    <div class="hostNote">Select any number of targets — win if the wheel lands on ANY of them, paid at that segment's multiplier.</div>
+
+    <!-- Bet Target Selection Pad -->
+    <div class="amountPad" id="wheelTargetPad"></div>
+
+    <!-- Quick Amount Selection Pad -->
+    <div class="amountPad" id="wheelAmountPad"></div>
+
+    <!-- Custom Amount Input Field -->
+    <input type="number" id="wheelCustomAmount" value="50" min="1" step="1">
+
+    <!-- Active Bet Summary Label -->
+    <div class="betInfoLabel">
+      Bet: <b id="wheelAmtLabel" style="color:#fff;">50.00</b> ৳ on <b id="wheelTargetLabel" style="color:var(--neon-gold);">2x</b>
+    </div>
+
+    <!-- Spin Button -->
+    <button class="betBtn" id="wheelSpinBtn" onclick="spinWheel()">SPIN</button>
+  </div>
+</div>
 
   <!-- ============ SLOTS ============ -->
   <div class="screen" id="screen-slots">
