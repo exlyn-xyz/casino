@@ -286,27 +286,295 @@
   </div>
 
   <!-- ============ AVIATOR ============ -->
+<!-- ============ AVIATOR STYLES ============ -->
+<style>
+  :root {
+    --bg-dark: #0f121a;
+    --panel-bg: rgba(21, 26, 38, 0.85);
+    --border-glow: rgba(255, 59, 78, 0.2);
+    --neon-red: #ff3b4e;
+    --neon-green: #00e676;
+    --neon-gold: #ffb703;
+    --neon-cyan: #00f2fe;
+    --text-main: #ffffff;
+    --text-muted: #8b9bb4;
+  }
+
+  #screen-aviator {
+    background: radial-gradient(circle at center, #1a2035 0%, #0a0c14 100%);
+    padding: 12px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text-main);
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .homeBtnRow {
+    margin-bottom: 10px;
+  }
+
+  .homeBtn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-muted);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(5px);
+  }
+
+  .homeBtn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+  }
+
+  .mainCard {
+    background: var(--panel-bg);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+  }
+
+  /* History Chips Ribbon */
+  .history {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px;
+    background: rgba(0, 0, 0, 0.4);
+    overflow-x: auto;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    scrollbar-width: none;
+  }
+  .history::-webkit-scrollbar { display: none; }
+  
+  .hchip {
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    animation: fadeIn 0.3s ease;
+  }
+  .c-low { background: rgba(255, 59, 78, 0.15); color: #ff5263; border: 1px solid rgba(255, 59, 78, 0.3); }
+  .c-mid { background: rgba(0, 230, 118, 0.15); color: #00e676; border: 1px solid rgba(0, 230, 118, 0.3); }
+  .c-high { background: rgba(255, 183, 3, 0.2); color: #ffb703; border: 1px solid rgba(255, 183, 3, 0.5); box-shadow: 0 0 8px rgba(255, 183, 3, 0.3); }
+
+  /* Canvas and Play Area Wrap */
+  .canvasWrap {
+    position: relative;
+    width: 100%;
+    height: 260px;
+    background: radial-gradient(ellipse at bottom, rgba(230, 57, 70, 0.1) 0%, rgba(10, 12, 20, 0.95) 70%);
+    overflow: hidden;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Status Badges */
+  .liveBadge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(0, 230, 118, 0.3);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #e0e0e0;
+    backdrop-filter: blur(4px);
+  }
+
+  .liveBadge .dot {
+    width: 8px;
+    height: 8px;
+    background: var(--neon-green);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--neon-green);
+    animation: pulse 1.2s infinite alternate;
+  }
+
+  .roundBadge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--text-muted);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .status {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 10px rgba(0, 242, 254, 0.5);
+    text-transform: uppercase;
+  }
+
+  /* Dynamic Multiplier Overlay */
+  .multOverlay {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .multOverlay .num {
+    font-size: 52px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: -1px;
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.4), 0 0 40px rgba(0, 242, 254, 0.2);
+    transition: color 0.2s, text-shadow 0.2s;
+  }
+
+  .multOverlay.crashedState .num {
+    color: var(--neon-red) !important;
+    text-shadow: 0 0 25px rgba(255, 59, 78, 0.8) !important;
+    animation: shake 0.3s ease-in-out;
+  }
+
+  .multOverlay .sub {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--neon-red);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .multOverlay.crashedState .sub {
+    opacity: 1;
+  }
+
+  .flash {
+    position: absolute;
+    inset: 0;
+    background: var(--neon-red);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Bet Panels Container */
+  .betpanels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px;
+    background: rgba(10, 12, 20, 0.6);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  /* Live Fake Bets / FOMO Section */
+  #mockBetsWrap {
+    margin-top: 12px;
+    background: var(--panel-bg);
+    border-radius: 12px;
+    padding: 12px;
+    max-height: 150px;
+    overflow-y: auto;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.4);
+  }
+
+  #mockBetsWrap::-webkit-scrollbar {
+    width: 4px;
+  }
+  #mockBetsWrap::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+  }
+
+  /* Animations */
+  @keyframes pulse {
+    0% { opacity: 0.4; transform: scale(0.9); }
+    100% { opacity: 1; transform: scale(1.1); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-4px, 2px); }
+    75% { transform: translate(4px, -2px); }
+  }
+
+  /* Responsive Fix */
+  @media (max-width: 600px) {
+    .betpanels { grid-template-columns: 1fr; }
+    .canvasWrap { height: 210px; }
+    .multOverlay .num { font-size: 40px; }
+  }
+</style>
+
+<!-- ============ AVIATOR HTML ============ -->
 <div class="screen" id="screen-aviator">
-  <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-  <div style="background:var(--panel);border-radius:10px;overflow:hidden;">
+  <div class="homeBtnRow">
+    <button class="homeBtn" onclick="goHome()">← Home</button>
+  </div>
+
+  <div class="mainCard">
+    <!-- History Multiplier Pills -->
     <div class="history" id="history"></div>
+
+    <!-- Live Canvas Box -->
     <div class="canvasWrap">
       <canvas id="cv"></canvas>
-      <div class="liveBadge"><div class="dot"></div> Probably Fair • MegaWin</div>
+      
+      <div class="liveBadge">
+        <div class="dot"></div> Probably Fair • MegaWin
+      </div>
       <div class="roundBadge" id="roundBadge">Game ID #925471</div>
+      
       <div class="flash" id="flash"></div>
       <div class="status" id="status">Waiting for next Round</div>
+      
       <div class="multOverlay" id="multOverlay">
         <div class="num" id="multNum">1.00x</div>
         <div class="sub" id="multSub">Flew Away !</div>
       </div>
     </div>
 
+    <!-- Interactive Bet Panels -->
     <div class="betpanels">
       <div class="panel" id="panel0"></div>
       <div class="panel" id="panel1"></div>
     </div>
   </div>
+
+  <!-- Live Bets Community Feed (FOMO Trigger) -->
+  <div id="mockBetsWrap">
+    <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:var(--text-muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">
+      <span><span style="color:var(--neon-cyan);">●</span> Live Bets</span>
+      <span>Total Pool: <span id="totalRoundBet" style="color:var(--neon-green); font-weight:800;">0.00 ৳</span></span>
+    </div>
+    <div id="liveBetsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+  </div>
+</div>
   <!-- Professional Live Fake Bets Panel to trigger FOMO -->
     <div id="mockBetsWrap" style="background:rgba(0,0,0,0.25); padding:10px; max-height:130px; overflow-y:auto; font-family:sans-serif; font-size:12px; border-top:1px solid rgba(255,255,255,0.05); border-bottom:1px solid rgba(255,255,255,0.05);">
       <div style="display:flex; justify-content:space-between; margin-bottom:6px; color:#aaa; font-weight:bold;">
