@@ -1,29 +1,38 @@
+<!-- index.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>BD win777 - Lobby</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-  <link rel="stylesheet" href="css/global.css"> <!-- Move your massive :root and global CSS here -->
+  <link rel="stylesheet" href="css/global.css">
+  <style>
+    .lobbyCard { background: var(--panel); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 10px 32px rgba(0,0,0,.18); }
+    .lobbyCard h3 { margin: 0 0 10px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .promoBanner { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; align-items: center; }
+    .promoBanner img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; border: 1px solid var(--border); }
+    .gameGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .gameCard { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; transition: transform .1s; }
+    .gameCard:hover { transform: translateY(-3px); border-color: var(--gold); }
+  </style>
 </head>
 <body>
 <div class="wrap">
-
-  <!-- TOP NAV -->
+  <!-- TOPBAR (Include on all pages) -->
   <div class="topbar">
-    <div class="brand" onclick="window.location.href='/'"><img class="brandLogo" src="images/logo.png" alt="bdwin777">BD win777</div>
+    <div class="brand" onclick="window.location.href='index.html'"><img class="brandLogo" src="./images%20(2).png" alt="bdwin777">BD win777</div>
     <div class="topRight">
-      <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')"><div class="av"><i class="fa-solid fa-user"></i> </div><span id="whoName">Guest</span></div>
+      <div class="whoami" id="whoamiBox"><div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div><span id="whoName">Guest</span></div>
       <div class="bdtBadge" id="balance">0.00 ৳</div>
-      <button class="iconBtn" id="soundBtn" title="Toggle sound">🔊</button>
-      <button class="iconBtn" id="depBtn" title="Deposit / Withdraw"><i class="fa-solid fa-wallet"></i> </button>
+      <button class="iconBtn" id="soundBtn">🔊</button>
+      <button class="iconBtn" id="depBtn"><i class="fa-solid fa-wallet"></i></button>
     </div>
   </div>
 
-  <!-- LOBBY SCREEN[cite: 1] -->
+  <!-- LOBBY -->
   <div class="screen active" id="screen-lobby">
     <div class="lobbyCard promoBanner">
-      <img src="images/banner.png" alt="Promotion banner">
+      <img src="./images%20(1).png" alt="Promotion banner">
       <div class="promoCopy">
         <h4>Welcome to bdwin777-</h4>
         <p>Register in seconds, fund your account, and play live sportsbook plus casino games.</p>
@@ -32,27 +41,27 @@
 
     <div class="lobbyCard" id="gamesCard">
       <h3>Choose a game</h3>
-      <div class="gameGrid" id="gameGrid">
-        <!-- Update these to link to your new folders -->
-        <a href="games/aviator/index.html" class="gameCard">
-          <div class="icon">✈️</div>
+      <div class="gameGrid">
+        <!-- Links to modular game folders -->
+        <div class="gameCard" onclick="window.location.href='games/aviator/index.html'">
           <div class="title">Aviator</div>
-        </a>
-        <a href="games/slots/index.html" class="gameCard">
-          <div class="icon">🎰</div>
+        </div>
+        <div class="gameCard" onclick="window.location.href='games/slots/index.html'">
           <div class="title">Slots</div>
-        </a>
-        <a href="games/roulette/index.html" class="gameCard">
-          <div class="icon">🎡</div>
+        </div>
+        <div class="gameCard" onclick="window.location.href='games/wheel/index.html'">
+          <div class="title">Wheel</div>
+        </div>
+        <div class="gameCard" onclick="window.location.href='games/roulette/index.html'">
           <div class="title">Roulette</div>
-        </a>
+        </div>
+        <div class="gameCard" onclick="window.location.href='games/coinflip/index.html'">
+          <div class="title">Coin Flip</div>
+        </div>
       </div>
     </div>
   </div>
-
-  <!-- Include your modals here (Deposit, Settings, etc.)[cite: 1] -->
-
 </div>
-<script src="js/app.js"></script>
+<!-- Link your global JS here -->
 </body>
 </html>
