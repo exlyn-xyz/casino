@@ -1158,7 +1158,7 @@ async function registerAccount(){
       referralCode: generateReferralCode(username),
       referredBy, referralBonusAwarded: false, phone: '',
       role: 'user',
-      status: { depositFrozen:false, withdrawFrozen:false, balanceFrozen:false, banned:false, banReason:'' },
+      status: { depositFrozen:false, withdrawFrozen:false, balanceFrozen:false, balanceFreezeReason:'', banned:false, banReason:'' },
       createdAt: Date.now()
     };
     await db.collection('users').doc(uid).set(profile);
@@ -1219,7 +1219,7 @@ function renderLobby(){
     const statusNote = [];
     if (p.status?.depositFrozen) statusNote.push('Deposits restricted by admin.');
     if (p.status?.withdrawFrozen) statusNote.push('Withdrawals restricted by admin.');
-    if (p.status?.balanceFrozen) statusNote.push('⚠️ Balance frozen — you cannot play any game.');
+    if (p.status?.balanceFrozen) statusNote.push(`⚠️ Balance frozen: ${p.status.balanceFreezeReason || 'No reason provided'}`);
     if (p.status?.banned) statusNote.push('⚠️ BANNED');
     const statusHTML = statusNote.length ? `<div class="hostNote" style="color:var(--red);">${statusNote.join(' ')}</div>` : '';
     userPanel.innerHTML = `<div class="hostNote">Account: ${p.name} · ${p.email} · ${p.currency || 'BDT'} · Referral: <b style="color:var(--gold)">${p.referralCode||''}</b></div>${statusHTML}<div class="historyList">${historyRows || '<div class="emptyNote">No bets placed yet.</div>'}</div>`;
@@ -1259,10 +1259,18 @@ function checkBalanceFrozen(){
   return p && p.status && p.status.balanceFrozen === true;
 }
 
+function getBalanceFreezeReason(){
+  const p = currentProfile();
+  return p && p.status ? p.status.balanceFreezeReason || 'No reason provided' : '';
+}
+
 function spendBalance(n){
   const p = currentProfile();
   if (!p) { showToast('Please log in before betting.', 'error'); return false; }
-  if (checkBalanceFrozen()) { showToast('⚠️ Your balance is frozen. You cannot play any game.', 'error'); return false; }
+  if (checkBalanceFrozen()) { 
+    showToast(`⚠️ Your balance is frozen. Reason: ${getBalanceFreezeReason()}`, 'error'); 
+    return false; 
+  }
   const minBet = state.adminSettings.minBet || MIN_BET;
   if (Number(n) < minBet) { showToast(`Minimum bet is ${minBet} ৳`, 'error'); return false; }
   if (p.balance < n) { showToast('Insufficient balance for this bet.', 'error'); return false; }
@@ -1373,42 +1381,61 @@ function changeAccountPassword(){
 }
 
 // ============================================================
-// NOTIFICATIONS
+// NOTIFICATIONS - FIXED
 // ============================================================
 let notifications = [];
 function loadNotifications(){
   if (!db || !currentUser) return;
-  db.collection('notifications').where('uid','==',currentUser.uid).orderBy('createdAt','desc').limit(20).get().then(snap=>{
-    notifications = snap.docs.map(d=>({ id:d.id, ...d.data() }));
-    updateNotificationBell();
-    renderNotificationList();
-  }).catch(()=>{});
+  db.collection('notifications')
+    .where('uid', '==', currentUser.uid)
+    .orderBy('createdAt', 'desc')
+    .limit(20)
+    .get()
+    .then(snap => {
+      notifications = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      updateNotificationBell();
+      renderNotificationList();
+    })
+    .catch(err => console.error('Load notifications error:', err));
 }
+
 function updateNotificationBell(){
-  const hasUnread = notifications.some(n=>!n.read);
-  document.getElementById('notifDot').style.display = hasUnread ? 'block' : 'none';
+  const hasUnread = notifications.some(n => !n.read);
+  const dot = document.getElementById('notifDot');
+  if (dot) dot.style.display = hasUnread ? 'block' : 'none';
 }
+
 function renderNotificationList(){
   const el = document.getElementById('notificationList');
   if (!el) return;
-  if (!notifications.length) { el.innerHTML = '<div class="emptyNote">No notifications.</div>'; return; }
-  el.innerHTML = notifications.map(n=>`
+  if (!notifications.length) { 
+    el.innerHTML = '<div class="emptyNote">No notifications.</div>'; 
+    return; 
+  }
+  el.innerHTML = notifications.map(n => `
     <div class="notification-item" style="${n.read ? 'opacity:0.6;' : ''}">
-      <div style="font-weight:700;">${n.title || 'Notice'}</div>
+      <div style="font-weight:700;color:var(--gold);">${n.title || 'Notice'}</div>
       <div style="font-size:12px;color:var(--muted);">${n.message}</div>
-      <div style="font-size:10px;color:var(--muted);margin-top:4px;">${new Date(n.createdAt||Date.now()).toLocaleString()}</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;">${new Date(n.createdAt || Date.now()).toLocaleString()}</div>
     </div>
   `).join('');
-  notifications.forEach(n=>{ if(!n.read) { db.collection('notifications').doc(n.id).update({read:true}).catch(()=>{}); } });
+  
+  // Mark as read
+  notifications.forEach(n => {
+    if (!n.read && n.id) {
+      db.collection('notifications').doc(n.id).update({ read: true }).catch(() => {});
+    }
+  });
   updateNotificationBell();
 }
+
 function openNotificationModal(){
   renderNotificationList();
   openModal('notificationModal');
 }
 
 // ============================================================
-// ADMIN NOTIFICATIONS
+// ADMIN NOTIFICATIONS - FIXED
 // ============================================================
 async function sendAdminNotification(){
   const msg = document.getElementById('adminNotificationMsg').value.trim();
@@ -1421,7 +1448,7 @@ async function sendAdminNotification(){
     if (target === 'all') {
       usersSnap = await db.collection('users').get();
     } else {
-      usersSnap = await db.collection('users').where('uid','==',target).get();
+      usersSnap = await db.collection('users').where('uid', '==', target).get();
     }
     if (usersSnap.empty) { showToast('No users found for this target', 'error'); return; }
     
@@ -1439,7 +1466,7 @@ async function sendAdminNotification(){
       count++;
     });
     await batch.commit();
-    showToast(`Notification sent to ${count} player${count>1?'s':''}`, 'success');
+    showToast(`✅ Notification sent to ${count} player${count > 1 ? 's' : ''}`, 'success');
     document.getElementById('adminNotificationMsg').value = '';
   } catch(e) { 
     showToast('Error sending notification: ' + e.message, 'error'); 
@@ -1450,11 +1477,12 @@ async function sendAdminNotification(){
 function populateNotifyTargets(){
   const sel = document.getElementById('notifyTarget');
   if (!sel) return;
-  sel.innerHTML = '<option value="all">All Players</option>';
+  sel.innerHTML = '<option value="all">📢 All Players</option>';
   if (state.allUsers) {
     state.allUsers.forEach(u => {
       if (u.uid !== currentUser?.uid) {
-        sel.innerHTML += `<option value="${u.uid}">${u.name || u.email} (${u.uid.slice(0,8)})</option>`;
+        const label = u.name || u.email || u.uid.slice(0,8);
+        sel.innerHTML += `<option value="${u.uid}">${label}</option>`;
       }
     });
   }
@@ -1471,7 +1499,10 @@ function goHome(){
 }
 function enterGame(name){
   if (!currentProfile()){ showToast('Log in first'); return; }
-  if (checkBalanceFrozen()) { showToast('⚠️ Your balance is frozen. You cannot play any game.', 'error'); return; }
+  if (checkBalanceFrozen()) { 
+    showToast(`⚠️ Your balance is frozen. Reason: ${getBalanceFreezeReason()}`, 'error'); 
+    return; 
+  }
   const target = document.getElementById('screen-'+name);
   if (!target) { showToast('That game is not available yet'); return; }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -1754,7 +1785,7 @@ function startLiveOddsFeed(){
 async function placeSportsBet(selection, odds){
   const p = currentProfile();
   if (!p) { showToast('Log in to your account first', 'error'); return; }
-  if (checkBalanceFrozen()) { showToast('⚠️ Your balance is frozen. You cannot play any game.', 'error'); return; }
+  if (checkBalanceFrozen()) { showToast(`⚠️ Your balance is frozen. Reason: ${getBalanceFreezeReason()}`, 'error'); return; }
   const suggestedStake = Math.min(500, Math.max(MIN_BET, Math.round(p.balance * 0.1)));
   const stakeValue = parseFloat(window.prompt(`Stake for ${selection} at ${odds.toFixed(2)}x`, suggestedStake.toFixed(0)) || '0');
   if (!Number.isFinite(stakeValue) || stakeValue < MIN_BET) { showToast(MIN_BET_MESSAGE, 'error'); return; }
@@ -1798,14 +1829,26 @@ function adminSetStatus(uid, field, value, reason){
                 field==='balanceFrozen' ? (value?'freeze balance':'unfreeze balance') : '';
   const reasonText = reason || window.prompt(`Reason to ${label} for ${p?.name || uid}:`, '');
   if (reasonText === null) return;
+  
   const updateData = { status: { [field]: value } };
   if (field === 'banned' && value) updateData.status.banReason = reasonText;
+  if (field === 'balanceFrozen' && value) updateData.status.balanceFreezeReason = reasonText;
+  if (field === 'balanceFrozen' && !value) updateData.status.balanceFreezeReason = '';
+  
   db.collection('users').doc(uid).set(updateData, { merge:true }).then(()=>{
-    return db.collection('adminLogs').add({ adminUid: currentUser.uid, adminEmail: currentUser.email, targetUid: uid, targetName: p?.name || '', action: `${field} -> ${value}`, reason: reasonText || '(no reason given)', timestamp: Date.now() });
+    return db.collection('adminLogs').add({ 
+      adminUid: currentUser.uid, 
+      adminEmail: currentUser.email, 
+      targetUid: uid, 
+      targetName: p?.name || '', 
+      action: `${field} -> ${value}`, 
+      reason: reasonText || '(no reason given)', 
+      timestamp: Date.now() 
+    });
   }).then(()=>{
     showToast('Updated.', 'success');
     loadAllUsersForAdmin();
-    // Also send notification to the player
+    // Send notification to the player
     db.collection('notifications').add({
       uid: uid,
       title: 'Account Update',
@@ -1869,13 +1912,14 @@ function renderHostPlayerList(){
     if (s.balanceFrozen) statusBadges.push('<span class="status-badge frozen">BALANCE FROZEN</span>');
     if (s.depositFrozen) statusBadges.push('<span class="status-badge frozen">DEPOSITS OFF</span>');
     if (s.withdrawFrozen) statusBadges.push('<span class="status-badge frozen">WITHDRAWS OFF</span>');
+    const freezeReason = s.balanceFrozen && s.balanceFreezeReason ? ` (${s.balanceFreezeReason})` : '';
     return `
     <div class="plyRow" style="flex-direction:column;align-items:stretch;gap:8px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
         <span class="nm">${p.avatar || '🙂'} ${p.name}${p.role==='admin'?' 👑':''} ${statusBadges.join(' ')}</span>
         <span class="bal">${fmt(p.balance)} ৳</span>
       </div>
-      <div class="hostNote">${p.email || ''} · ref: ${p.referralCode||'—'}${s.banReason ? ` · Ban reason: ${s.banReason}` : ''}</div>
+      <div class="hostNote">${p.email || ''} · ref: ${p.referralCode||'—'}${s.banReason ? ` · Ban reason: ${s.banReason}` : ''}${s.balanceFrozen ? ` · Freeze reason: ${s.balanceFreezeReason || 'N/A'}` : ''}</div>
       <div class="customAdj">
         <input type="number" id="adj-${p.uid}" placeholder="Amount" step="1">
         <button onclick="hostAdjust('${p.uid}', parseFloat(document.getElementById('adj-${p.uid}').value)||0)"><i class="fa-solid fa-plus"></i> Add</button>
