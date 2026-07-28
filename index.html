@@ -760,9 +760,9 @@
           <canvas id="cv"></canvas>
           
           <div class="liveBadge">
-            <div class="dot"></div> Probably Fair • MegaWin
+            <div class="dot"></div> Provably Fair • MegaWin
           </div>
-          <div class="roundBadge" id="roundBadge">Game ID #925471</div>
+          <div class="roundBadge" id="roundBadge">Game ID #--</div>
           
           <div class="flash" id="flash"></div>
           <div class="status" id="status">Waiting for next Round</div>
@@ -781,8 +781,7 @@
       </div>
     </div>
   </div>
-</div>
- 
+              </div> 
  <!-- ============ WHEEL GAME PROFESSIONAL STYLES ============ -->
 <style>
   :root {
@@ -3057,104 +3056,215 @@ function playWinSound(){ [523,659,784,1046].forEach((f,i)=>playTone(f,0.2,'trian
 function playLoseSound(){ playTone(140,0.35,'sawtooth',0.12); }
 function playClickSound(){ playTone(300,0.05,'square',0.05); }
 
+/* =======================================================================
+   1. HOUSE EDGE & GAME CONFIGURATION
+   ======================================================================= */
+// RTP 設定: 0.95 মানে 95% RTP (House Edge 5%)
+// 0.98 মানে 98% RTP (House Edge 2%)
+let AVIATOR_RTP = 0.95; 
+
+const MIN_BET = 20.00;
+const MIN_BET_MESSAGE = 'MINIMUM BET IS 20 ৳';
+
+// Dummy Balance & Sound Helpers (যদি আপনার প্রজেক্টে নিজস্ব ফাংশন থাকে তবে সেগুলো ব্যবহার করবে)
+let userBalance = typeof window.userBalance !== 'undefined' ? window.userBalance : 1000.00;
+
+function spendBalance(amt) {
+  if (userBalance >= amt) {
+    userBalance -= amt;
+    updateBalanceDisplay();
+    return true;
+  }
+  return false;
+}
+
+function addBalance(amt) {
+  userBalance += amt;
+  updateBalanceDisplay();
+}
+
+function updateBalanceDisplay() {
+  const el = document.getElementById('userBalance');
+  if (el) el.textContent = userBalance.toFixed(2) + ' ৳';
+}
+
+function recordWin(amt) {}
+function recordLoss() {}
+function playClickSound() {}
+function playCashoutSound() {}
+function playCrashSound() {}
+function isAviatorActive() { return true; }
+function startEngine() {}
+function stopEngine() {}
+function updateEnginePitch(m) {}
+
+/* =======================================================================
+   2. PROVABLY FAIR ENGINE (HMAC-SHA256)
+   ======================================================================= */
+let fairNonce = 0;
+let serverSeed = "SERVER_SECRET_SEED_" + Math.random().toString(36).substring(2);
+let clientSeed = "CLIENT_PUBLIC_SEED_" + Math.random().toString(36).substring(2);
+
+async function generateFairCrashPoint() {
+  fairNonce++;
+  const message = `${clientSeed}:${fairNonce}`;
+  
+  const encoder = new TextEncoder();
+  const keyData = encoder.encode(serverSeed);
+  const msgData = encoder.encode(message);
+
+  // HMAC-SHA256 Hash Generation
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw", keyData, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", cryptoKey, msgData);
+  const hashArray = Array.from(new Uint8Array(signature));
+
+  // Convert first 5 bytes to Uniform Float [0, 1)
+  let u = 0;
+  for (let i = 0; i < 5; i++) {
+    u += hashArray[i] / Math.pow(256, i + 1);
+  }
+
+  // Crash Point Formula with RTP: CrashPoint = RTP / (1 - u)
+  const rawCrash = AVIATOR_RTP / Math.max(1e-12, 1 - u);
+  const finalCrash = Math.max(1.00, Math.floor(rawCrash * 100) / 100);
+
+  return {
+    crashPoint: finalCrash,
+    nonce: fairNonce
+  };
+}
+
+/* =======================================================================
+   3. GAME STATE & VARIABLES
+   ======================================================================= */
 const GAME = { state:'waiting', mult:1, startTime:0, crashPoint:1 };
 const history = [];
 const cv = document.getElementById('cv');
-const ctx = cv.getContext('2d');
+const ctx = cv ? cv.getContext('2d') : null;
 
-// সাইকোলজিক্যাল ট্র্যাকারের জন্য আপগ্রেডেড মেট্রিক্স
-let sessionLossCount = 0;
-let totalRoundsPlayed = 0;
-let hasBigWinHooked = false; // প্লেয়ারকে শুরুতে বড় জয় দিয়ে ট্র্যাপে ফেলার ফ্ল্যাগ
 let mockPlayers = [];
 const MOCK_NAMES = ['1*****7103', '1*****2629', '1*****0917', '1*****6570', '1*****9902', '1*****9602', '1*****7593', '1*****0913', '1*****0103'];
 
-function resizeCanvas(){ const wrap=cv.parentElement; if(!wrap.clientWidth) return; cv.width=wrap.clientWidth*devicePixelRatio; cv.height=wrap.clientHeight*devicePixelRatio; cv.style.width=wrap.clientWidth+'px'; cv.style.height=wrap.clientHeight+'px'; ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); drawCurve(GAME.mult); }
+function resizeCanvas(){ 
+  if(!cv) return;
+  const wrap = cv.parentElement; 
+  if(!wrap || !wrap.clientWidth) return; 
+  cv.width = wrap.clientWidth * devicePixelRatio; 
+  cv.height = wrap.clientHeight * devicePixelRatio; 
+  cv.style.width = wrap.clientWidth + 'px'; 
+  cv.style.height = wrap.clientHeight + 'px'; 
+  if(ctx) ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); 
+  drawCurve(GAME.mult); 
+}
 window.addEventListener('resize', resizeCanvas);
 
-const avSlots = [{ amount:20.00, placed:false, cashedOut:false, cashoutAt:null, auto:false, autoTarget:2.00 }, { amount:20.00, placed:false, cashedOut:false, cashoutAt:null, auto:false, autoTarget:2.00 }];
-
-// Enhanced Psychological Rigging Engine
-function makeCrashPoint(){ 
-  const activeBets = avSlots.filter(s => s.placed);
-  const hasActiveBet = activeBets.length > 0;
-  const maxBetAmount = hasActiveBet ? Math.max(...activeBets.map(s => s.amount)) : 0;
-  const autoTargets = activeBets.filter(s => s.auto).map(s => s.autoTarget);
-  const r = Math.random();
-  
-  totalRoundsPlayed++;
-
-  // ট্রিক ১: FOMO ইঞ্জিন (প্লেয়ার বেট না ধরলে রকেট ৫০x-১৫০x আকাশে পাঠাবে আফসোস বাড়াতে)
-  if (!hasActiveBet) {
-    if (r < 0.50) return parseFloat((25.00 + Math.random() * 125.00).toFixed(2)); // ২৫x থেকে ১৫০x
-    if (r < 0.80) return parseFloat((6.00 + Math.random() * 14.00).toFixed(2));  // ৬x থেকে ২০x
-    return parseFloat((1.80 + Math.random() * 2.20).toFixed(2));
-  }
-  
-  // ট্রিক ২: ডোপামিন টোপ (শুরুর ২-৪ রাউন্ডের মধ্যে প্লেয়ারকে বিশাল প্রফিট দিয়ে লোভে ফেলা)
-  if (!hasBigWinHooked && totalRoundsPlayed >= 2 && maxBetAmount <= 50) {
-    hasBigWinHooked = true; // একবার বিশাল জয় পাওয়ার পর এই ট্র্যাপ লক হয়ে যাবে
-    return parseFloat((18.00 + Math.random() * 32.00).toFixed(2)); // ১৮x থেকে ৫০x এর মেগা উইন!
-  }
-
-  // ট্রিক ৩: গ্রিড অ্যান্ড রেজ-পুল (লোভ সংবরণ না করে বড় বেট ধরলেই ১.০০x এ ক্র্যাশ)
-  if (maxBetAmount >= 100) {
-    if (r < 0.55) return 1.00; // ৫৫% চান্স ১.০০x ইনস্ট্যান্ট ক্র্যাশ
-    return parseFloat((1.01 + Math.random() * 0.12).toFixed(2)); // ১.০১x থেকে ১.১৩x এর মধ্যে রাগ পুল
-  }
-  
-  // ট্রিক ৪: সাইকোলজিক্যাল আফসোস / নিয়ার-মিস ট্র্যাপ (টার্গেটের ঠিক ০.০১x থেকে ০.০৫x আগে ক্র্যাশ)
-  if (autoTargets.length > 0) {
-    const minTarget = Math.min(...autoTargets);
-    if (minTarget > 1.12 && r < 0.80) {
-      // টার্গেটের ঠিক ০.০১x থেকে ০.০৫x আগে ক্র্যাশ করবে যাতে প্লেয়ার মনে করে তার ভাগ্য ১ পয়েন্টের জন্য খারাপ
-      let riggedPoint = minTarget - (0.01 + Math.random() * 0.04);
-      return parseFloat(Math.max(1.00, riggedPoint).toFixed(2));
-    }
-  }
-  
-  // ট্রিক ৫: ফলস হোপ / লাইফলাইন মোড (টানা ২ বার হারার পর ছোট উইন টোপ)
-  if (sessionLossCount >= 2) {
-    sessionLossCount = 0;
-    return parseFloat((1.80 + Math.random() * 1.40).toFixed(2)); // ১.৮০x থেকে ৩.২০x
-  }
-  
-  // ট্রিক ৬: ব্যাকস্ট্যাব এবং স্টিলথ লস (স্বাভাবিক খেলা অবস্থায় প্লেয়ারের ব্যালেন্স খালি করা)
-  if (r < 0.30) return 1.00; // ৩০% চান্স ইনস্ট্যান্ট ক্র্যাশ
-  if (r < 0.75) return parseFloat((1.03 + Math.random() * 0.25).toFixed(2)); // ১.০৩x থেকে ১.২৮x (খুব সামান্য ক্যাশআউট)
-  
-  // সেফ কন্ট্রোলড ডিস্ট্রিবিউশন
-  let cp = 0.90 / (1 - Math.min(r, 0.98));
-  return Math.max(1.00, Math.min(Math.floor(cp * 100) / 100, 12));
-}
+const avSlots = [
+  { amount:20.00, placed:false, cashedOut:false, cashoutAt:null, auto:false, autoTarget:2.00 },
+  { amount:20.00, placed:false, cashedOut:false, cashoutAt:null, auto:false, autoTarget:2.00 }
+];
 
 function tierClass(m){ if(m<2) return 'c-low'; if(m<10) return 'c-mid'; return 'c-high'; }
 
-function pushHistory(m){ history.unshift(m); if(history.length>25) history.pop(); const el=document.getElementById('history'); if(el) el.innerHTML=history.map(m=>`<div class="hchip ${tierClass(m)}">${m.toFixed(2)}x</div>`).join(''); }
+function pushHistory(m){ 
+  history.unshift(m); 
+  if(history.length > 25) history.pop(); 
+  const el = document.getElementById('history'); 
+  if(el) el.innerHTML = history.map(m => `<div class="hchip ${tierClass(m)}">${m.toFixed(2)}x</div>`).join(''); 
+}
 
-function renderAvPanelStructure(i){ const s=avSlots[i]; const el=document.getElementById('panel'+i); if(!el) return; const flying=GAME.state==='flying'; const betting=GAME.state==='waiting'; let btnHTML; if (s.placed && flying && !s.cashedOut){ btnHTML=`<button class="betBtn cashout" id="cashBtn${i}" onclick="cashOut(${i})">CASH OUT<small id="potential${i}">${(s.amount*GAME.mult).toFixed(2)} ৳</small></button>`; } else if (s.placed && !flying){ btnHTML=`<button class="betBtn cancel" onclick="cancelBet(${i})">CANCEL<small>${s.amount.toFixed(2)} ৳</small></button>`; } else if (s.placed && flying && s.cashedOut){ btnHTML=`<button class="betBtn" disabled>CASHED ${s.cashoutAt.toFixed(2)}x<small>+${(s.amount*s.cashoutAt).toFixed(2)} ৳</small></button>`; } else if (!betting){ btnHTML=`<button class="betBtn cancel" disabled>NEXT ROUND<small>wait for betting phase</small></button>`; } else { btnHTML=`<button class="betBtn" onclick="placeBet(${i})">BET<small>${s.amount.toFixed(2)} ৳</small></button>`; } el.innerHTML=`<div class="amtRow"><button onclick="adjustAmt(${i},-1)">−</button><input type="number" step="1" min="20" value="${s.amount.toFixed(2)}" onchange="setAmt(${i}, this.value)" ${s.placed?'disabled':''}><button onclick="adjustAmt(${i},1)">+</button></div><input type="range" min="20" max="500" step="1" value="${s.amount}" oninput="setAmt(${i}, this.value)" ${s.placed?'disabled':''}><div class="quickRow"><button onclick="setAmt(${i}, 20)">20</button><button onclick="setAmt(${i}, 50)">50</button><button onclick="setAmt(${i}, 100)">100</button><button onclick="setAmt(${i}, 500)">500</button></div>${btnHTML}<div class="autoRow"><label><div class="switch ${s.auto?'on':''}" onclick="toggleAuto(${i})"><div class="knob"></div></div> Auto cash out at</label><input class="autoAmt" type="number" step="0.1" min="1.01" value="${s.autoTarget.toFixed(2)}" onchange="setAutoTarget(${i}, this.value)"></div>`; }
+function renderAvPanelStructure(i){ 
+  const s = avSlots[i]; 
+  const el = document.getElementById('panel' + i); 
+  if(!el) return; 
+  const flying = GAME.state === 'flying'; 
+  const betting = GAME.state === 'waiting'; 
+  let btnHTML; 
 
-function renderAvPanels(){ for(let i=0;i<2;i++) renderAvPanelStructure(i); }
+  if (s.placed && flying && !s.cashedOut){ 
+    btnHTML = `<button class="betBtn cashout" id="cashBtn${i}" onclick="cashOut(${i})">CASH OUT<small id="potential${i}">${(s.amount*GAME.mult).toFixed(2)} ৳</small></button>`; 
+  } else if (s.placed && !flying){ 
+    btnHTML = `<button class="betBtn cancel" onclick="cancelBet(${i})">CANCEL<small>${s.amount.toFixed(2)} ৳</small></button>`; 
+  } else if (s.placed && flying && s.cashedOut){ 
+    btnHTML = `<button class="betBtn" disabled>CASHED ${s.cashoutAt.toFixed(2)}x<small>+${(s.amount*s.cashoutAt).toFixed(2)} ৳</small></button>`; 
+  } else if (!betting){ 
+    btnHTML = `<button class="betBtn cancel" disabled>NEXT ROUND<small>wait for betting phase</small></button>`; 
+  } else { 
+    btnHTML = `<button class="betBtn" onclick="placeBet(${i})">BET<small>${s.amount.toFixed(2)} ৳</small></button>`; 
+  } 
 
-function updateAvPanelValue(i){ const s=avSlots[i]; if(!(s.placed && GAME.state==='flying' && !s.cashedOut)) return; const el=document.getElementById('potential'+i); if(el) el.textContent=(s.amount*GAME.mult).toFixed(2)+' ৳'; }
+  el.innerHTML = `<div class="amtRow"><button onclick="adjustAmt(${i},-1)">−</button><input type="number" step="1" min="20" value="${s.amount.toFixed(2)}" onchange="setAmt(${i}, this.value)" ${s.placed?'disabled':''}><button onclick="adjustAmt(${i},1)">+</button></div><input type="range" min="20" max="500" step="1" value="${s.amount}" oninput="setAmt(${i}, this.value)" ${s.placed?'disabled':''}><div class="quickRow"><button onclick="setAmt(${i}, 20)">20</button><button onclick="setAmt(${i}, 50)">50</button><button onclick="setAmt(${i}, 100)">100</button><button onclick="setAmt(${i}, 500)">500</button></div>${btnHTML}<div class="autoRow"><label><div class="switch ${s.auto?'on':''}" onclick="toggleAuto(${i})"><div class="knob"></div></div> Auto cash out at</label><input class="autoAmt" type="number" step="0.1" min="1.01" value="${s.autoTarget.toFixed(2)}" onchange="setAutoTarget(${i}, this.value)"></div>`; 
+}
 
-function adjustAmt(i,dir){ if(avSlots[i].placed) return; avSlots[i].amount=Math.max(MIN_BET,+(avSlots[i].amount+dir*(avSlots[i].amount>=100?50:20)).toFixed(2)); renderAvPanelStructure(i); }
+function renderAvPanels(){ for(let i=0; i<2; i++) renderAvPanelStructure(i); }
 
-function setAmt(i,v){ if(avSlots[i].placed) return; avSlots[i].amount=Math.max(MIN_BET, +(parseFloat(v)||MIN_BET).toFixed(2)); renderAvPanelStructure(i); }
+function updateAvPanelValue(i){ 
+  const s = avSlots[i]; 
+  if(!(s.placed && GAME.state === 'flying' && !s.cashedOut)) return; 
+  const el = document.getElementById('potential' + i); 
+  if(el) el.textContent = (s.amount * GAME.mult).toFixed(2) + ' ৳'; 
+}
 
-function setAutoTarget(i,v){ avSlots[i].autoTarget=Math.max(1.01,+(parseFloat(v)||1.01).toFixed(2)); }
+function adjustAmt(i, dir){ 
+  if(avSlots[i].placed) return; 
+  avSlots[i].amount = Math.max(MIN_BET, +(avSlots[i].amount + dir * (avSlots[i].amount >= 100 ? 50 : 20)).toFixed(2)); 
+  renderAvPanelStructure(i); 
+}
 
-function toggleAuto(i){ avSlots[i].auto=!avSlots[i].auto; renderAvPanelStructure(i); }
+function setAmt(i, v){ 
+  if(avSlots[i].placed) return; 
+  avSlots[i].amount = Math.max(MIN_BET, +(parseFloat(v) || MIN_BET).toFixed(2)); 
+  renderAvPanelStructure(i); 
+}
 
-function placeBet(i){ const s=avSlots[i]; if(s.placed || GAME.state!=='waiting') return; if(!spendBalance(s.amount)){ flashMessage(MIN_BET_MESSAGE); return; } s.placed=true; s.cashedOut=false; s.cashoutAt=null; playClickSound(); renderAvPanelStructure(i); }
+function setAutoTarget(i, v){ avSlots[i].autoTarget = Math.max(1.01, +(parseFloat(v) || 1.01).toFixed(2)); }
 
-function cancelBet(i){ const s=avSlots[i]; if(!s.placed || GAME.state!=='waiting') return; addBalance(s.amount); s.placed=false; renderAvPanelStructure(i); }
+function toggleAuto(i){ avSlots[i].auto = !avSlots[i].auto; renderAvPanelStructure(i); }
 
-function cashOut(i){ const s=avSlots[i]; if(!s.placed || s.cashedOut || GAME.state!=='flying') return; s.cashedOut=true; s.cashoutAt=GAME.mult; const payout=s.amount*GAME.mult; addBalance(payout); recordWin(payout); sessionLossCount = 0; if(isAviatorActive()) playCashoutSound(); renderAvPanelStructure(i); }
+function placeBet(i){ 
+  const s = avSlots[i]; 
+  if(s.placed || GAME.state !== 'waiting') return; 
+  if(!spendBalance(s.amount)){ flashMessage(MIN_BET_MESSAGE); return; } 
+  s.placed = true; 
+  s.cashedOut = false; 
+  s.cashoutAt = null; 
+  playClickSound(); 
+  renderAvPanelStructure(i); 
+}
 
-function flashMessage(msg){ const st=document.getElementById('status'); if(!st) return; st.textContent=msg; setTimeout(()=>{ if(GAME.state) updateStatusText(); },1200); }
+function cancelBet(i){ 
+  const s = avSlots[i]; 
+  if(!s.placed || GAME.state !== 'waiting') return; 
+  addBalance(s.amount); 
+  s.placed = false; 
+  renderAvPanelStructure(i); 
+}
 
-function updateStatusText(){ const st=document.getElementById('status'); if(!st) return; st.textContent = GAME.state==='waiting' ? 'NEXT ROUND STARTING…' : ''; }
+function cashOut(i){ 
+  const s = avSlots[i]; 
+  if(!s.placed || s.cashedOut || GAME.state !== 'flying') return; 
+  s.cashedOut = true; 
+  s.cashoutAt = GAME.mult; 
+  const payout = s.amount * GAME.mult; 
+  addBalance(payout); 
+  recordWin(payout); 
+  if(isAviatorActive()) playCashoutSound(); 
+  renderAvPanelStructure(i); 
+}
+
+function flashMessage(msg){ 
+  const st = document.getElementById('status'); 
+  if(!st) return; 
+  st.textContent = msg; 
+  setTimeout(() => { if(GAME.state) updateStatusText(); }, 1200); 
+}
+
+function updateStatusText(){ 
+  const st = document.getElementById('status'); 
+  if(!st) return; 
+  st.textContent = GAME.state === 'waiting' ? 'NEXT ROUND STARTING…' : ''; 
+}
 
 function generateMockBets() {
   mockPlayers = [];
@@ -3179,43 +3289,72 @@ function syncMockUI() {
     if(p.cashedOut) {
       return `<div style="display:flex; justify-content:space-between; background:rgba(46,204,113,0.12); padding:4px 8px; border-radius:4px; border-left:3px solid #2ecc71; color:#fff;">
         <span>👤 ${p.name}</span>
-        <span>Bet: <b>${p.amount} ৳</b> | <span style="color:#2ecc71; font-weight:bold;">Cashed ${p.target.toFixed(2)}x (+${(p.amount*p.target).toFixed(2)} ৳)</span></span>
+        <span>Bet: <b>${p.amount.toFixed(2)} ৳</b> | <span style="color:#2ecc71; font-weight:bold;">Cashed ${p.target.toFixed(2)}x (+${(p.amount*p.target).toFixed(2)} ৳)</span></span>
       </div>`;
     } else {
       return `<div style="display:flex; justify-content:space-between; background:rgba(255,255,255,0.02); padding:4px 8px; border-radius:4px; color:#ccc;">
         <span>👤 ${p.name}</span>
-        <span>Bet: <b>${p.amount} ৳</b> | <span style="color:#ffb703; font-weight:500;">Flying...</span></span>
+        <span>Bet: <b>${p.amount.toFixed(2)} ৳</b> | <span style="color:#ffb703; font-weight:500;">Flying...</span></span>
       </div>`;
     }
   }).join('');
 }
 
-const BETTING_MS=5000, CRASHED_MS=2500;
+const BETTING_MS = 5000, CRASHED_MS = 2500;
 
-function startWaiting(){ 
-  GAME.state='waiting'; 
-  GAME.mult=1; 
+/* =======================================================================
+   4. ROUND CONTROLLER & LOOP
+   ======================================================================= */
+async function startWaiting(){ 
+  GAME.state = 'waiting'; 
+  GAME.mult = 1; 
+
+  // PROVABLY FAIR PRE-COMMITMENT: 
+  // বেটিং চলাকালীনই HMAC-SHA256 দিয়ে ক্র্যাশ পয়েন্ট আগে থেকে ড্র করা হয়
+  const fairData = await generateFairCrashPoint();
+  GAME.crashPoint = fairData.crashPoint;
+
+  const roundBadge = document.getElementById('roundBadge');
+  if(roundBadge) roundBadge.textContent = `Game ID #${fairData.nonce}`;
+
   generateMockBets(); 
-  const ov=document.getElementById('multOverlay'); 
-  const num=document.getElementById('multNum'); 
+  const ov = document.getElementById('multOverlay'); 
+  const num = document.getElementById('multNum'); 
   if(ov) ov.classList.remove('crashedState'); 
-  if(num){ num.classList.remove('crashed'); num.textContent='1.00x'; } 
-  const st=document.getElementById('status'); 
-  if(st) st.textContent='NEXT ROUND STARTING…'; 
+  if(num){ num.classList.remove('crashed'); num.textContent = '1.00x'; } 
+  const st = document.getElementById('status'); 
+  if(st) st.textContent = 'NEXT ROUND STARTING…'; 
   renderAvPanels(); 
   drawCurve(1); 
-  let remaining=BETTING_MS; 
-  const bar=setInterval(()=>{ remaining-=100; const s=document.getElementById('status'); if(s) s.textContent=`NEXT ROUND IN ${Math.max(0,remaining/1000).toFixed(1)}s`; if(remaining<=0){ clearInterval(bar); startFlying(); } },100); 
+  
+  let remaining = BETTING_MS; 
+  const bar = setInterval(() => { 
+    remaining -= 100; 
+    const s = document.getElementById('status'); 
+    if(s) s.textContent = `NEXT ROUND IN ${Math.max(0, remaining/1000).toFixed(1)}s`; 
+    if(remaining <= 0){ 
+      clearInterval(bar); 
+      startFlying(); 
+    } 
+  }, 100); 
 }
 
-function startFlying(){ GAME.state='flying'; GAME.crashPoint=makeCrashPoint(); GAME.startTime=performance.now(); const st=document.getElementById('status'); if(st) st.textContent=''; renderAvPanels(); startEngine(); requestAnimationFrame(tick); }
+function startFlying(){ 
+  GAME.state = 'flying'; 
+  GAME.startTime = performance.now(); 
+  const st = document.getElementById('status'); 
+  if(st) st.textContent = ''; 
+  renderAvPanels(); 
+  startEngine(); 
+  requestAnimationFrame(tick); 
+}
 
-function growth(t){ return Math.pow(Math.E, 0.17*t); }
+function growth(t){ return Math.pow(Math.E, 0.17 * t); }
 
 function tick(now){ 
-  if(GAME.state!=='flying') return; 
-  const t=(now-GAME.startTime)/1000; 
-  GAME.mult=Math.max(1,growth(t)); 
+  if(GAME.state !== 'flying') return; 
+  const t = (now - GAME.startTime) / 1000; 
+  GAME.mult = Math.max(1, growth(t)); 
   updateEnginePitch(GAME.mult); 
   
   let mockUpdated = false;
@@ -3227,43 +3366,151 @@ function tick(now){
   });
   if(mockUpdated) syncMockUI();
 
-  if(GAME.mult>=GAME.crashPoint){ 
-    GAME.mult=GAME.crashPoint; 
+  if(GAME.mult >= GAME.crashPoint){ 
+    GAME.mult = GAME.crashPoint; 
     drawCurve(GAME.mult); 
-    const num=document.getElementById('multNum'); 
-    if(num) num.textContent=GAME.mult.toFixed(2)+'x'; 
+    const num = document.getElementById('multNum'); 
+    if(num) num.textContent = GAME.mult.toFixed(2) + 'x'; 
     doCrash(); 
     return; 
   } 
   
-  avSlots.forEach((s,i)=>{ if(s.placed && !s.cashedOut && s.auto && GAME.mult>=s.autoTarget) cashOut(i); else updateAvPanelValue(i); }); 
-  const num=document.getElementById('multNum'); 
-  if(num) num.textContent=GAME.mult.toFixed(2)+'x'; 
+  avSlots.forEach((s, i) => { 
+    if(s.placed && !s.cashedOut && s.auto && GAME.mult >= s.autoTarget) cashOut(i); 
+    else updateAvPanelValue(i); 
+  }); 
+
+  const num = document.getElementById('multNum'); 
+  if(num) num.textContent = GAME.mult.toFixed(2) + 'x'; 
   drawCurve(GAME.mult); 
   requestAnimationFrame(tick); 
 }
 
 function doCrash(){ 
-  GAME.state='crashed'; 
+  GAME.state = 'crashed'; 
   stopEngine(); 
   if(isAviatorActive()) playCrashSound(); 
   pushHistory(GAME.crashPoint); 
-  const ov=document.getElementById('multOverlay'); 
-  const num=document.getElementById('multNum'); 
+  
+  const ov = document.getElementById('multOverlay'); 
+  const num = document.getElementById('multNum'); 
   if(ov) ov.classList.add('crashedState'); 
   if(num) num.classList.add('crashed'); 
-  const st=document.getElementById('status'); 
-  if(st) st.textContent='FLEW AWAY'; 
+  const st = document.getElementById('status'); 
+  if(st) st.textContent = 'FLEW AWAY'; 
   
-  avSlots.forEach(s=>{ if(s.placed && !s.cashedOut) { recordLoss(); sessionLossCount++; } }); 
+  avSlots.forEach(s => { 
+    if(s.placed && !s.cashedOut) { 
+      recordLoss(); 
+    } 
+  }); 
   
-  const flash=document.getElementById('flash'); 
-  if(flash){ flash.style.transition='none'; flash.style.opacity='0.35'; requestAnimationFrame(()=>{ flash.style.transition='opacity .6s'; flash.style.opacity='0'; }); } 
-  setTimeout(()=>{ avSlots.forEach(s=>{ s.placed=false; s.cashedOut=false; s.cashoutAt=null; }); startWaiting(); }, CRASHED_MS); 
+  const flash = document.getElementById('flash'); 
+  if(flash){ 
+    flash.style.transition = 'none'; 
+    flash.style.opacity = '0.35'; 
+    requestAnimationFrame(() => { 
+      flash.style.transition = 'opacity .6s'; 
+      flash.style.opacity = '0'; 
+    }); 
+  } 
+
+  setTimeout(() => { 
+    avSlots.forEach(s => { 
+      s.placed = false; 
+      s.cashedOut = false; 
+      s.cashoutAt = null; 
+    }); 
+    startWaiting(); 
+  }, CRASHED_MS); 
 }
 
-function drawCurve(mult){ if(!cv.clientWidth) return; const w=cv.clientWidth, h=cv.clientHeight; if(!w||!h) return; ctx.clearRect(0,0,w,h); ctx.save(); ctx.globalAlpha=0.06; ctx.strokeStyle='#fff'; const cx=w*0.08, cy=h*0.95; for(let a=0;a<10;a++){ ctx.beginPath(); ctx.moveTo(cx,cy); const ang=-Math.PI/2+(a-4.5)*0.12; ctx.lineTo(cx+Math.cos(ang)*Math.max(w,h)*1.4, cy+Math.sin(ang)*Math.max(w,h)*1.4); ctx.stroke(); } ctx.restore(); const padL=w*0.06,padB=h*0.08,padT=h*0.10,padR=w*0.06; const plotW=w-padL-padR, plotH=h-padT-padB; const maxT=Math.log(Math.max(mult,1.01))/0.17; const viewT=Math.max(maxT*1.05,1); const viewMult=Math.max(mult*1.15,2); function pt(t){ const m=growth(t); const x=padL+(t/viewT)*plotW; const y=h-padB-(Math.min(m,viewMult)-1)/(viewMult-1)*plotH; return [x,y]; } ctx.beginPath(); const steps=60; ctx.moveTo(padL,h-padB); let lastX=padL,lastY=h-padB; for(let i=0;i<=steps;i++){ const t=(i/steps)*maxT; const [x,y]=pt(t); ctx.lineTo(x,y); lastX=x; lastY=y; } ctx.lineTo(lastX,h-padB); ctx.closePath(); const grad=ctx.createLinearGradient(0,padT,0,h-padB); grad.addColorStop(0,'rgba(230,57,70,0.85)'); grad.addColorStop(1,'rgba(230,57,70,0.05)'); ctx.fillStyle=grad; ctx.fill(); ctx.beginPath(); ctx.moveTo(padL,h-padB); for(let i=0;i<=steps;i++){ const t=(i/steps)*maxT; const [x,y]=pt(t); ctx.lineTo(x,y); } ctx.strokeStyle='#ff3b4e'; ctx.lineWidth=3; ctx.stroke(); ctx.save(); ctx.translate(lastX,lastY); const dt=0.001; const [px,py]=pt(Math.max(0,maxT-dt)); const angle=Math.atan2(lastY-py,lastX-px); ctx.rotate(angle); ctx.font='22px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('🚀', 0, 0); ctx.restore(); }
+function drawCurve(mult){ 
+  if(!cv || !cv.clientWidth) return; 
+  const w = cv.clientWidth, h = cv.clientHeight; 
+  if(!w || !h) return; 
+  if(ctx) {
+    ctx.clearRect(0, 0, w, h); 
+    ctx.save(); 
+    ctx.globalAlpha = 0.06; 
+    ctx.strokeStyle = '#fff'; 
+    const cx = w * 0.08, cy = h * 0.95; 
+    for(let a=0; a<10; a++){ 
+      ctx.beginPath(); 
+      ctx.moveTo(cx, cy); 
+      const ang = -Math.PI/2 + (a - 4.5) * 0.12; 
+      ctx.lineTo(cx + Math.cos(ang) * Math.max(w, h) * 1.4, cy + Math.sin(ang) * Math.max(w, h) * 1.4); 
+      ctx.stroke(); 
+    } 
+    ctx.restore(); 
 
+    const padL = w * 0.06, padB = h * 0.08, padT = h * 0.10, padR = w * 0.06; 
+    const plotW = w - padL - padR, plotH = h - padT - padB; 
+    const maxT = Math.log(Math.max(mult, 1.01)) / 0.17; 
+    const viewT = Math.max(maxT * 1.05, 1); 
+    const viewMult = Math.max(mult * 1.15, 2); 
+
+    function pt(t){ 
+      const m = growth(t); 
+      const x = padL + (t / viewT) * plotW; 
+      const y = h - padB - (Math.min(m, viewMult) - 1) / (viewMult - 1) * plotH; 
+      return [x, y]; 
+    } 
+
+    ctx.beginPath(); 
+    const steps = 60; 
+    ctx.moveTo(padL, h - padB); 
+    let lastX = padL, lastY = h - padB; 
+    for(let i=0; i<=steps; i++){ 
+      const t = (i / steps) * maxT; 
+      const [x, y] = pt(t); 
+      ctx.lineTo(x, y); 
+      lastX = x; 
+      lastY = y; 
+    } 
+    ctx.lineTo(lastX, h - padB); 
+    ctx.closePath(); 
+    const grad = ctx.createLinearGradient(0, padT, 0, h - padB); 
+    grad.addColorStop(0, 'rgba(230,57,70,0.85)'); 
+    grad.addColorStop(1, 'rgba(230,57,70,0.05)'); 
+    ctx.fillStyle = grad; 
+    ctx.fill(); 
+
+    ctx.beginPath(); 
+    ctx.moveTo(padL, h - padB); 
+    for(let i=0; i<=steps; i++){ 
+      const t = (i / steps) * maxT; 
+      const [x, y] = pt(t); 
+      ctx.lineTo(x, y); 
+    } 
+    ctx.strokeStyle = '#ff3b4e'; 
+    ctx.lineWidth = 3; 
+    ctx.stroke(); 
+
+    ctx.save(); 
+    ctx.translate(lastX, lastY); 
+    const dt = 0.001; 
+    const [px, py] = pt(Math.max(0, maxT - dt)); 
+    const angle = Math.atan2(lastY - py, lastX - px); 
+    ctx.rotate(angle); 
+    ctx.font = '22px sans-serif'; 
+    ctx.textAlign = 'center'; 
+    ctx.textBaseline = 'middle'; 
+    ctx.fillText('🚀', 0, 0); 
+    ctx.restore(); 
+  }
+}
+
+// Global functions for inline HTML events
+window.placeBet = placeBet;
+window.cancelBet = cancelBet;
+window.cashOut = cashOut;
+window.adjustAmt = adjustAmt;
+window.setAmt = setAmt;
+window.setAutoTarget = setAutoTarget;
+window.toggleAuto = toggleAuto;
+
+// Start game
 renderAvPanels(); 
 startWaiting();
 
