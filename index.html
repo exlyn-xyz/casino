@@ -965,6 +965,7 @@ const firebaseConfig = {
 };
 let db = null;
 let firebaseReady = false;
+let firebaseInitPromise = null;
 let sportsFeed = [];
 
 function createInitialState(){
@@ -1016,38 +1017,71 @@ let unsubscribeUserDoc = null;
 let unsubscribeSettingsDoc = null;
 
 function initFirebase(){
-  if (typeof firebase === 'undefined') { showToast('Could not load Firebase — check your connection.', 'error'); return; }
-  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-  db = firebase.firestore();
-  firebaseReady = true;
-  loadGlobalSettings();
-  firebase.auth().onAuthStateChanged((user)=>{
-    if (unsubscribeUserDoc) { unsubscribeUserDoc(); unsubscribeUserDoc = null; }
-    if (!user) {
-      currentUser = null;
-      state.currentProfileId = null;
-      state.profiles = [];
-      renderLobby(); refreshHeader();
-      return;
-    }
-    currentUser = user;
-    unsubscribeUserDoc = db.collection('users').doc(user.uid).onSnapshot((snap)=>{
-      if (!snap.exists) { showToast('No profile found for this account. Please register again.', 'error'); firebase.auth().signOut(); return; }
-      const profile = snap.data();
-      if (profile.status?.banned) { 
-        showToast(`⚠️ Your account has been banned. Reason: ${profile.status.banReason || 'violation of terms'}`, 'error'); 
-        firebase.auth().signOut(); 
-        return; 
+  if (typeof firebase === 'undefined') { 
+    showToast('Firebase library not loaded — check your internet connection.', 'error'); 
+    return; 
+  }
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    firebaseReady = true;
+    loadGlobalSettings();
+    firebase.auth().onAuthStateChanged((user)=>{
+      if (unsubscribeUserDoc) { unsubscribeUserDoc(); unsubscribeUserDoc = null; }
+      if (!user) {
+        currentUser = null;
+        state.currentProfileId = null;
+        state.profiles = [];
+        renderLobby(); refreshHeader();
+        return;
       }
-      state.profiles = [profile];
-      state.currentProfileId = profile.id;
-      renderLobby(); refreshHeader();
-      loadMyRequests();
-      loadNotifications();
-      if (profile.role === 'admin') { loadAllUsersForAdmin(); loadRequestsForAdmin(); }
-    }, (err)=>{ showToast('Could not load your account.', 'error'); });
+      currentUser = user;
+      unsubscribeUserDoc = db.collection('users').doc(user.uid).onSnapshot((snap)=>{
+        if (!snap.exists) { showToast('No profile found for this account. Please register again.', 'error'); firebase.auth().signOut(); return; }
+        const profile = snap.data();
+        if (profile.status?.banned) { 
+          showToast(`⚠️ Your account has been banned. Reason: ${profile.status.banReason || 'violation of terms'}`, 'error'); 
+          firebase.auth().signOut(); 
+          return; 
+        }
+        state.profiles = [profile];
+        state.currentProfileId = profile.id;
+        renderLobby(); refreshHeader();
+        loadMyRequests();
+        loadNotifications();
+        if (profile.role === 'admin') { loadAllUsersForAdmin(); loadRequestsForAdmin(); }
+      }, (err)=>{ showToast('Could not load your account.', 'error'); });
+    });
+  } catch(e) {
+    showToast('Firebase initialization error: ' + e.message, 'error');
+  }
+}
+
+// Wait for Firebase to be ready before allowing auth actions
+function waitForFirebase(){
+  return new Promise((resolve) => {
+    if (firebaseReady && db) {
+      resolve();
+    } else {
+      // Check every 200ms
+      const check = setInterval(() => {
+        if (firebaseReady && db) {
+          clearInterval(check);
+          resolve();
+        }
+      }, 200);
+      // Timeout after 5 seconds
+      setTimeout(() => {
+        clearInterval(check);
+        if (!firebaseReady || !db) {
+          showToast('Firebase connection timeout — please refresh the page.', 'error');
+        }
+        resolve();
+      }, 5000);
+    }
   });
 }
+
 function loadGlobalSettings(){
   if (!db) return;
   if (unsubscribeSettingsDoc) unsubscribeSettingsDoc();
@@ -1092,7 +1126,10 @@ async function registerAccount(){
   const referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
   if (!username || !email || !password || password !== confirm) { showToast('Please complete the registration form correctly.', 'error'); return; }
   if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
-  if (!firebaseReady) { showToast('Still connecting — please try again in a moment.', 'error'); return; }
+  
+  await waitForFirebase();
+  if (!firebaseReady || !db) { showToast('Firebase not ready — please refresh and try again.', 'error'); return; }
+  
   try {
     const cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
     const uid = cred.user.uid;
@@ -1113,17 +1150,27 @@ async function registerAccount(){
       createdAt: Date.now()
     };
     await db.collection('users').doc(uid).set(profile);
-    // If referred, give new user 50% bonus on first deposit later (handled in deposit approval)
     showToast('Account created successfully! You can deposit now.', 'success');
   } catch(err) { showToast(err.message || 'Could not create account', 'error'); }
 }
-function loginAccount(){
+async function loginAccount(){
   const email = document.getElementById('authEmail')?.value.trim() || '';
   const password = document.getElementById('authPassword').value;
-  if (!firebaseReady) { showToast('Still connecting — please try again in a moment.', 'error'); return; }
-  firebase.auth().signInWithEmailAndPassword(email, password).then(()=>{
+  if (!email || !password) { showToast('Please enter email and password.', 'error'); return; }
+  
+  await waitForFirebase();
+  if (!firebaseReady || !db) { showToast('Firebase not ready — please refresh and try again.', 'error'); return; }
+  
+  try {
+    await firebase.auth().signInWithEmailAndPassword(email, password);
     showToast('Welcome back', 'success');
-  }).catch(err=>{ showToast(err.message || 'Invalid email or password', 'error'); });
+  } catch(err) { 
+    let msg = err.message || 'Invalid email or password';
+    if (err.code === 'auth/user-not-found') msg = 'No account found with this email.';
+    else if (err.code === 'auth/wrong-password') msg = 'Incorrect password.';
+    else if (err.code === 'auth/too-many-requests') msg = 'Too many failed attempts. Please try again later.';
+    showToast(msg, 'error'); 
+  }
 }
 function logoutAccount(){
   firebase.auth().signOut();
@@ -1537,7 +1584,6 @@ function resolveRequest(id, approve){
     if (r.type === 'deposit') {
       const result = await applyReferralBonusTx(tx, userSnap, r.amount);
       if (!result.userBonus) {
-        // if no referral, just add deposit
         const bal = userSnap.data().balance || 0;
         tx.update(userRef, { balance: bal + r.amount });
       }
@@ -1876,7 +1922,7 @@ async function spinCrystal() {
 /* ================================= SOUND ================================= */
 let soundOn=true; let actx=null;
 function ensureAudio(){ if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); } return actx; }
-document.getElementById('soundBtn').onclick = ()=>{ soundOn=!soundOn; document.getElementById('soundBtn').textContent=soundOn?'🔊':'🔇'; if(!soundOn) stopEngine(); };
+// Sound toggle is now a bell icon, but we keep sound functionality
 let engineOsc=null;
 function startEngine(){ if(!soundOn || !isAviatorActive()) return; const ac=ensureAudio(); stopEngine(); engineOsc=ac.createOscillator(); const gain=ac.createGain(); engineOsc.type='sawtooth'; engineOsc.frequency.value=90; gain.gain.value=0.035; engineOsc.connect(gain).connect(ac.destination); engineOsc.start(); }
 function updateEnginePitch(mult){ if(engineOsc) engineOsc.frequency.setTargetAtTime(90+Math.min(mult,20)*10, ensureAudio().currentTime,0.05); }
