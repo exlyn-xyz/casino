@@ -244,6 +244,10 @@
   .badge-notification .badge-dot{position:absolute;top:-4px;right:-4px;width:10px;height:10px;background:var(--red);border-radius:50%;border:1px solid var(--bg);}
   .admin-notification-input{width:100%;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:10px;font-size:13px;resize:vertical;min-height:60px;}
   .notification-item{background:var(--panel2);border-left:3px solid var(--gold);padding:8px 12px;margin-bottom:6px;border-radius:4px;font-size:12px;}
+  .status-badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700;}
+  .status-badge.active{background:var(--green-dark);color:#fff;}
+  .status-badge.frozen{background:var(--red-dark);color:#fff;}
+  .status-badge.banned{background:#333;color:#ff6b6b;}
 </style>
 </head>
 <body>
@@ -299,7 +303,7 @@
     </div>
   </div>
 
-  <!-- ============ AVIATOR (fully fair, 5% house edge) ============ -->
+  <!-- ============ AVIATOR ============ -->
 <style>
   :root {
     --bg-dark: #0a0e17;
@@ -401,7 +405,7 @@
   </div>
 </div>
 
-<!-- ============ LIMBO (5% house edge, with round history) ============ -->
+<!-- ============ LIMBO ============ -->
 <div class="screen" id="screen-limbo">
   <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
   <div style="background:var(--panel);border-radius:10px;position:relative;">
@@ -430,7 +434,7 @@
   </div>
 </div>
 
-<!-- ============ WHEEL (5% house edge) ============ -->
+<!-- ============ WHEEL ============ -->
 <style>
   :root { --neon-gold: #ffb703; --neon-cyan: #00f2fe; --neon-green: #00e676; --neon-red: #ff3b4e; }
   #screen-wheel { background: radial-gradient(circle at top, #1a233a 0%, #070a10 100%); padding: 16px; border-radius: 16px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8); font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #fff; max-width: 650px; margin: 0 auto; box-sizing: border-box; }
@@ -792,11 +796,13 @@
   </div>
 </div>
 
-<!-- HOST PANEL MODAL (enhanced admin controls) -->
+<!-- HOST PANEL MODAL -->
 <div class="modalOverlay" id="hostModal">
   <div class="modalBox" style="max-width:640px;">
     <h3><i class="fa-solid fa-gear"></i>  Host Panel <span class="rigTag">admin only</span></h3>
     <div class="adminOverview" id="adminOverview"></div>
+    
+    <!-- Site Controls -->
     <div class="hostSection">
       <h4>⚡ Site controls</h4>
       <div class="settingsGrid">
@@ -810,20 +816,33 @@
       <button class="saveSettingsBtn" onclick="saveGlobalSettings()">Save site settings</button>
       <div class="hostNote" id="settingsSaveStatus"></div>
     </div>
+    
+    <!-- Notifications -->
     <div class="hostSection">
-      <h4>📢 Send notification to all players</h4>
-      <textarea class="admin-notification-input" id="adminNotificationMsg" placeholder="Write a message to send to all players..."></textarea>
-      <button class="saveSettingsBtn" style="margin-top:6px;" onclick="sendGlobalNotification()">Send to all</button>
+      <h4>📢 Send Notification</h4>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+        <select id="notifyTarget" style="background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px;flex:1;min-width:150px;">
+          <option value="all">All Players</option>
+        </select>
+      </div>
+      <textarea class="admin-notification-input" id="adminNotificationMsg" placeholder="Write a message to send..."></textarea>
+      <button class="saveSettingsBtn" style="margin-top:6px;" onclick="sendAdminNotification()">Send Notification</button>
     </div>
+    
+    <!-- Players -->
     <div class="hostSection">
       <h4>👥 Players &amp; balances</h4>
       <input type="text" class="adminSearch" id="playerSearch" placeholder="Search by name or email…" oninput="renderHostPlayerList()">
       <div id="hostPlayerList"></div>
     </div>
+    
+    <!-- Requests -->
     <div class="hostSection">
       <h4><i class="fa-solid fa-file-invoice"></i> Pending deposit/withdraw requests</h4>
       <div id="hostRequestList"></div>
     </div>
+    
+    <!-- Games -->
     <div class="hostSection">
       <h4>🧩 Manage games</h4>
       <div class="hostRow">
@@ -843,9 +862,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
 <script>
-/* =========================================================================
-   FAIR ENGINE (5% house edge)
-   ========================================================================= */
+// ============================================================
+// FAIR ENGINE (5% house edge)
+// ============================================================
 async function sha256Hex(str){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -874,18 +893,15 @@ const FAIR = {
   nonce: 0,
   serverSeed: null,
   serverSeedHash: null,
-  log: [] // {game, hash, seed, clientSeed, nonce, hex, result}
+  log: []
 };
 
-/* Commit: call at the start of every round, before the bet/outcome is known. */
 async function fairCommitRound(){
   FAIR.serverSeed = randomHex(32);
   FAIR.serverSeedHash = await sha256Hex(FAIR.serverSeed);
   FAIR.nonce++;
   return FAIR.serverSeedHash;
 }
-/* Resolve: call once the round needs its random value. Returns a hex string
-   and a float in [0,1) derived from it (uniform, crypto-strength). */
 async function fairResolveRound(gameName){
   if (!FAIR.serverSeed) await fairCommitRound();
   const hex = await hmacSha256Hex(FAIR.serverSeed, `${FAIR.clientSeed}:${FAIR.nonce}`);
@@ -940,7 +956,6 @@ function renderFairLog(){
 }
 document.getElementById('fairBtn').onclick = openFairnessModal;
 
-/* Crash-style multiplier generator with 5% house edge */
 function crashMultiplierFromFloat(float01, edgePercent){
   const h = Math.floor(float01 * Math.pow(2,52));
   const E = Math.pow(2,52);
@@ -950,7 +965,9 @@ function crashMultiplierFromFloat(float01, edgePercent){
   return Math.max(1.00, raw);
 }
 
-/* ================================= STATE / PERSISTENCE ================================= */
+// ============================================================
+// STATE / PERSISTENCE
+// ============================================================
 const STORE_KEY = 'partyCasinoGameCatalogV1';
 const AVATARS = ['🦄','🐯','🐸','🐼','🦊','🐵','🐧','🐶','🐱','🦁','🐨','🐙'];
 const MIN_BET = 20;
@@ -965,7 +982,6 @@ const firebaseConfig = {
 };
 let db = null;
 let firebaseReady = false;
-let firebaseInitPromise = null;
 let sportsFeed = [];
 
 function createInitialState(){
@@ -1008,7 +1024,7 @@ function saveState(){
 function currentProfile(){ return state.profiles.find(p=>p.id===state.currentProfileId) || null; }
 function fmt(n){ return (n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function slugify(text){ return (text||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
-function notify(message, type='info'){ const t=document.getElementById('toast'); if(!t) return; t.textContent=message; t.className=`toast show ${type}`; clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>{ t.className='toast'; },2200); if(type==='error') console.error(message); else console.info(message); }
+function notify(message, type='info'){ const t=document.getElementById('toast'); if(!t) return; t.textContent=message; t.className=`toast show ${type}`; clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>{ t.className='toast'; },3000); if(type==='error') console.error(message); else console.info(message); }
 function showToast(message, type='info'){ notify(message, type); }
 function isAviatorActive(){ const el=document.getElementById('screen-aviator'); return !!(el && el.classList.contains('active')); }
 
@@ -1057,20 +1073,17 @@ function initFirebase(){
   }
 }
 
-// Wait for Firebase to be ready before allowing auth actions
 function waitForFirebase(){
   return new Promise((resolve) => {
     if (firebaseReady && db) {
       resolve();
     } else {
-      // Check every 200ms
       const check = setInterval(() => {
         if (firebaseReady && db) {
           clearInterval(check);
           resolve();
         }
       }, 200);
-      // Timeout after 5 seconds
       setTimeout(() => {
         clearInterval(check);
         if (!firebaseReady || !db) {
@@ -1135,7 +1148,6 @@ async function registerAccount(){
     const uid = cred.user.uid;
     const av = AVATARS[Math.floor(Math.random()*AVATARS.length)];
     let referredBy = null;
-    let refBonusPct = 30;
     if (referralCode) {
       const refSnap = await db.collection('users').where('referralCode','==',referralCode).limit(1).get();
       if (!refSnap.empty) referredBy = refSnap.docs[0].id;
@@ -1146,7 +1158,7 @@ async function registerAccount(){
       referralCode: generateReferralCode(username),
       referredBy, referralBonusAwarded: false, phone: '',
       role: 'user',
-      status: { depositFrozen:false, withdrawFrozen:false, banned:false, banReason:'' },
+      status: { depositFrozen:false, withdrawFrozen:false, balanceFrozen:false, banned:false, banReason:'' },
       createdAt: Date.now()
     };
     await db.collection('users').doc(uid).set(profile);
@@ -1204,9 +1216,13 @@ function renderLobby(){
   const userPanel = document.getElementById('userPanel');
   if (userPanel) {
     const historyRows = (p.betHistory || []).slice(0, 8).map(item => `<div class="historyItem"><span>${item.game} · ${item.result}</span><span>${item.amount.toFixed(2)} / ${item.payout.toFixed(2)}</span></div>`).join('');
-    const statusNote = (p.status?.depositFrozen || p.status?.withdrawFrozen || p.status?.banned)
-      ? `<div class="hostNote" style="color:var(--red);">${p.status.depositFrozen ? 'Deposits restricted by admin. ' : ''}${p.status.withdrawFrozen ? 'Withdrawals restricted by admin. ' : ''}${p.status.banned ? '⚠️ BANNED' : ''}</div>` : '';
-    userPanel.innerHTML = `<div class="hostNote">Account: ${p.name} · ${p.email} · ${p.currency || 'BDT'} · Referral: <b style="color:var(--gold)">${p.referralCode||''}</b></div>${statusNote}<div class="historyList">${historyRows || '<div class="emptyNote">No bets placed yet.</div>'}</div>`;
+    const statusNote = [];
+    if (p.status?.depositFrozen) statusNote.push('Deposits restricted by admin.');
+    if (p.status?.withdrawFrozen) statusNote.push('Withdrawals restricted by admin.');
+    if (p.status?.balanceFrozen) statusNote.push('⚠️ Balance frozen — you cannot play any game.');
+    if (p.status?.banned) statusNote.push('⚠️ BANNED');
+    const statusHTML = statusNote.length ? `<div class="hostNote" style="color:var(--red);">${statusNote.join(' ')}</div>` : '';
+    userPanel.innerHTML = `<div class="hostNote">Account: ${p.name} · ${p.email} · ${p.currency || 'BDT'} · Referral: <b style="color:var(--gold)">${p.referralCode||''}</b></div>${statusHTML}<div class="historyList">${historyRows || '<div class="emptyNote">No bets placed yet.</div>'}</div>`;
   }
   renderGameGrid();
   renderSportsFeed();
@@ -1238,9 +1254,15 @@ function refreshHeader(){
   updateNotificationBell();
 }
 
+function checkBalanceFrozen(){
+  const p = currentProfile();
+  return p && p.status && p.status.balanceFrozen === true;
+}
+
 function spendBalance(n){
   const p = currentProfile();
   if (!p) { showToast('Please log in before betting.', 'error'); return false; }
+  if (checkBalanceFrozen()) { showToast('⚠️ Your balance is frozen. You cannot play any game.', 'error'); return false; }
   const minBet = state.adminSettings.minBet || MIN_BET;
   if (Number(n) < minBet) { showToast(`Minimum bet is ${minBet} ৳`, 'error'); return false; }
   if (p.balance < n) { showToast('Insufficient balance for this bet.', 'error'); return false; }
@@ -1301,7 +1323,9 @@ function renderStats(){
   netEl.style.color = net>=0 ? 'var(--green)' : 'var(--red)';
 }
 
-/* ================================= USER SETTINGS / PROFILE ================================= */
+// ============================================================
+// USER SETTINGS
+// ============================================================
 function renderSettingsModal(){
   const p = currentProfile(); if (!p) return;
   document.getElementById('settingsName').value = p.name || '';
@@ -1348,7 +1372,9 @@ function changeAccountPassword(){
   });
 }
 
-/* ================================= NOTIFICATIONS ================================= */
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
 let notifications = [];
 function loadNotifications(){
   if (!db || !currentUser) return;
@@ -1373,7 +1399,6 @@ function renderNotificationList(){
       <div style="font-size:10px;color:var(--muted);margin-top:4px;">${new Date(n.createdAt||Date.now()).toLocaleString()}</div>
     </div>
   `).join('');
-  // Mark as read
   notifications.forEach(n=>{ if(!n.read) { db.collection('notifications').doc(n.id).update({read:true}).catch(()=>{}); } });
   updateNotificationBell();
 }
@@ -1382,14 +1407,26 @@ function openNotificationModal(){
   openModal('notificationModal');
 }
 
-/* ================================= ADMIN NOTIFICATIONS ================================= */
-async function sendGlobalNotification(){
+// ============================================================
+// ADMIN NOTIFICATIONS
+// ============================================================
+async function sendAdminNotification(){
   const msg = document.getElementById('adminNotificationMsg').value.trim();
   if (!msg) { showToast('Please write a message', 'error'); return; }
-  if (!db || currentProfile()?.role !== 'admin') return;
+  if (!db || currentProfile()?.role !== 'admin') { showToast('Admin access required', 'error'); return; }
+  
+  const target = document.getElementById('notifyTarget').value;
   try {
-    const usersSnap = await db.collection('users').get();
+    let usersSnap;
+    if (target === 'all') {
+      usersSnap = await db.collection('users').get();
+    } else {
+      usersSnap = await db.collection('users').where('uid','==',target).get();
+    }
+    if (usersSnap.empty) { showToast('No users found for this target', 'error'); return; }
+    
     const batch = db.batch();
+    let count = 0;
     usersSnap.docs.forEach(doc => {
       const ref = db.collection('notifications').doc();
       batch.set(ref, {
@@ -1399,14 +1436,33 @@ async function sendGlobalNotification(){
         read: false,
         createdAt: Date.now()
       });
+      count++;
     });
     await batch.commit();
-    showToast('Notification sent to all players', 'success');
+    showToast(`Notification sent to ${count} player${count>1?'s':''}`, 'success');
     document.getElementById('adminNotificationMsg').value = '';
-  } catch(e) { showToast('Error sending notifications', 'error'); }
+  } catch(e) { 
+    showToast('Error sending notification: ' + e.message, 'error'); 
+  }
 }
 
-/* ================================= NAVIGATION ================================= */
+// Populate player dropdown for notifications
+function populateNotifyTargets(){
+  const sel = document.getElementById('notifyTarget');
+  if (!sel) return;
+  sel.innerHTML = '<option value="all">All Players</option>';
+  if (state.allUsers) {
+    state.allUsers.forEach(u => {
+      if (u.uid !== currentUser?.uid) {
+        sel.innerHTML += `<option value="${u.uid}">${u.name || u.email} (${u.uid.slice(0,8)})</option>`;
+      }
+    });
+  }
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
 function goHome(){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-lobby').classList.add('active');
@@ -1415,6 +1471,7 @@ function goHome(){
 }
 function enterGame(name){
   if (!currentProfile()){ showToast('Log in first'); return; }
+  if (checkBalanceFrozen()) { showToast('⚠️ Your balance is frozen. You cannot play any game.', 'error'); return; }
   const target = document.getElementById('screen-'+name);
   if (!target) { showToast('That game is not available yet'); return; }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -1422,7 +1479,9 @@ function enterGame(name){
   if (name==='aviator'){ resizeCanvas(); if (GAME.state==='flying') startEngine(); }
 }
 
-/* ================================= MODALS / TOAST ================================= */
+// ============================================================
+// MODALS
+// ============================================================
 function openModal(id){ document.getElementById(id).classList.add('show'); }
 function closeModal(id){ document.getElementById(id).classList.remove('show'); }
 document.querySelectorAll('.modalOverlay').forEach(m=>{ m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('show'); }); });
@@ -1435,14 +1494,16 @@ function openProtectedHostPanel(){
     showToast('Only an admin account can open this panel');
     return;
   }
-  loadAllUsersForAdmin(); loadRequestsForAdmin(); renderAdminGames(); renderSiteSettingsForm(); openModal('hostModal');
+  loadAllUsersForAdmin(); loadRequestsForAdmin(); renderAdminGames(); renderSiteSettingsForm(); populateNotifyTargets(); openModal('hostModal');
 }
 function checkAdminRoute(){
   const hostBtn = document.getElementById('hostBtn');
   if (hostBtn) hostBtn.style.display = currentProfile()?.role === 'admin' ? 'flex' : 'none';
 }
 
-/* ================================= WELCOME BANNER ================================= */
+// ============================================================
+// WELCOME BANNER
+// ============================================================
 function initWelcomeBanner(){
   try{ if (sessionStorage.getItem('welcomeBannerDismissed') === '1') return; }catch(e){}
   const el = document.getElementById('welcomeBanner');
@@ -1454,7 +1515,9 @@ function dismissWelcomeBanner(){
   try{ sessionStorage.setItem('welcomeBannerDismissed', '1'); }catch(e){}
 }
 
-/* ================================= DEPOSIT / WITHDRAW ================================= */
+// ============================================================
+// DEPOSIT / WITHDRAW
+// ============================================================
 let depMode='deposit';
 let selectedPayment='bkash';
 function selectPaymentMethod(method){
@@ -1601,7 +1664,9 @@ function resolveRequest(id, approve){
   }).catch(err=>showToast(err.message || 'Could not resolve request', 'error'));
 }
 
-/* ================================= SITE SETTINGS ================================= */
+// ============================================================
+// SITE SETTINGS
+// ============================================================
 function renderSiteSettingsForm(){
   const s = state.adminSettings;
   document.getElementById('toggleDeposits').classList.toggle('on', s.allowDeposits !== false);
@@ -1633,22 +1698,28 @@ function saveGlobalSettings(){
   }).catch(err=>showToast(err.message || 'Could not save settings', 'error'));
 }
 
-/* ================================= ADMIN OVERVIEW ================================= */
+// ============================================================
+// ADMIN OVERVIEW
+// ============================================================
 function renderAdminOverview(){
   const el = document.getElementById('adminOverview');
   if (!el) return;
   const users = state.allUsers || [];
   const totalBalance = users.reduce((sum,u)=>sum+(u.balance||0), 0);
   const banned = users.filter(u=>u.status?.banned).length;
+  const frozen = users.filter(u=>u.status?.balanceFrozen).length;
   const pending = (state.requests||[]).filter(r=>r.status==='pending').length;
   el.innerHTML = `
     <div class="ov"><div class="n">${users.length}</div><div class="l">Players</div></div>
     <div class="ov"><div class="n">${fmt(totalBalance)}</div><div class="l">Total balance ৳</div></div>
     <div class="ov"><div class="n">${pending}</div><div class="l">Pending requests</div></div>
-    <div class="ov"><div class="n">${banned}</div><div class="l">Banned</div></div>`;
+    <div class="ov"><div class="n">${banned}</div><div class="l">Banned</div></div>
+    <div class="ov"><div class="n">${frozen}</div><div class="l">Balance Frozen</div></div>`;
 }
 
-/* ================================= SPORTSBOOK ================================= */
+// ============================================================
+// SPORTSBOOK
+// ============================================================
 const SPORTS_HOUSE_EDGE = 0.05;
 function buildSportsFeed(){ return []; }
 function renderSportsFeed(){
@@ -1683,6 +1754,7 @@ function startLiveOddsFeed(){
 async function placeSportsBet(selection, odds){
   const p = currentProfile();
   if (!p) { showToast('Log in to your account first', 'error'); return; }
+  if (checkBalanceFrozen()) { showToast('⚠️ Your balance is frozen. You cannot play any game.', 'error'); return; }
   const suggestedStake = Math.min(500, Math.max(MIN_BET, Math.round(p.balance * 0.1)));
   const stakeValue = parseFloat(window.prompt(`Stake for ${selection} at ${odds.toFixed(2)}x`, suggestedStake.toFixed(0)) || '0');
   if (!Number.isFinite(stakeValue) || stakeValue < MIN_BET) { showToast(MIN_BET_MESSAGE, 'error'); return; }
@@ -1714,23 +1786,41 @@ function renderAdminGames(){
       </div>
     </div>`).join('');
 }
+
+// ============================================================
+// ADMIN PLAYER CONTROLS
+// ============================================================
 function adminSetStatus(uid, field, value, reason){
   const p = state.allUsers?.find(u=>u.uid===uid);
-  const label = field==='banned' ? (value?'ban':'unban') : (field==='depositFrozen' ? (value?'freeze deposits':'unfreeze deposits') : (value?'freeze withdrawals':'unfreeze withdrawals'));
+  const label = field==='banned' ? (value?'ban':'unban') : 
+                field==='depositFrozen' ? (value?'freeze deposits':'unfreeze deposits') : 
+                field==='withdrawFrozen' ? (value?'freeze withdrawals':'unfreeze withdrawals') :
+                field==='balanceFrozen' ? (value?'freeze balance':'unfreeze balance') : '';
   const reasonText = reason || window.prompt(`Reason to ${label} for ${p?.name || uid}:`, '');
   if (reasonText === null) return;
-  db.collection('users').doc(uid).set({ 
-    status: { [field]: value, banReason: field==='banned' && value ? reasonText : '' } 
-  }, { merge:true }).then(()=>{
+  const updateData = { status: { [field]: value } };
+  if (field === 'banned' && value) updateData.status.banReason = reasonText;
+  db.collection('users').doc(uid).set(updateData, { merge:true }).then(()=>{
     return db.collection('adminLogs').add({ adminUid: currentUser.uid, adminEmail: currentUser.email, targetUid: uid, targetName: p?.name || '', action: `${field} -> ${value}`, reason: reasonText || '(no reason given)', timestamp: Date.now() });
   }).then(()=>{
     showToast('Updated.', 'success');
     loadAllUsersForAdmin();
+    // Also send notification to the player
+    db.collection('notifications').add({
+      uid: uid,
+      title: 'Account Update',
+      message: `Your account has been ${label}. Reason: ${reasonText || 'N/A'}`,
+      read: false,
+      createdAt: Date.now()
+    }).catch(()=>{});
   }).catch(err=>showToast(err.message || 'Could not update user', 'error'));
 }
+
 function toggleDepositFreeze(uid, current){ const reason = window.prompt('Reason for deposit freeze/unfreeze:'); if(reason===null) return; adminSetStatus(uid, 'depositFrozen', !current, reason); }
 function toggleWithdrawFreeze(uid, current){ const reason = window.prompt('Reason for withdraw freeze/unfreeze:'); if(reason===null) return; adminSetStatus(uid, 'withdrawFrozen', !current, reason); }
+function toggleBalanceFreeze(uid, current){ const reason = window.prompt('Reason for balance freeze/unfreeze:'); if(reason===null) return; adminSetStatus(uid, 'balanceFrozen', !current, reason); }
 function toggleBan(uid, current){ const reason = window.prompt('Reason for ban/unban:'); if(reason===null) return; adminSetStatus(uid, 'banned', !current, reason); }
+
 function addAdminGame(){
   const name = document.getElementById('adminGameName').value.trim();
   const icon = document.getElementById('adminGameIcon').value.trim() || '🎮';
@@ -1753,13 +1843,16 @@ function removeGame(id){
   saveState(); renderLobby(); renderAdminGames();
 }
 
-/* ================================= ADMIN PANEL: players ================================= */
+// ============================================================
+// ADMIN PANEL: players
+// ============================================================
 function loadAllUsersForAdmin(){
   if (!db || currentProfile()?.role !== 'admin') return;
   db.collection('users').get().then(snap=>{
     state.allUsers = snap.docs.map(d=>d.data());
     renderHostPlayerList();
     renderAdminOverview();
+    populateNotifyTargets();
   }).catch(err=>showToast(err.message || 'Could not load player list', 'error'));
 }
 function renderHostPlayerList(){
@@ -1771,13 +1864,18 @@ function renderHostPlayerList(){
   if (!users.length) { el.innerHTML = '<div class="emptyNote">No matching players.</div>'; return; }
   el.innerHTML = users.map(p=>{
     const s = p.status || {};
+    const statusBadges = [];
+    if (s.banned) statusBadges.push('<span class="status-badge banned">BANNED</span>');
+    if (s.balanceFrozen) statusBadges.push('<span class="status-badge frozen">BALANCE FROZEN</span>');
+    if (s.depositFrozen) statusBadges.push('<span class="status-badge frozen">DEPOSITS OFF</span>');
+    if (s.withdrawFrozen) statusBadges.push('<span class="status-badge frozen">WITHDRAWS OFF</span>');
     return `
     <div class="plyRow" style="flex-direction:column;align-items:stretch;gap:8px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span class="nm">${p.avatar || '🙂'} ${p.name}${p.role==='admin'?' 👑':''}${s.banned?' 🚫 BANNED':''}</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
+        <span class="nm">${p.avatar || '🙂'} ${p.name}${p.role==='admin'?' 👑':''} ${statusBadges.join(' ')}</span>
         <span class="bal">${fmt(p.balance)} ৳</span>
       </div>
-      <div class="hostNote">${p.email || ''}${s.depositFrozen?' · deposits frozen':''}${s.withdrawFrozen?' · withdrawals frozen':''} · ref: ${p.referralCode||'—'}${s.banReason ? ` · Ban reason: ${s.banReason}` : ''}</div>
+      <div class="hostNote">${p.email || ''} · ref: ${p.referralCode||'—'}${s.banReason ? ` · Ban reason: ${s.banReason}` : ''}</div>
       <div class="customAdj">
         <input type="number" id="adj-${p.uid}" placeholder="Amount" step="1">
         <button onclick="hostAdjust('${p.uid}', parseFloat(document.getElementById('adj-${p.uid}').value)||0)"><i class="fa-solid fa-plus"></i> Add</button>
@@ -1790,6 +1888,7 @@ function renderHostPlayerList(){
         <button onclick="hostReset('${p.uid}')">Reset to 1000</button>
         <button class="${s.depositFrozen?'ok':'danger'}" onclick="toggleDepositFreeze('${p.uid}', ${!!s.depositFrozen})">${s.depositFrozen?'✅ Unfreeze deposits':'🚫 Freeze deposits'}</button>
         <button class="${s.withdrawFrozen?'ok':'danger'}" onclick="toggleWithdrawFreeze('${p.uid}', ${!!s.withdrawFrozen})">${s.withdrawFrozen?'✅ Unfreeze withdrawals':'🚫 Freeze withdrawals'}</button>
+        <button class="${s.balanceFrozen?'ok':'danger'}" onclick="toggleBalanceFreeze('${p.uid}', ${!!s.balanceFrozen})">${s.balanceFrozen?'✅ Unfreeze balance':'🚫 Freeze balance'}</button>
         <button class="${s.banned?'ok':'danger'}" onclick="toggleBan('${p.uid}', ${!!s.banned})">${s.banned?'✅ Unban':'🚫 Ban'}</button>
       </div>
     </div>`;
@@ -1807,7 +1906,9 @@ function hostReset(uid){
   db.collection('users').doc(uid).update({ balance: 1000 }).then(()=>{ showToast('Balance reset', 'success'); loadAllUsersForAdmin(); }).catch(err=>showToast(err.message || 'Could not reset balance', 'error'));
 }
 
-/* ================================= VAMPIRE / CRYSTAL ================================= */
+// ============================================================
+// VAMPIRE / CRYSTAL
+// ============================================================
 const VAMPIRE_SVG = {
   vampire: `<svg viewBox="0 0 24 24" fill="#ff3b4e"><path d="M12 2a10 10 0 0 0-10 10c0 5.52 4.48 10 10 10s10-4.48 10-10A10 10 0 0 0 12 2zm1 15h-2v-2h2v2zm1.5-6.5l-1 2h-3l-1-2h5z"/></svg>`,
   bat: `<svg viewBox="0 0 24 24" fill="#a29bfe"><path d="M12 4c-1.5 0-2.8 1.2-3 2.7C7.5 5.5 5 6 3 8c1 3 4 5 7 5 1 0 1.8-.2 2.5-.5.7.3 1.5.5 2.5.5 3 0 6-2 7-5-2-2-4.5-2.5-6-1.3C14.8 5.2 13.5 4 12 4z"/></svg>`,
@@ -1831,7 +1932,6 @@ function setAmountForGame(key, value) {
   const amt = Math.max(minVal, parseFloat(value) || minVal);
   if (key === 'wheel') { wheelAmount = amt; document.getElementById('wheelAmtLabel').textContent = wheelAmount.toFixed(2); document.getElementById('wheelCustomAmount').value = wheelAmount; }
   if (key === 'slots') { slotsAmount = amt; document.getElementById('slotsAmtLabel').textContent = slotsAmount.toFixed(2); document.getElementById('slotsCustomAmount').value = slotsAmount; }
-  if (key === 'roulette') { rouletteAmount = amt; }
   if (key === 'coin') { coinAmount = amt; document.getElementById('coinAmtLabel').textContent = coinAmount.toFixed(2); document.getElementById('coinCustomAmount').value = coinAmount; }
   if (key === 'vampire') { vampireAmount = amt; document.getElementById('vampireAmtLabel').textContent = vampireAmount.toFixed(2); document.getElementById('vampireCustomAmount').value = vampireAmount; }
   if (key === 'crystal') { crystalAmount = amt; document.getElementById('crystalAmtLabel').textContent = crystalAmount.toFixed(2); document.getElementById('crystalCustomAmount').value = crystalAmount; }
@@ -1839,11 +1939,11 @@ function setAmountForGame(key, value) {
 }
 function initAmountPads() {
   const buttons = [20, 50, 100, 200, 500];
-  ['wheel', 'slots', 'roulette', 'coin', 'vampire', 'crystal', 'limbo'].forEach(key => {
+  ['wheel', 'slots', 'coin', 'vampire', 'crystal', 'limbo'].forEach(key => {
     const pad = document.getElementById(`${key}AmountPad`); if (!pad) return;
     pad.innerHTML = buttons.map(v => `<button class="amountChip" onclick="setAmountForGame('${key}',${v})">${v}</button>`).join('');
   });
-  ['wheel', 'slots', 'roulette', 'coin', 'vampire', 'crystal', 'limbo'].forEach(key => {
+  ['wheel', 'slots', 'coin', 'vampire', 'crystal', 'limbo'].forEach(key => {
     const input = document.getElementById(`${key}CustomAmount`); if (input) input.addEventListener('change', () => setAmountForGame(key, input.value));
   });
 }
@@ -1919,10 +2019,11 @@ async function spinCrystal() {
   }
 }
 
-/* ================================= SOUND ================================= */
+// ============================================================
+// SOUND
+// ============================================================
 let soundOn=true; let actx=null;
 function ensureAudio(){ if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); } return actx; }
-// Sound toggle is now a bell icon, but we keep sound functionality
 let engineOsc=null;
 function startEngine(){ if(!soundOn || !isAviatorActive()) return; const ac=ensureAudio(); stopEngine(); engineOsc=ac.createOscillator(); const gain=ac.createGain(); engineOsc.type='sawtooth'; engineOsc.frequency.value=90; gain.gain.value=0.035; engineOsc.connect(gain).connect(ac.destination); engineOsc.start(); }
 function updateEnginePitch(mult){ if(engineOsc) engineOsc.frequency.setTargetAtTime(90+Math.min(mult,20)*10, ensureAudio().currentTime,0.05); }
@@ -1935,7 +2036,9 @@ function playWinSound(){ [523,659,784,1046].forEach((f,i)=>playTone(f,0.2,'trian
 function playLoseSound(){ playTone(140,0.35,'sawtooth',0.12); }
 function playClickSound(){ playTone(300,0.05,'square',0.05); }
 
-/* ================================= AVIATOR ================================= */
+// ============================================================
+// AVIATOR
+// ============================================================
 const AVIATOR_HOUSE_EDGE = 5;
 async function makeCrashPoint(){
   const float = await fairRandom01('Aviator');
@@ -2049,7 +2152,9 @@ function drawCurve(mult){ if(!cv.clientWidth) return; const w=cv.clientWidth, h=
 renderAvPanels();
 startWaiting();
 
-/* ================================= LIMBO (5% house edge, with round history) ================================= */
+// ============================================================
+// LIMBO
+// ============================================================
 let limboAmount = 50;
 let limboHistory = [];
 function limboWinChance(target){ return Math.min(0.95, (1 - AVIATOR_HOUSE_EDGE/100) / target); }
@@ -2111,7 +2216,9 @@ async function playLimbo(){
 }
 renderLimboHistory();
 
-/* ================================= WHEEL (5% house edge) ================================= */
+// ============================================================
+// WHEEL
+// ============================================================
 const wheelSegs = [
   {label:'0x',  mult:0,   color:'#3a4453', prob: 26.0},
   {label:'2x',  mult:2,   color:'#22303f', prob: 47.50},
@@ -2179,7 +2286,6 @@ async function spinWheel(){
   playSpinSound();
   const float = await fairRandom01('Wheel (target ' + wheelTarget + 'x)');
   const targetIndex = wheelIndexFromFloat(float);
-  const n = wheelSegs.length;
   let acc = 0;
   for (let i=0;i<targetIndex;i++) acc += (wheelSegs[i].prob/100)*360;
   const segCenterDeg = acc + (wheelSegs[targetIndex].prob/100)*360/2;
@@ -2207,7 +2313,9 @@ async function spinWheel(){
   }, 4100);
 }
 
-/* ================================= ROULETTE ================================= */
+// ============================================================
+// ROULETTE
+// ============================================================
 const ROULETTE_RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 function pocketColor(n) { if (n === 0) return 'green'; return ROULETTE_RED.has(n) ? 'red' : 'black'; }
 let currentSelectedChip = 10;
@@ -2337,7 +2445,9 @@ async function spinRoulette() {
   }, 3800);
 }
 
-/* ================================= SLOTS ================================= */
+// ============================================================
+// SLOTS
+// ============================================================
 let slotsAmount = 20;
 const SLOT_SYMBOLS = ['gem','cherry','clover','star','diamond','bar'];
 async function spinSlots(){
@@ -2370,7 +2480,9 @@ async function spinSlots(){
   }, 600);
 }
 
-/* ================================= COIN FLIP (5% house edge) ================================= */
+// ============================================================
+// COIN FLIP
+// ============================================================
 let coinAmount=20, coinChoice='heads';
 const COIN_PAYOUT = 1.90;
 function setCoinChoice(choice){ coinChoice=choice; document.getElementById('coinHeadsBtn').classList.toggle('active', choice==='heads'); document.getElementById('coinTailsBtn').classList.toggle('active', choice==='tails'); }
@@ -2395,7 +2507,9 @@ async function flipCoin(){
   }, 900);
 }
 
-/* ================================= HI-LO ================================= */
+// ============================================================
+// HI-LO
+// ============================================================
 let hiloBetAmount = 50;
 let hiloCurrentCard = null;
 let hiloPot = 0;
@@ -2452,7 +2566,9 @@ function resetHiloUI(){
   document.getElementById('hiloCashout').style.display='none';
 }
 
-/* ================================= INIT ================================= */
+// ============================================================
+// INIT
+// ============================================================
 state.games = createInitialState().games;
 try{
   const raw = localStorage.getItem(STORE_KEY);
