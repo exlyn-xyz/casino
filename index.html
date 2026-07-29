@@ -247,11 +247,19 @@
   .limboInfoGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:320px;font-size:12px;color:var(--muted);}
   .limboInfoGrid b{color:var(--gold);}
   .notificationBadge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:50%;font-size:10px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-weight:700;}
-  .notifItem{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;}
+  .notifItem{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;display:flex;justify-content:space-between;align-items:center;}
   .notifItem .time{color:var(--muted);font-size:10px;margin-left:8px;}
   .notifItem .badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;margin-right:6px;}
   .notifItem .badge.admin{background:var(--purple);color:#fff;}
   .notifItem .badge.user{background:var(--gold);color:#111;}
+  .notifItem .msg{flex:1;margin:0 8px;}
+  .notifActions{display:flex;gap:6px;margin-top:8px;}
+  .notifActions button{background:var(--panel2);border:1px solid var(--border);color:#fff;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer;}
+  .notifActions button:hover{background:#2a3340;}
+  .notifActions .deleteAll{background:var(--red-dark);border-color:var(--red);}
+  .notifActions .deleteAll:hover{background:#8c1a29;}
+  .notifActions .markAllRead{background:var(--green-dark);border-color:var(--green);}
+  .notifActions .markAllRead:hover{background:#0c9e42;}
   .limboHistory{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scrollbar-width:thin;border-bottom:1px solid var(--border);}
   .limboHistory .hchip{flex:0 0 auto;padding:4px 9px;border-radius:6px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}
   .limboHistory .hchip.win{background:rgba(0,200,83,.2);color:var(--green);border:1px solid rgba(0,200,83,.3);}
@@ -672,7 +680,7 @@
       <div class="hostNote" id="settingsSaveStatus"></div>
     </div>
     <div class="hostSection">
-      <h4>📢 Broadcast Notification</h4>
+      <h4><i class="fa-solid fa-bullhorn"></i> Broadcast</h4>
       <div class="hostRow" style="flex-direction:column;align-items:stretch;gap:8px;">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <select id="broadcastTargetSelect" style="flex:1;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:6px;padding:8px;font-size:13px;">
@@ -680,7 +688,7 @@
           </select>
         </div>
         <textarea id="broadcastMessageBox" placeholder="Type your message here..." style="width:100%;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:10px;font-size:13px;min-height:80px;resize:vertical;"></textarea>
-        <button class="betBtn" style="padding:10px 0;background:linear-gradient(180deg,var(--purple) 0%,#6a2be0 100%);box-shadow:0 4px 0 #4a1ca0;" onclick="sendBroadcast()">📨 Send Notification</button>
+        <button class="betBtn" style="padding:10px 0;background:linear-gradient(180deg,var(--purple) 0%,#6a2be0 100%);box-shadow:0 4px 0 #4a1ca0;" onclick="sendBroadcast()"><i class="fas fa-paper-plane"></i> Send</button>
       </div>
     </div>
     <div class="hostSection">
@@ -710,8 +718,9 @@
 <div class="modalOverlay" id="notifModal">
   <div class="modalBox">
     <h3><i class="fa-solid fa-bell"></i> Notifications</h3>
-    <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
-      <button class="smallInput" onclick="loadNotifications()" style="background:var(--purple);color:#fff;border:none;padding:4px 12px;border-radius:6px;cursor:pointer;">↻ Refresh</button>
+    <div class="notifActions">
+      <button class="markAllRead" onclick="markAllRead()"><i class="fas fa-check-double"></i> Mark all read</button>
+      <button class="deleteAll" onclick="deleteAllNotifications()"><i class="fas fa-trash"></i> Delete all</button>
     </div>
     <div id="notifList"><div class="emptyNote">No notifications yet.</div></div>
     <button class="closeModal" onclick="closeModal('notifModal')">Close</button>
@@ -926,19 +935,18 @@ function initFirebase(){
       console.log('Setting up notification listener for uid:', profile.uid);
       unsubscribeNotifications = db.collection('notifications')
         .where('uid', '==', profile.uid)
-        .orderBy('timestamp', 'desc')
         .limit(20)
         .onSnapshot((snap) => {
           console.log('Notification snapshot received, count:', snap.size);
-          userNotifications = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          let raw = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          raw.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          userNotifications = raw;
           renderNotifications();
           updateNotifBadge();
-          // Show a toast for new notifications (only if there are any)
-          if (snap.size > 0) {
-            // Only show toast if the notification is new (we can check the first one's timestamp)
-            const latest = userNotifications[0];
+          if (raw.length > 0) {
+            const latest = raw[0];
             if (latest && !latest.read) {
-              showToast('🔔 New notification!', 'success');
+              showToast('New notification received', 'success');
             }
           }
         }, (err) => {
@@ -1271,8 +1279,8 @@ function renderNotifications(){
   if (!userNotifications.length) { el.innerHTML = '<div class="emptyNote">No notifications yet.</div>'; return; }
   el.innerHTML = userNotifications.map(n=>`
     <div class="notifItem">
-      <span class="badge ${n.type === 'admin' ? 'admin' : 'user'}">${n.type === 'admin' ? '📢 Admin' : 'ℹ️'}</span>
-      ${n.message}
+      <span class="badge ${n.type === 'admin' ? 'admin' : 'user'}">${n.type === 'admin' ? '<i class="fas fa-bullhorn"></i>' : '<i class="fas fa-info-circle"></i>'}</span>
+      <span class="msg">${n.message}</span>
       <span class="time">${new Date(n.timestamp).toLocaleString()}</span>
     </div>
   `).join('');
@@ -1325,12 +1333,36 @@ function pushNotification(uid, message){
   if (!db) return;
   db.collection('notifications').add({ uid, message, type: 'system', timestamp: Date.now(), read: false }).catch(()=>{});
 }
-function loadNotifications(){
-  // Manual refresh: re-run the listener by re-attaching (will happen automatically via listener)
-  // But we can also just force re-render from existing data.
-  renderNotifications();
-  updateNotifBadge();
-  showToast('Notifications refreshed', 'success');
+function markAllRead(){
+  if (!db || !currentUser) return;
+  const batch = db.batch();
+  const unread = userNotifications.filter(n => !n.read);
+  unread.forEach(n => {
+    const ref = db.collection('notifications').doc(n.id);
+    batch.update(ref, { read: true });
+  });
+  batch.commit().then(()=>{
+    showToast('All notifications marked as read', 'success');
+    // Update local state
+    userNotifications.forEach(n => n.read = true);
+    renderNotifications();
+    updateNotifBadge();
+  }).catch(err=>showToast('Error marking read: ' + err.message, 'error'));
+}
+function deleteAllNotifications(){
+  if (!db || !currentUser) return;
+  if (!confirm('Delete all notifications?')) return;
+  const batch = db.batch();
+  userNotifications.forEach(n => {
+    const ref = db.collection('notifications').doc(n.id);
+    batch.delete(ref);
+  });
+  batch.commit().then(()=>{
+    userNotifications = [];
+    renderNotifications();
+    updateNotifBadge();
+    showToast('All notifications deleted', 'success');
+  }).catch(err=>showToast('Error deleting: ' + err.message, 'error'));
 }
 
 let depMode='deposit';
