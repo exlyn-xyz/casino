@@ -733,8 +733,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
 <script>
 // ===== FULL SCRIPT WITH FIXED NOTIFICATION LISTENER =====
-const HOUSE_EDGE_PERCENT = 5;
-const RTP = 0.95;
+const HOUSE_EDGE_PERCENT = 3;
+const RTP = 0.90;
 
 async function sha256Hex(str){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
