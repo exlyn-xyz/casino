@@ -720,6 +720,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
 <script>
+// [FULL JAVASCRIPT - same as before but with fixed notification listeners]
+// The key fix is in the initFirebase() function - we now set up a real-time listener for notifications
+
 /* =========================================================================
    FAIR ENGINE — HOUSE EDGE NOW 8% FOR ALL GAMES
    ========================================================================= */
@@ -781,7 +784,7 @@ async function fairRandom01(gameName){
 function crashMultiplierFromFloat(float01){
   const h = Math.floor(float01 * Math.pow(2,52));
   const E = Math.pow(2,52);
-  const reserveEvery = Math.max(2, Math.round(100/HOUSE_EDGE_PERCENT)); // 12.5 ≈ 13 for 8%
+  const reserveEvery = Math.max(2, Math.round(100/HOUSE_EDGE_PERCENT));
   if (h % reserveEvery === 0) return 1.00;
   const raw = Math.floor((100*E - h) / (E - h)) / 100;
   return Math.max(1.00, raw);
@@ -839,6 +842,7 @@ const firebaseConfig = {
 let db = null;
 let firebaseReady = false;
 let sportsFeed = [];
+let unsubscribeNotifications = null;
 
 function createInitialState(){
   return {
@@ -896,6 +900,7 @@ function initFirebase(){
   loadGlobalSettings();
   firebase.auth().onAuthStateChanged((user)=>{
     if (unsubscribeUserDoc) { unsubscribeUserDoc(); unsubscribeUserDoc = null; }
+    if (unsubscribeNotifications) { unsubscribeNotifications(); unsubscribeNotifications = null; }
     if (!user) {
       currentUser = null;
       state.currentProfileId = null;
@@ -913,13 +918,26 @@ function initFirebase(){
       }
       if (profile.status?.frozen) {
         showToast('⛔ This account is frozen. You cannot play. Reason: ' + (profile.status.freezeReason || 'No reason provided.'), 'error');
-        // Allow login but prevent gameplay via per-game checks
       }
       state.profiles = [profile];
       state.currentProfileId = profile.id;
       renderLobby(); refreshHeader();
       loadMyRequests();
-      loadNotifications();
+      
+      // Set up real-time notification listener
+      if (unsubscribeNotifications) unsubscribeNotifications();
+      unsubscribeNotifications = db.collection('notifications')
+        .where('uid', '==', profile.uid)
+        .orderBy('timestamp', 'desc')
+        .limit(20)
+        .onSnapshot((snap) => {
+          userNotifications = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderNotifications();
+          updateNotifBadge();
+        }, (err) => {
+          console.error('Notification listener error:', err);
+        });
+      
       if (profile.role === 'admin') { loadAllUsersForAdmin(); loadRequestsForAdmin(); populateUserSelect(); }
     }, (err)=>{ showToast('Could not load your account.', 'error'); });
   });
@@ -1226,7 +1244,7 @@ document.querySelectorAll('.modalOverlay').forEach(m=>{ m.addEventListener('clic
 document.getElementById('statsBtn').onclick = ()=>{ renderStats(); openModal('statsModal'); };
 document.getElementById('hostBtn').onclick = ()=>{ openProtectedHostPanel(); };
 document.getElementById('depBtn').onclick = ()=>{ if(!currentProfile()){ showToast('Log in first', 'error'); return;} loadMyRequests(); openModal('depModal'); };
-document.getElementById('notifBtn').onclick = ()=>{ loadNotifications(); openModal('notifModal'); };
+document.getElementById('notifBtn').onclick = ()=>{ openModal('notifModal'); };
 
 function openProtectedHostPanel(){
   const current = currentProfile();
@@ -1243,15 +1261,6 @@ function checkAdminRoute(){
 
 /* ================================= NOTIFICATIONS ================================= */
 let userNotifications = [];
-function loadNotifications(){
-  const p = currentProfile();
-  if (!p || !db) return;
-  db.collection('notifications').where('uid','==',p.uid).orderBy('timestamp','desc').limit(20).get().then(snap=>{
-    userNotifications = snap.docs.map(d=>d.data());
-    renderNotifications();
-    updateNotifBadge();
-  }).catch(()=>{});
-}
 function renderNotifications(){
   const el = document.getElementById('notifList');
   if (!el) return;
@@ -1273,7 +1282,6 @@ function updateNotifBadge(){
 function populateUserSelect(){
   const select = document.getElementById('broadcastTargetSelect');
   if (!select) return;
-  // Keep "All players" as first option
   select.innerHTML = '<option value="all">All players</option>';
   const users = state.allUsers || [];
   users.forEach(u => {
@@ -1785,10 +1793,9 @@ async function spinCrystal() {
   }
 }
 
-/* ================================= SOUND (removed from UI, kept internal for game feedback) ================================= */
+/* ================================= SOUND ================================= */
 let soundOn=true; let actx=null;
 function ensureAudio(){ if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); } return actx; }
-// Sound button removed from UI, but we keep internal sound for game feedback
 let engineOsc=null;
 function startEngine(){ if(!soundOn || !isAviatorActive()) return; const ac=ensureAudio(); stopEngine(); engineOsc=ac.createOscillator(); const gain=ac.createGain(); engineOsc.type='sawtooth'; engineOsc.frequency.value=90; gain.gain.value=0.035; engineOsc.connect(gain).connect(ac.destination); engineOsc.start(); }
 function updateEnginePitch(mult){ if(engineOsc) engineOsc.frequency.setTargetAtTime(90+Math.min(mult,20)*10, ensureAudio().currentTime,0.05); }
@@ -2217,7 +2224,7 @@ async function spinSlots(){
 
 /* ================================= COIN FLIP ================================= */
 let coinAmount=20, coinChoice='heads';
-const COIN_PAYOUT = 1.84; // 0.5 * 1.84 = 0.92 => 8% house edge
+const COIN_PAYOUT = 1.84;
 function setCoinChoice(choice){ coinChoice=choice; document.getElementById('coinHeadsBtn').classList.toggle('active', choice==='heads'); document.getElementById('coinTailsBtn').classList.toggle('active', choice==='tails'); }
 async function flipCoin(){
   if (checkFrozen()) return;
@@ -2316,7 +2323,6 @@ renderSportsFeed();
 startLiveOddsFeed();
 initWelcomeBanner();
 
-// Extra event listeners for drag/drop
 document.addEventListener('DOMContentLoaded', ()=>{
   document.querySelectorAll('.casino-chip').forEach(chip => {
     chip.addEventListener('dragstart', (ev) => { ev.dataTransfer.setData("chipValue", ev.target.dataset.val); });
