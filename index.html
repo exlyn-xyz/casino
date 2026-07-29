@@ -266,7 +266,6 @@
     <div class="topRight">
       <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')"><div class="av" id="whoAv"><i class="fa-solid fa-user"></i> </div><span id="whoName">Guest</span></div>
       <div class="bdtBadge" id="balance">0.00 ৳</div>
-      <button class="iconBtn" id="soundBtn" title="Toggle sound">🔊</button>
       <button class="iconBtn" id="fairBtn" title="Provably fair / verify rounds"><i class="fa-solid fa-shield-halved"></i></button>
       <button class="iconBtn" id="statsBtn" title="Session stats"><i class="fa-solid fa-trophy"></i> </button>
       <button class="iconBtn" id="depBtn" title="Deposit / Withdraw"><i class="fa-solid fa-wallet"></i> </button>
@@ -674,14 +673,14 @@
     </div>
     <div class="hostSection">
       <h4>📢 Broadcast Notification</h4>
-      <div class="hostRow">
-        <input type="text" id="broadcastMsg" placeholder="Message to all players" style="flex:1;">
-        <button onclick="broadcastNotification('all')">Send to All</button>
-      </div>
-      <div class="hostRow">
-        <input type="text" id="broadcastTargetUid" placeholder="Specific UID" style="width:120px;">
-        <input type="text" id="broadcastMsgSpecific" placeholder="Message" style="flex:1;">
-        <button onclick="broadcastNotification('specific')">Send</button>
+      <div class="hostRow" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <select id="broadcastTargetSelect" style="flex:1;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:6px;padding:8px;font-size:13px;">
+            <option value="all">All players</option>
+          </select>
+        </div>
+        <textarea id="broadcastMessageBox" placeholder="Type your message here..." style="width:100%;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:10px;font-size:13px;min-height:80px;resize:vertical;"></textarea>
+        <button class="betBtn" style="padding:10px 0;background:linear-gradient(180deg,var(--purple) 0%,#6a2be0 100%);box-shadow:0 4px 0 #4a1ca0;" onclick="sendBroadcast()">📨 Send Notification</button>
       </div>
     </div>
     <div class="hostSection">
@@ -921,7 +920,7 @@ function initFirebase(){
       renderLobby(); refreshHeader();
       loadMyRequests();
       loadNotifications();
-      if (profile.role === 'admin') { loadAllUsersForAdmin(); loadRequestsForAdmin(); }
+      if (profile.role === 'admin') { loadAllUsersForAdmin(); loadRequestsForAdmin(); populateUserSelect(); }
     }, (err)=>{ showToast('Could not load your account.', 'error'); });
   });
 }
@@ -1109,7 +1108,6 @@ async function applyReferralBonusTx(tx, depositorSnap, depositAmount){
   const referrerRef = db.collection('users').doc(depositor.referredBy);
   const referrerSnap = await tx.get(referrerRef);
   if (!referrerSnap.exists) return 0;
-  // Referrer gets 30% of deposit, depositor gets 50% bonus
   const referrerBonus = depositAmount * ((state.adminSettings.referralBonusPercent || 30) / 100);
   const depositorBonus = depositAmount * 0.5;
   tx.update(referrerRef, { balance: (referrerSnap.data().balance || 0) + referrerBonus });
@@ -1236,7 +1234,7 @@ function openProtectedHostPanel(){
     showToast('Only an admin account can open this panel');
     return;
   }
-  loadAllUsersForAdmin(); loadRequestsForAdmin(); renderAdminGames(); renderSiteSettingsForm(); openModal('hostModal');
+  loadAllUsersForAdmin(); loadRequestsForAdmin(); renderAdminGames(); renderSiteSettingsForm(); populateUserSelect(); openModal('hostModal');
 }
 function checkAdminRoute(){
   const hostBtn = document.getElementById('hostBtn');
@@ -1272,13 +1270,27 @@ function updateNotifBadge(){
   const unread = userNotifications.filter(n=>!n.read).length;
   if (unread > 0) { badge.style.display = 'flex'; badge.textContent = unread; } else { badge.style.display = 'none'; }
 }
-function broadcastNotification(targetType){
+function populateUserSelect(){
+  const select = document.getElementById('broadcastTargetSelect');
+  if (!select) return;
+  // Keep "All players" as first option
+  select.innerHTML = '<option value="all">All players</option>';
+  const users = state.allUsers || [];
+  users.forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = u.uid;
+    opt.textContent = u.name + ' (' + u.email + ')';
+    select.appendChild(opt);
+  });
+}
+function sendBroadcast(){
   const p = currentProfile();
   if (!p || p.role !== 'admin') { showToast('Admin only', 'error'); return; }
-  let msg, uid;
-  if (targetType === 'all') {
-    msg = document.getElementById('broadcastMsg').value.trim();
-    if (!msg) { showToast('Enter a message', 'error'); return; }
+  const select = document.getElementById('broadcastTargetSelect');
+  const msg = document.getElementById('broadcastMessageBox').value.trim();
+  if (!msg) { showToast('Please enter a message.', 'error'); return; }
+  const target = select.value;
+  if (target === 'all') {
     db.collection('users').get().then(snap=>{
       const batch = db.batch();
       snap.docs.forEach(doc => {
@@ -1288,17 +1300,13 @@ function broadcastNotification(targetType){
       return batch.commit();
     }).then(()=>{
       showToast('Broadcast sent to all players', 'success');
-      document.getElementById('broadcastMsg').value = '';
-    }).catch(err=>showToast('Error sending broadcast', 'error'));
+      document.getElementById('broadcastMessageBox').value = '';
+    }).catch(err=>showToast('Error sending broadcast: ' + err.message, 'error'));
   } else {
-    uid = document.getElementById('broadcastTargetUid').value.trim();
-    msg = document.getElementById('broadcastMsgSpecific').value.trim();
-    if (!uid || !msg) { showToast('Enter both UID and message', 'error'); return; }
-    db.collection('notifications').add({ uid, message: msg, type: 'admin', timestamp: Date.now(), read: false }).then(()=>{
-      showToast('Notification sent to ' + uid, 'success');
-      document.getElementById('broadcastTargetUid').value = '';
-      document.getElementById('broadcastMsgSpecific').value = '';
-    }).catch(err=>showToast('Error sending notification', 'error'));
+    db.collection('notifications').add({ uid: target, message: msg, type: 'admin', timestamp: Date.now(), read: false }).then(()=>{
+      showToast('Notification sent to selected player', 'success');
+      document.getElementById('broadcastMessageBox').value = '';
+    }).catch(err=>showToast('Error sending notification: ' + err.message, 'error'));
   }
 }
 function pushNotification(uid, message){
@@ -1578,7 +1586,6 @@ function adminSetStatus(uid, field, value, reason){
   }).then(()=>{
     showToast('Updated.', 'success');
     loadAllUsersForAdmin();
-    // Notify the user
     pushNotification(uid, `Your account has been ${label}${reasonText ? ': ' + reasonText : ''}`);
   }).catch(err=>showToast(err.message || 'Could not update user', 'error'));
 }
@@ -1615,6 +1622,7 @@ function loadAllUsersForAdmin(){
     state.allUsers = snap.docs.map(d=>d.data());
     renderHostPlayerList();
     renderAdminOverview();
+    populateUserSelect();
   }).catch(err=>showToast(err.message || 'Could not load player list', 'error'));
 }
 function renderHostPlayerList(){
@@ -1678,7 +1686,6 @@ const CRYSTAL_SVG = {
 };
 const vampireKeys = ['skull', 'bat', 'demon', 'vampire'];
 const crystalKeys = ['sparkle', 'prism', 'gem', 'diamond'];
-// Adjusted weights for 92% RTP (approximate)
 const GRID_WEIGHTS = [0.55, 0.28, 0.12, 0.05];
 let vampireAmount = 20;
 let crystalAmount = 20;
@@ -1778,10 +1785,10 @@ async function spinCrystal() {
   }
 }
 
-/* ================================= SOUND ================================= */
+/* ================================= SOUND (removed from UI, kept internal for game feedback) ================================= */
 let soundOn=true; let actx=null;
 function ensureAudio(){ if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); } return actx; }
-document.getElementById('soundBtn').onclick = ()=>{ soundOn=!soundOn; document.getElementById('soundBtn').textContent=soundOn?'🔊':'🔇'; if(!soundOn) stopEngine(); };
+// Sound button removed from UI, but we keep internal sound for game feedback
 let engineOsc=null;
 function startEngine(){ if(!soundOn || !isAviatorActive()) return; const ac=ensureAudio(); stopEngine(); engineOsc=ac.createOscillator(); const gain=ac.createGain(); engineOsc.type='sawtooth'; engineOsc.frequency.value=90; gain.gain.value=0.035; engineOsc.connect(gain).connect(ac.destination); engineOsc.start(); }
 function updateEnginePitch(mult){ if(engineOsc) engineOsc.frequency.setTargetAtTime(90+Math.min(mult,20)*10, ensureAudio().currentTime,0.05); }
