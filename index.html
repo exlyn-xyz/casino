@@ -923,7 +923,7 @@ function initFirebase(){
         firebase.auth().signOut(); return; 
       }
       if (profile.status?.frozen) {
-        showToast('⛔ This account is frozen. You cannot play. Reason: ' + (profile.status.freezeReason || 'No reason provided.'), 'error');
+        showToast('⛔ This account is frozen.Reason: ' + (profile.status.freezeReason || 'No reason provided.'), 'error');
       }
       state.profiles = [profile];
       state.currentProfileId = profile.id;
