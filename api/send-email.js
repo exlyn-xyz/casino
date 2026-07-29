@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Missing required fields: to, subject, html' });
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey =re_UZbw3jSZ_Lt7pfnhcgYRMiVQ1iYxZwA9w;
   if (!apiKey) {
     return res.status(500).json({ error: 'RESEND_API_KEY not set in environment' });
   }
