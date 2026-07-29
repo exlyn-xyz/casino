@@ -710,6 +710,9 @@
 <div class="modalOverlay" id="notifModal">
   <div class="modalBox">
     <h3><i class="fa-solid fa-bell"></i> Notifications</h3>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+      <button class="smallInput" onclick="loadNotifications()" style="background:var(--purple);color:#fff;border:none;padding:4px 12px;border-radius:6px;cursor:pointer;">↻ Refresh</button>
+    </div>
     <div id="notifList"><div class="emptyNote">No notifications yet.</div></div>
     <button class="closeModal" onclick="closeModal('notifModal')">Close</button>
   </div>
@@ -720,12 +723,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
 <script>
-// [FULL JAVASCRIPT - same as before but with fixed notification listeners]
-// The key fix is in the initFirebase() function - we now set up a real-time listener for notifications
-
-/* =========================================================================
-   FAIR ENGINE — HOUSE EDGE NOW 8% FOR ALL GAMES
-   ========================================================================= */
+// ===== FULL SCRIPT WITH FIXED NOTIFICATION LISTENER =====
 const HOUSE_EDGE_PERCENT = 8;
 const RTP = 0.92;
 
@@ -826,7 +824,6 @@ function renderFairLog(){
 }
 document.getElementById('fairBtn').onclick = openFairnessModal;
 
-/* ================================= STATE / PERSISTENCE ================================= */
 const STORE_KEY = 'partyCasinoGameCatalogV1';
 const AVATARS = ['🦄','🐯','🐸','🐼','🦊','🐵','🐧','🐶','🐱','🦁','🐨','🐙'];
 const MIN_BET = 20;
@@ -924,18 +921,29 @@ function initFirebase(){
       renderLobby(); refreshHeader();
       loadMyRequests();
       
-      // Set up real-time notification listener
+      // ==== REAL-TIME NOTIFICATION LISTENER ====
       if (unsubscribeNotifications) unsubscribeNotifications();
+      console.log('Setting up notification listener for uid:', profile.uid);
       unsubscribeNotifications = db.collection('notifications')
         .where('uid', '==', profile.uid)
         .orderBy('timestamp', 'desc')
         .limit(20)
         .onSnapshot((snap) => {
+          console.log('Notification snapshot received, count:', snap.size);
           userNotifications = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           renderNotifications();
           updateNotifBadge();
+          // Show a toast for new notifications (only if there are any)
+          if (snap.size > 0) {
+            // Only show toast if the notification is new (we can check the first one's timestamp)
+            const latest = userNotifications[0];
+            if (latest && !latest.read) {
+              showToast('🔔 New notification!', 'success');
+            }
+          }
         }, (err) => {
           console.error('Notification listener error:', err);
+          showToast('Error loading notifications: ' + err.message, 'error');
         });
       
       if (profile.role === 'admin') { loadAllUsersForAdmin(); loadRequestsForAdmin(); populateUserSelect(); }
@@ -1153,7 +1161,6 @@ function renderStats(){
   netEl.style.color = net>=0 ? 'var(--green)' : 'var(--red)';
 }
 
-/* ================================= USER SETTINGS / PROFILE ================================= */
 function renderSettingsModal(){
   const p = currentProfile(); if (!p) return;
   document.getElementById('settingsName').value = p.name || '';
@@ -1220,7 +1227,6 @@ function changeAccountPassword(){
   });
 }
 
-/* ================================= NAVIGATION ================================= */
 function goHome(){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-lobby').classList.add('active');
@@ -1237,7 +1243,6 @@ function enterGame(name){
   if (name==='aviator'){ resizeCanvas(); if (GAME.state==='flying') startEngine(); }
 }
 
-/* ================================= MODALS / TOAST ================================= */
 function openModal(id){ document.getElementById(id).classList.add('show'); }
 function closeModal(id){ document.getElementById(id).classList.remove('show'); }
 document.querySelectorAll('.modalOverlay').forEach(m=>{ m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('show'); }); });
@@ -1259,7 +1264,6 @@ function checkAdminRoute(){
   if (hostBtn) hostBtn.style.display = currentProfile()?.role === 'admin' ? 'flex' : 'none';
 }
 
-/* ================================= NOTIFICATIONS ================================= */
 let userNotifications = [];
 function renderNotifications(){
   const el = document.getElementById('notifList');
@@ -1321,8 +1325,14 @@ function pushNotification(uid, message){
   if (!db) return;
   db.collection('notifications').add({ uid, message, type: 'system', timestamp: Date.now(), read: false }).catch(()=>{});
 }
+function loadNotifications(){
+  // Manual refresh: re-run the listener by re-attaching (will happen automatically via listener)
+  // But we can also just force re-render from existing data.
+  renderNotifications();
+  updateNotifBadge();
+  showToast('Notifications refreshed', 'success');
+}
 
-/* ================================= DEPOSIT / WITHDRAW ================================= */
 let depMode='deposit';
 let selectedPayment='bkash';
 function selectPaymentMethod(method){
@@ -1465,7 +1475,6 @@ function resolveRequest(id, approve){
   }).catch(err=>showToast(err.message || 'Could not resolve request', 'error'));
 }
 
-/* ================================= SITE SETTINGS ================================= */
 function renderSiteSettingsForm(){
   const s = state.adminSettings;
   document.getElementById('toggleDeposits').classList.toggle('on', s.allowDeposits !== false);
@@ -1497,7 +1506,6 @@ function saveGlobalSettings(){
   }).catch(err=>showToast(err.message || 'Could not save settings', 'error'));
 }
 
-/* ================================= ADMIN OVERVIEW ================================= */
 function renderAdminOverview(){
   const el = document.getElementById('adminOverview');
   if (!el) return;
@@ -1514,7 +1522,6 @@ function renderAdminOverview(){
     <div class="ov"><div class="n">${frozen}</div><div class="l">Frozen</div></div>`;
 }
 
-/* ================================= SPORTSBOOK ================================= */
 const SPORTS_HOUSE_EDGE = 0.08;
 function buildSportsFeed(){ return []; }
 function renderSportsFeed(){
@@ -1623,7 +1630,6 @@ function removeGame(id){
   saveState(); renderLobby(); renderAdminGames();
 }
 
-/* ================================= ADMIN PANEL: players ================================= */
 function loadAllUsersForAdmin(){
   if (!db || currentProfile()?.role !== 'admin') return;
   db.collection('users').get().then(snap=>{
@@ -1679,7 +1685,6 @@ function hostReset(uid){
   db.collection('users').doc(uid).update({ balance: 1000 }).then(()=>{ showToast('Balance reset', 'success'); loadAllUsersForAdmin(); }).catch(err=>showToast(err.message || 'Could not reset balance', 'error'));
 }
 
-/* ================================= VAMPIRE / CRYSTAL ================================= */
 const VAMPIRE_SVG = {
   vampire: `<svg viewBox="0 0 24 24" fill="#ff3b4e"><path d="M12 2a10 10 0 0 0-10 10c0 5.52 4.48 10 10 10s10-4.48 10-10A10 10 0 0 0 12 2zm1 15h-2v-2h2v2zm1.5-6.5l-1 2h-3l-1-2h5z"/></svg>`,
   bat: `<svg viewBox="0 0 24 24" fill="#a29bfe"><path d="M12 4c-1.5 0-2.8 1.2-3 2.7C7.5 5.5 5 6 3 8c1 3 4 5 7 5 1 0 1.8-.2 2.5-.5.7.3 1.5.5 2.5.5 3 0 6-2 7-5-2-2-4.5-2.5-6-1.3C14.8 5.2 13.5 4 12 4z"/></svg>`,
@@ -1793,7 +1798,6 @@ async function spinCrystal() {
   }
 }
 
-/* ================================= SOUND ================================= */
 let soundOn=true; let actx=null;
 function ensureAudio(){ if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); } return actx; }
 let engineOsc=null;
@@ -1808,7 +1812,6 @@ function playWinSound(){ [523,659,784,1046].forEach((f,i)=>playTone(f,0.2,'trian
 function playLoseSound(){ playTone(140,0.35,'sawtooth',0.12); }
 function playClickSound(){ playTone(300,0.05,'square',0.05); }
 
-/* ================================= AVIATOR ================================= */
 async function makeCrashPoint(){
   const float = await fairRandom01('Aviator');
   return crashMultiplierFromFloat(float);
@@ -1921,7 +1924,6 @@ function drawCurve(mult){ if(!cv.clientWidth) return; const w=cv.clientWidth, h=
 renderAvPanels();
 startWaiting();
 
-/* ================================= LIMBO ================================= */
 let limboAmount = 50;
 let limboHistory = [];
 function limboWinChance(target){ return Math.min(0.98, RTP / target); }
@@ -1977,7 +1979,6 @@ async function playLimbo(){
 }
 updateLimboPreview();
 
-/* ================================= WHEEL ================================= */
 const wheelSegs = [
   {label:'0x',  mult:0,   color:'#3a4453', prob: 8},
   {label:'2x',  mult:2,   color:'#22303f', prob: 46},
@@ -2073,7 +2074,6 @@ async function spinWheel(){
   }, 4100);
 }
 
-/* ================================= ROULETTE ================================= */
 const ROULETTE_RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 function pocketColor(n) { if (n === 0) return 'green'; return ROULETTE_RED.has(n) ? 'red' : 'black'; }
 let currentSelectedChip = 10;
@@ -2188,7 +2188,6 @@ async function spinRoulette() {
   }, 3800);
 }
 
-/* ================================= SLOTS ================================= */
 let slotsAmount = 20;
 const SLOT_SYMBOLS = ['gem','cherry','clover','star','diamond','bar'];
 async function spinSlots(){
@@ -2222,7 +2221,6 @@ async function spinSlots(){
   }, 600);
 }
 
-/* ================================= COIN FLIP ================================= */
 let coinAmount=20, coinChoice='heads';
 const COIN_PAYOUT = 1.84;
 function setCoinChoice(choice){ coinChoice=choice; document.getElementById('coinHeadsBtn').classList.toggle('active', choice==='heads'); document.getElementById('coinTailsBtn').classList.toggle('active', choice==='tails'); }
@@ -2248,7 +2246,6 @@ async function flipCoin(){
   }, 900);
 }
 
-/* ================================= HI-LO ================================= */
 let hiloBetAmount = 50;
 let hiloCurrentCard = null;
 let hiloPot = 0;
@@ -2308,7 +2305,6 @@ function resetHiloUI(){
   document.getElementById('hiloCashout').style.display='none';
 }
 
-/* ================================= INIT ================================= */
 state.games = createInitialState().games;
 try{
   const raw = localStorage.getItem(STORE_KEY);
