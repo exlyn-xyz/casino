@@ -821,20 +821,22 @@
 
 <div class="toast" id="toast"></div>
 
-<!-- ============ RESEND.COM EMAIL API (client‑side) ============ -->
-<script>
-  // ─── CONFIGURE YOUR RESEND CREDENTIALS HERE ───
-  const RESEND_CONFIG = {
-    apiKey: 're_UZbw3jSZ_Lt7pfnhcgYRMiVQ1iYxZwA9w', // your Resend API key
-    from: 'BDwin777 <no-reply@bdwin777.site>',
-    templateId: 'your-template-id' // optional – if you use a template
-  };
-</script>
-
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
 <script>
+// ─── CONFIGURE RESEND.COM ────────────────────────────────────────────────
+// 1. Sign up at https://resend.com
+// 2. Get an API key and verify a domain (or use @resend.dev for testing).
+// 3. Replace the placeholders below.
+// 4. The email will be sent as plain HTML – no template ID required.
+// ─────────────────────────────────────────────────────────────────────────
+const RESEND_CONFIG = {
+  apiKey: 're_UZbw3jSZ_Lt7pfnhcgYRMiVQ1iYxZwA9w', // ← your Resend API key
+  from: 'BDwin777 <no-reply@bdwin777.site>' // ← verified sender (must be in Resend)
+};
+
+// ─── MAIN SCRIPT ──────────────────────────────────────────────────────────
 const HOUSE_EDGE_PERCENT = 8;
 const RTP = 1 - HOUSE_EDGE_PERCENT/100;
 
@@ -842,9 +844,8 @@ const RTP = 1 - HOUSE_EDGE_PERCENT/100;
    OTP / EMAIL VERIFICATION MODULE – using Resend.com API
    ========================================================================= */
 function generateOtpCode(){ return String(Math.floor(100000 + Math.random()*900000)); }
-// ─── Replace your existing sendOtpEmail with this ───
-async function sendOtpEmail(toEmail, code, purpose) {
-  // 1. Check config
+async function sendOtpEmail(toEmail, code, purpose){
+  // Check configuration
   if (!RESEND_CONFIG.apiKey || RESEND_CONFIG.apiKey === 're_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx') {
     showToast('Resend API key not set – please configure RESEND_CONFIG at the top of the file.', 'error');
     return false;
@@ -854,7 +855,7 @@ async function sendOtpEmail(toEmail, code, purpose) {
     return false;
   }
 
-  // 2. Build the email HTML (use the template from earlier)
+  // Build the email HTML (branded, dark theme, responsive)
   const emailHtml = `
     <!DOCTYPE html>
     <html>
@@ -897,7 +898,7 @@ async function sendOtpEmail(toEmail, code, purpose) {
     </html>
   `;
 
-  // 3. Send via Resend
+  // Send via Resend
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
