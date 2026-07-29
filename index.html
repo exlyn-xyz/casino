@@ -1,24 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-  <meta charset="UTF-8">
-  <title>BD win777</title>
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="BD win777">
-  <meta property="og:description" content="Play exciting games and enjoy the best experience.">
-  <meta property="og:image" content="images/og-image.png">
-  <meta property="og:url" content="https://bdwin777.vercel.app">
-  <meta property="og:site_name" content="BD win777">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="BD win777">
-  <meta name="twitter:description" content="Play exciting games and enjoy the best experience.">
-  <meta name="twitter:image" content="images/og-image.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
-  <link rel="manifest" href="images/site.webmanifest">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<title>BD win777</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="BD win777">
+<meta property="og:description" content="Play exciting games and enjoy the best experience.">
+<meta property="og:image" content="images/og-image.png">
+<meta property="og:url" content="https://bdwin777.vercel.app">
+<meta property="og:site_name" content="BD win777">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BD win777">
+<meta name="twitter:description" content="Play exciting games and enjoy the best experience.">
+<meta name="twitter:image" content="images/og-image.png">
+<link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
+<link rel="manifest" href="images/site.webmanifest">
 <style>
   :root{
     --bg:#0e1116; --panel:#161b22; --panel2:#1c222b;
@@ -27,17 +27,18 @@
     --neon-gold:#ffb703; --neon-cyan:#00f2fe; --neon-green:#00e676; --neon-red:#ff3b4e;
   }
   *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none;overflow-x:hidden;width:100%;-webkit-tap-highlight-color:transparent;}
   .wrap{width:100%;max-width:1400px;margin:0 auto;padding:12px;}
-  .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--panel);border-radius:16px;margin-bottom:10px;flex-wrap:wrap;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;}
-  .brandLogo{width:40px;height:40px;border-radius:10px;object-fit:cover;border:1px solid var(--border);background:#10151b;}
-  .whoami{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--border);padding:4px 10px 4px 4px;border-radius:20px;font-size:13px;cursor:pointer;}
-  .whoami .av{width:26px;height:26px;border-radius:50%;background:#2a3340;display:flex;align-items:center;justify-content:center;font-size:14px;}
-  .topRight{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-  .balance{background:var(--panel2);border:1px solid var(--border);padding:6px 14px;border-radius:8px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;}
-  .iconBtn{width:34px;height:34px;border-radius:8px;background:var(--panel2);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;position:relative;}
-  .iconBtn .badge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:50%;font-size:10px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-weight:700;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--panel);border-radius:16px;margin-bottom:10px;flex-wrap:wrap;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);position:sticky;top:0;z-index:70;}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.5px;cursor:pointer;font-size:14px;}
+  .brandLogo{width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--border);background:#10151b;flex-shrink:0;}
+  .whoami{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--border);padding:4px 8px 4px 4px;border-radius:20px;font-size:12px;cursor:pointer;max-width:110px;overflow:hidden;}
+  .whoami span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .whoami .av{width:24px;height:24px;border-radius:50%;background:#2a3340;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+  .topRight{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .balance{background:var(--panel2);border:1px solid var(--border);padding:6px 10px;border-radius:8px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap;}
+  .iconBtn{width:32px;height:32px;border-radius:8px;background:var(--panel2);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;}
+  .iconBtn .badge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:50%;font-size:9px;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:700;}
   .iconBtn:hover{background:#242c38;}
   .pillBtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;}
   .pillBtn:hover{background:#242c38;}
@@ -57,111 +58,131 @@
   .promoBanner{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;align-items:center;}
   .promoBanner img{width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--border);}
   .promoCopy h4{margin:0 0 6px;font-size:24px;} .promoCopy p{margin:0;color:var(--muted);line-height:1.5;}
-  .authGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-  .authField{display:grid;gap:6px;margin-bottom:8px;}
-  .authField input,.authField select{background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:9px 10px;font-size:13px;}
-  .authTabs{display:flex;gap:8px;margin:8px 0 10px;}
-  .authTabs button.active{background:var(--gold);color:#111;}
+
+  /* ===== Redesigned Auth Card ===== */
+  .authCard{background:linear-gradient(145deg,#171d27,#11151c);border:1px solid var(--border);border-radius:18px;padding:0;overflow:hidden;}
+  .authHead{padding:20px 20px 0;text-align:center;}
+  .authHead .logoCircle{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#a86a00);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:26px;box-shadow:0 8px 20px rgba(255,177,0,.3);}
+  .authHead h2{margin:0 0 4px;font-size:19px;}
+  .authHead p{margin:0 0 14px;font-size:12px;color:var(--muted);}
+  .authTabs{display:flex;background:#0d1117;border-radius:0;margin:0;}
+  .authTabs button{flex:1;padding:13px 0;border:none;background:transparent;color:var(--muted);font-weight:800;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;}
+  .authTabs button.active{color:var(--gold);border-bottom:2px solid var(--gold);background:rgba(255,177,0,.06);}
+  .authBody{padding:20px;}
+  .authGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:520px){.authGrid{grid-template-columns:1fr;}}
+  .authField{display:grid;gap:6px;margin-bottom:4px;position:relative;}
+  .authField label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700;}
+  .authField .inputWrap{position:relative;}
+  .authField .inputWrap i.fld-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;}
+  .authField input,.authField select{background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:10px;padding:11px 12px 11px 34px;font-size:13px;width:100%;transition:border-color .15s;}
+  .authField select{padding-left:12px;}
+  .authField input:focus{outline:none;border-color:var(--gold);}
+  .authField .togglePw{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);cursor:pointer;font-size:13px;background:none;border:none;}
+  .authSubmitBtn{width:100%;padding:13px 0;margin-top:6px;border:none;border-radius:10px;background:linear-gradient(180deg,var(--gold),#b57a00);color:#111;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 6px 0 #7a5300;}
+  .authSubmitBtn:active{transform:translateY(3px);box-shadow:0 3px 0 #7a5300;}
+  .authFootNote{text-align:center;font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5;}
+
   .amountPad{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;}
   .amountChip{background:#20272f;border:1px solid var(--border);color:#fff;padding:7px 10px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;}
   .historyList{display:grid;gap:8px;max-height:240px;overflow:auto;}
   .historyItem{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;justify-content:space-between;gap:8px;align-items:center;}
   .userPanel{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:8px;}
-  .gameGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;}
+  .gameGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;}
   .sportsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;}
-  @media(max-width:900px){.promoBanner,.authGrid{grid-template-columns:1fr;}.wrap{padding:10px;}}
-  .gameCard{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center;cursor:pointer;transition:transform .1s;}
+  @media(max-width:900px){.promoBanner,.authGrid{grid-template-columns:1fr;}.wrap{padding:8px;}}
+  .gameCard{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:14px 8px;text-align:center;cursor:pointer;transition:transform .1s;}
   .gameCard:hover{transform:translateY(-3px);border-color:var(--gold);}
   .gameCard.disabled{opacity:.5;filter:grayscale(.4);cursor:not-allowed;}
-  .gameCard .icon{font-size:40px;margin-bottom:8px;}
-  .gameCard .title{font-weight:800;font-size:16px;margin-bottom:4px;}
-  .gameCard .desc{font-size:12px;color:var(--muted);}
-  .gameCard .pill{display:inline-block;margin-top:8px;padding:3px 8px;border-radius:999px;background:rgba(255,177,0,.16);color:var(--gold);font-size:11px;font-weight:700;}
+  .gameCard .icon{font-size:30px;margin-bottom:6px;}
+  .gameCard .title{font-weight:800;font-size:13px;margin-bottom:3px;}
+  .gameCard .desc{font-size:10px;color:var(--muted);}
+  .gameCard .pill{display:inline-block;margin-top:6px;padding:2px 7px;border-radius:999px;background:rgba(255,177,0,.16);color:var(--gold);font-size:9px;font-weight:700;}
   .adminHint{font-size:12px;color:var(--muted);margin-top:8px;}
   .smallInput{background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:6px;padding:6px 8px;font-size:12px;}
-  .rouletteStage,.coinStage{display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;}
-  .rouletteWheel{width:220px;height:220px;border-radius:50%;background:conic-gradient(#e63946 0 18deg,#8a3ffc 18deg 36deg,#ffb100 36deg 54deg,#00c853 54deg 72deg,#22303f 72deg 90deg,#3a4453 90deg 108deg,#e63946 108deg 126deg,#8a3ffc 126deg 144deg,#ffb100 144deg 162deg,#00c853 162deg 180deg,#22303f 180deg 198deg,#3a4453 198deg 216deg,#e63946 216deg 234deg,#8a3ffc 234deg 252deg,#ffb100 252deg 270deg,#00c853 270deg 288deg,#22303f 288deg 306deg,#3a4453 306deg 324deg,#e63946 324deg 342deg,#8a3ffc 342deg 360deg);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform 3.6s ease;}
-  .rouletteWheel .needle{font-size:36px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));}
-  .coin{width:112px;height:112px;border-radius:50%;background:linear-gradient(145deg,#fff,#d9d9d9);display:flex;align-items:center;justify-content:center;font-size:54px;box-shadow:0 16px 28px rgba(0,0,0,.25);transition:transform .4s ease;}
+  .rouletteStage,.coinStage{display:flex;flex-direction:column;align-items:center;padding:16px 8px;gap:12px;}
+  .rouletteWheel{width:200px;height:200px;max-width:70vw;max-height:70vw;border-radius:50%;background:conic-gradient(#e63946 0 18deg,#8a3ffc 18deg 36deg,#ffb100 36deg 54deg,#00c853 54deg 72deg,#22303f 72deg 90deg,#3a4453 90deg 108deg,#e63946 108deg 126deg,#8a3ffc 126deg 144deg,#ffb100 144deg 162deg,#00c853 162deg 180deg,#22303f 180deg 198deg,#3a4453 198deg 216deg,#e63946 216deg 234deg,#8a3ffc 234deg 252deg,#ffb100 252deg 270deg,#00c853 270deg 288deg,#22303f 288deg 306deg,#3a4453 306deg 324deg,#e63946 324deg 342deg,#8a3ffc 342deg 360deg);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform 3.6s ease;}
+  .rouletteWheel .needle{font-size:30px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));}
+  .coin{width:96px;height:96px;border-radius:50%;background:linear-gradient(145deg,#fff,#d9d9d9);display:flex;align-items:center;justify-content:center;font-size:44px;box-shadow:0 16px 28px rgba(0,0,0,.25);transition:transform .4s ease;}
   .coin.heads{transform:rotateY(0deg);}
   .coin.tails{transform:rotateY(180deg);}
-  .coinFlipRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
-  .coinBtn{padding:10px 14px;border:none;background:#20272f;color:#fff;border-radius:8px;font-weight:700;cursor:pointer;}
+  .coinFlipRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;max-width:300px;}
+  .coinBtn{padding:10px 14px;border:none;background:#20272f;color:#fff;border-radius:8px;font-weight:700;cursor:pointer;flex:1;}
   .coinBtn.active{background:var(--gold);color:#090909;}
   .homeBtnRow{margin-bottom:8px;}
   .homeBtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;}
-  .history{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scrollbar-width:thin;border-bottom:1px solid var(--border);}
+  .history{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scrollbar-width:thin;border-bottom:1px solid var(--border);-webkit-overflow-scrolling:touch;}
   .hchip{flex:0 0 auto;padding:4px 9px;border-radius:6px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}
   .c-low{background:#22303f;color:#8fb6d9;}
   .c-mid{background:#3a2557;color:#c9a2ff;}
   .c-high{background:#4a2a12;color:#ffb85c;}
-  .canvasWrap{position:relative;height:380px;background:radial-gradient(ellipse at 50% 100%, #1a0c10 0%, #0c0d10 70%);}
+  .canvasWrap{position:relative;width:100%;height:260px;background:radial-gradient(ellipse at 50% 100%, #1a0c10 0%, #0c0d10 70%);}
   canvas{width:100%;height:100%;display:block;}
-  .status{position:absolute;top:14px;left:0;right:0;text-align:center;font-size:13px;color:var(--muted);letter-spacing:.5px;pointer-events:none;}
-  .liveBadge{position:absolute;top:12px;left:14px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--green);pointer-events:none;}
-  .liveBadge .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulseDot 1.4s infinite;}
+  .status{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:11px;font-weight:700;color:var(--neon-cyan);letter-spacing:.5px;pointer-events:none;text-transform:uppercase;}
+  .liveBadge{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:var(--green);pointer-events:none;}
+  .liveBadge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulseDot 1.4s infinite;}
   @keyframes pulseDot{0%,100%{opacity:1;}50%{opacity:.3;}}
-  .roundBadge{position:absolute;top:12px;right:14px;font-size:11px;font-weight:700;color:var(--muted);pointer-events:none;}
-  .multOverlay{position:absolute;top:44%;left:0;right:0;text-align:center;transform:translateY(-50%);pointer-events:none;}
-  .multOverlay .num{font-size:52px;font-weight:800;color:#fff;text-shadow:0 0 24px rgba(230,57,70,.6);}
+  .roundBadge{position:absolute;top:10px;right:10px;font-size:10px;font-weight:700;color:var(--muted);pointer-events:none;}
+  .multOverlay{position:absolute;top:42%;left:0;right:0;text-align:center;transform:translateY(-50%);pointer-events:none;}
+  .multOverlay .num{font-size:clamp(30px,9vw,52px);font-weight:800;color:#fff;text-shadow:0 0 24px rgba(230,57,70,.6);}
   .multOverlay .num.crashed{color:var(--red);}
-  .multOverlay .sub{font-size:15px;color:var(--red);font-weight:700;margin-top:2px;display:none;}
+  .multOverlay .sub{font-size:13px;color:var(--red);font-weight:700;margin-top:2px;display:none;}
   .multOverlay.crashedState .sub{display:block;}
   .flash{position:absolute;inset:0;background:var(--red);opacity:0;pointer-events:none;}
   .betpanels{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;}
   @media(max-width:560px){.betpanels{grid-template-columns:1fr;}}
-  .panel{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;}
+  .panel{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;min-width:0;}
   .amtRow{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
-  .amtRow button{width:30px;height:30px;border-radius:6px;border:none;background:#26303c;color:#fff;font-size:16px;cursor:pointer;}
-  .amtRow input[type=number]{flex:1;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:6px;padding:6px 4px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .amtRow button{width:30px;height:30px;flex-shrink:0;border-radius:6px;border:none;background:#26303c;color:#fff;font-size:16px;cursor:pointer;}
+  .amtRow input[type=number]{flex:1;min-width:0;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:6px;padding:6px 4px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;}
   input[type=range]{width:100%;accent-color:var(--red);margin-bottom:8px;}
-  .quickRow{display:flex;gap:6px;margin-bottom:10px;}
-  .quickRow button{flex:1;background:#20272f;border:none;color:var(--muted);padding:5px 0;border-radius:6px;font-size:11px;cursor:pointer;}
-  .betBtn{width:100%;padding:16px 0;border:none;border-radius:8px;font-size:16px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(180deg,var(--green) 0%,var(--green-dark) 100%);box-shadow:0 4px 0 #06691f;transition:transform .05s;}
+  .quickRow{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+  .quickRow button{flex:1;min-width:40px;background:#20272f;border:none;color:var(--muted);padding:5px 0;border-radius:6px;font-size:11px;cursor:pointer;}
+  .betBtn{width:100%;padding:15px 0;border:none;border-radius:8px;font-size:15px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(180deg,var(--green) 0%,var(--green-dark) 100%);box-shadow:0 4px 0 #06691f;transition:transform .05s;}
   .betBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #06691f;}
   .betBtn.cancel{background:linear-gradient(180deg,#3a4453 0%,#232b36 100%);box-shadow:0 4px 0 #10151c;}
   .betBtn.cashout{background:linear-gradient(180deg,var(--gold) 0%,#b57a00 100%);box-shadow:0 4px 0 #7a5300;}
   .betBtn small{display:block;font-size:11px;font-weight:600;opacity:.85;}
   .betBtn:disabled{opacity:.5;cursor:not-allowed;}
-  .autoRow{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted);}
+  .autoRow{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--muted);flex-wrap:wrap;gap:6px;}
   .autoRow label{display:flex;align-items:center;gap:6px;}
-  .switch{position:relative;width:34px;height:18px;background:#2a3340;border-radius:20px;cursor:pointer;}
+  .switch{position:relative;width:34px;height:18px;background:#2a3340;border-radius:20px;cursor:pointer;flex-shrink:0;}
   .switch.on{background:var(--green-dark);}
   .switch .knob{position:absolute;top:2px;left:2px;width:14px;height:14px;background:#fff;border-radius:50%;transition:left .15s;}
   .switch.on .knob{left:18px;}
-  .autoAmt{width:56px;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:6px;padding:3px 4px;text-align:center;font-size:12px;}
-  .wheelStage{display:flex;flex-direction:column;align-items:center;padding:20px;gap:16px;}
-  .wheelBox{position:relative;width:280px;height:280px;}
-  .wheelPointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:30px;z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));}
+  .autoAmt{width:52px;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:6px;padding:3px 4px;text-align:center;font-size:11px;}
+  .wheelStage{display:flex;flex-direction:column;align-items:center;padding:16px 8px;gap:12px;}
+  .wheelBox{position:relative;width:240px;height:240px;max-width:75vw;max-height:75vw;}
+  .wheelPointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:26px;z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));}
   svg#wheelSvg{width:100%;height:100%;transition:transform 4s cubic-bezier(.15,.75,.2,1);}
-  .wheelResult{font-size:20px;font-weight:800;min-height:28px;}
+  .wheelResult{font-size:16px;font-weight:800;min-height:26px;text-align:center;}
   .amountChip.target{border-color:rgba(255,177,0,.4);}
   .amountChip.target.active{background:var(--gold);color:#111;border-color:var(--gold);}
-  .slotsStage{display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;}
-  .reels{display:flex;gap:10px;background:#0d1015;padding:14px;border-radius:12px;border:1px solid var(--border);}
-  .reel{width:74px;height:74px;background:#161b22;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:40px;overflow:hidden;}
-  .reel.spin{animation:spinReel .12s linear infinite;}
+  .slotsStage{display:flex;flex-direction:column;align-items:center;padding:16px 8px;gap:12px;}
+  .reels{display:flex;gap:8px;background:#0d1015;padding:12px;border-radius:12px;border:1px solid var(--border);}
+  .reel{width:60px;height:60px;background:#161b22;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:34px;overflow:hidden;}
+  .reel svg{width:32px;height:32px;}
   @keyframes spinReel{0%{transform:translateY(-4px);}50%{transform:translateY(4px);}100%{transform:translateY(-4px);}}
-  .payTable{font-size:11px;color:var(--muted);text-align:center;max-width:320px;line-height:1.5;}
-  .slotsResult{font-size:18px;font-weight:800;min-height:26px;}
-  .hiloStage{display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;}
-  .cardBox{width:110px;height:154px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.4);}
+  .payTable{font-size:10px;color:var(--muted);text-align:center;max-width:320px;line-height:1.5;}
+  .slotsResult{font-size:15px;font-weight:800;min-height:24px;text-align:center;}
+  .hiloStage{display:flex;flex-direction:column;align-items:center;padding:16px 8px;gap:12px;}
+  .cardBox{width:90px;height:126px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.4);}
   .cardBox.red{color:var(--red);}
   .cardBox.black{color:#1a1a1a;}
-  .hiloRow{display:flex;gap:10px;}
-  .hiloRow button{padding:12px 22px;border:none;border-radius:8px;font-weight:800;cursor:pointer;font-size:14px;color:#fff;}
+  .hiloRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  .hiloRow button{padding:12px 22px;border:none;border-radius:8px;font-weight:800;cursor:pointer;font-size:13px;color:#fff;}
   .btnHigher{background:linear-gradient(180deg,var(--green),var(--green-dark));}
   .btnLower{background:linear-gradient(180deg,var(--red),var(--red-dark));}
-  .potInfo{font-size:14px;color:var(--muted);}
+  .potInfo{font-size:13px;color:var(--muted);text-align:center;}
   .potInfo b{color:var(--gold);}
-  .modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;}
+  .modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:90;padding:12px;}
   .modalOverlay.show{display:flex;}
-  .modalBox{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;}
+  .modalBox{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;}
   .modalBox h3{margin:0 0 12px;font-size:16px;}
   .statGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;}
   .statCard{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px;}
   .statCard .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
-  .statCard .val{font-size:18px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;}
+  .statCard .val{font-size:17px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;}
   .closeModal{width:100%;margin-top:12px;padding:10px;border:none;border-radius:8px;background:#242c38;color:#fff;font-weight:700;cursor:pointer;}
   .hostSection{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border);}
   .hostSection:last-child{border-bottom:none;}
@@ -171,43 +192,43 @@
   .hostRow button{background:var(--purple);border:none;color:#fff;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;}
   .hostNote{font-size:11px;color:var(--muted);margin-top:4px;}
   .rigTag{display:inline-block;background:#3a2557;color:#c9a2ff;font-size:10px;padding:2px 6px;border-radius:5px;margin-left:6px;}
-  .plyRow{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;font-size:13px;}
-  .plyRow .nm{font-weight:700;font-size:14px;}
-  .plyRow .bal{color:var(--gold);font-weight:800;font-size:15px;}
-  .plyRow .btns{display:flex;gap:6px;}
-  .plyRow .btns button{background:#26303c;border:1px solid var(--border);color:#fff;min-width:40px;height:36px;padding:0 10px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;}
+  .plyRow{display:flex;align-items:stretch;flex-direction:column;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;font-size:12px;gap:6px;}
+  .plyRow .nm{font-weight:700;font-size:13px;}
+  .plyRow .bal{color:var(--gold);font-weight:800;font-size:14px;}
+  .plyRow .btns{display:flex;gap:5px;flex-wrap:wrap;}
+  .plyRow .btns button{background:#26303c;border:1px solid var(--border);color:#fff;min-width:36px;height:32px;padding:0 8px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;}
   .plyRow .btns button:hover{background:#2f3b49;}
   .plyRow .btns button.danger{background:var(--red-dark);}
   .plyRow .btns button.danger:hover{background:#8c1a29;}
   .plyRow .btns button.ok{background:var(--green-dark);}
   .plyRow .btns button.ok:hover{background:#0c9e42;}
-  .plyRow .customAdj{display:flex;gap:6px;align-items:center;}
-  .plyRow .customAdj input{width:70px;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 6px;font-size:13px;text-align:center;}
+  .plyRow .customAdj{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+  .plyRow .customAdj input{width:64px;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 6px;font-size:12px;text-align:center;}
   .adminSearch{width:100%;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:10px;padding:11px 14px;font-size:13px;margin-bottom:10px;}
-  .adminOverview{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px;}
-  .adminOverview .ov{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;}
-  .adminOverview .ov .n{font-size:20px;font-weight:800;color:var(--gold);}
-  .adminOverview .ov .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:2px;}
+  .adminOverview{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-bottom:14px;}
+  .adminOverview .ov{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;}
+  .adminOverview .ov .n{font-size:16px;font-weight:800;color:var(--gold);}
+  .adminOverview .ov .l{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin-top:2px;}
   .settingsGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   @media(max-width:520px){.settingsGrid{grid-template-columns:1fr;}}
-  .toggleRow{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
-  .toggleRow span{font-size:13px;font-weight:700;}
-  .bigSwitch{position:relative;width:46px;height:26px;background:#2a3340;border-radius:20px;cursor:pointer;flex-shrink:0;}
+  .toggleRow{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;gap:8px;}
+  .toggleRow span{font-size:12px;font-weight:700;}
+  .bigSwitch{position:relative;width:44px;height:24px;background:#2a3340;border-radius:20px;cursor:pointer;flex-shrink:0;}
   .bigSwitch.on{background:var(--green-dark);}
-  .bigSwitch .knob{position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:left .15s;}
+  .bigSwitch .knob{position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:left .15s;}
   .bigSwitch.on .knob{left:23px;}
   .saveSettingsBtn{width:100%;padding:12px 0;margin-top:12px;border:none;border-radius:8px;background:linear-gradient(180deg,var(--gold) 0%,#b57a00 100%);color:#111;font-weight:800;font-size:14px;cursor:pointer;}
   .reqRow{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;}
-  .reqRow .top{display:flex;justify-content:space-between;margin-bottom:6px;}
+  .reqRow .top{display:flex;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:4px;}
   .reqRow .btns{display:flex;gap:6px;}
   .reqRow .btns button{flex:1;border:none;padding:6px 0;border-radius:6px;font-weight:700;font-size:11px;cursor:pointer;color:#fff;}
   .approveBtn{background:var(--green-dark);}
   .denyBtn{background:var(--red-dark);}
   .emptyNote{color:var(--muted);font-size:12px;text-align:center;padding:10px 0;}
-  .bdtBadge{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg, rgba(255,177,0,.16), rgba(138,63,252,.16));border:1px solid rgba(255,177,0,.3);padding:6px 12px;border-radius:999px;font-weight:800;color:var(--gold);}
+  .bdtBadge{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg, rgba(255,177,0,.16), rgba(138,63,252,.16));border:1px solid rgba(255,177,0,.3);padding:6px 10px;border-radius:999px;font-weight:800;color:var(--gold);font-size:12px;white-space:nowrap;}
   .adminBadge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(0,200,83,.12);color:var(--green);font-size:11px;font-weight:800;border:1px solid rgba(0,200,83,.2);margin-bottom:8px;}
   .payMethodGrid{display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;margin-bottom:10px;}
-  .methodCard{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;color:var(--muted);cursor:pointer;}
+  .methodCard{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;color:var(--muted);cursor:pointer;font-size:11px;}
   .methodCard.active{border-color:var(--gold);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,177,0,.2);}
   .guideBox{background:#0f1319;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:10px 0;display:grid;gap:8px;}
   .guideStep{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);}
@@ -215,55 +236,79 @@
   .splitStack{display:grid;gap:10px;}
   .field{display:grid;gap:6px;}
   .field label{font-size:12px;color:var(--muted);}
-  .field input, .field select{background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:9px 10px;font-size:13px;}
+  .field input, .field select{background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:9px 10px;font-size:13px;width:100%;}
   .sportsCard{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px;display:grid;gap:8px;}
   .sportsCard .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;}
   .sportsCard .oddsRow{display:flex;gap:6px;}
   .oddBtn{flex:1;padding:8px 6px;border:none;border-radius:8px;background:#20272f;color:#fff;cursor:pointer;font-size:12px;font-weight:700;}
   .oddBtn strong{display:block;color:var(--gold);}
   .oddBtn:hover{background:#26303c;}
-  .vampireBoard{display:grid;grid-template-columns:repeat(3, minmax(70px, 1fr));gap:10px;max-width:280px;}
-  .vampireCell{height:70px;border-radius:10px;border:1px solid rgba(255,177,0,.25);background:linear-gradient(135deg,#2b1022,#0f1014);display:flex;align-items:center;justify-content:center;font-size:32px;box-shadow:inset 0 0 20px rgba(255,255,255,.05);}
-  .crystalGrid{display:grid;grid-template-columns:repeat(3, 70px);gap:10px;}
-  .crystalCell{height:70px;border-radius:12px;background:linear-gradient(135deg,#1c293b,#0f1724);border:1px solid rgba(255,177,0,.2);display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;}
+  .vampireBoard{display:grid;grid-template-columns:repeat(3, minmax(60px, 1fr));gap:8px;max-width:250px;}
+  .vampireCell{height:60px;border-radius:10px;border:1px solid rgba(255,177,0,.25);background:linear-gradient(135deg,#2b1022,#0f1014);display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:inset 0 0 20px rgba(255,255,255,.05);}
+  .vampireCell svg{width:28px;height:28px;}
+  .crystalGrid{display:grid;grid-template-columns:repeat(3, 60px);gap:8px;}
+  .crystalCell{height:60px;border-radius:12px;background:linear-gradient(135deg,#1c293b,#0f1724);border:1px solid rgba(255,177,0,.2);display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;}
+  .crystalCell svg{width:26px;height:26px;}
   .depTabs{display:flex;gap:6px;margin-bottom:12px;}
   .depTabs button{flex:1;background:#20272f;border:none;color:var(--muted);padding:8px 0;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;}
   .depTabs button.active{background:#2d3846;color:#fff;}
-  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--gold);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:700;z-index:100;opacity:0;transition:opacity .3s;pointer-events:none;}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--gold);color:#fff;padding:10px 16px;border-radius:8px;font-size:12px;font-weight:700;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;max-width:92vw;text-align:center;}
   .toast.show{opacity:1;}
   .toast.success{border-color:var(--green);background:#16261d;}
   .toast.error{border-color:var(--red);background:#29161a;}
-  .fairBadge{position:absolute;top:12px;left:14px;display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:var(--green);pointer-events:auto;cursor:pointer;background:rgba(0,0,0,.35);padding:4px 8px;border-radius:20px;}
+  .fairBadge{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:var(--green);cursor:pointer;background:rgba(0,0,0,.35);padding:4px 8px;border-radius:20px;}
   .fairLogItem{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:11px;margin-bottom:6px;word-break:break-all;}
   .fairLogItem .row{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px;color:var(--muted);}
   .fairLogItem b{color:#fff;}
-  .limboStage{display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;}
-  .limboDisplay{width:100%;max-width:420px;height:180px;border-radius:14px;background:radial-gradient(ellipse at 50% 100%, #1a0c10 0%, #0c0d10 70%);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
-  .limboNum{font-size:56px;font-weight:800;color:#fff;}
+  .limboStage{display:flex;flex-direction:column;align-items:center;padding:16px 8px;gap:12px;}
+  .limboDisplay{width:100%;max-width:420px;height:150px;border-radius:14px;background:radial-gradient(ellipse at 50% 100%, #1a0c10 0%, #0c0d10 70%);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+  .limboNum{font-size:clamp(30px,9vw,52px);font-weight:800;color:#fff;}
   .limboNum.win{color:var(--green);}
   .limboNum.lose{color:var(--red);}
   .limboTargetRow{display:flex;align-items:center;gap:8px;width:100%;max-width:320px;}
-  .limboTargetRow input{flex:1;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:10px;font-size:16px;font-weight:700;}
-  .limboInfoGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:320px;font-size:12px;color:var(--muted);}
+  .limboTargetRow input{flex:1;min-width:0;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:10px;font-size:15px;font-weight:700;}
+  .limboInfoGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:320px;font-size:11px;color:var(--muted);}
   .limboInfoGrid b{color:var(--gold);}
-  .notificationBadge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:50%;font-size:10px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-weight:700;}
-  .notifItem{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;display:flex;justify-content:space-between;align-items:center;}
-  .notifItem .time{color:var(--muted);font-size:10px;margin-left:8px;}
+  .notificationBadge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:50%;font-size:9px;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:700;}
+  .notifItem{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;}
+  .notifItem .time{color:var(--muted);font-size:10px;}
   .notifItem .badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;margin-right:6px;}
   .notifItem .badge.admin{background:var(--purple);color:#fff;}
   .notifItem .badge.user{background:var(--gold);color:#111;}
-  .notifItem .msg{flex:1;margin:0 8px;}
-  .notifActions{display:flex;gap:6px;margin-top:8px;}
-  .notifActions button{background:var(--panel2);border:1px solid var(--border);color:#fff;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer;}
+  .notifItem .msg{flex:1 1 100%;margin:2px 0;}
+  .notifActions{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+  .notifActions button{background:var(--panel2);border:1px solid var(--border);color:#fff;padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;flex:1;}
   .notifActions button:hover{background:#2a3340;}
   .notifActions .deleteAll{background:var(--red-dark);border-color:var(--red);}
-  .notifActions .deleteAll:hover{background:#8c1a29;}
   .notifActions .markAllRead{background:var(--green-dark);border-color:var(--green);}
-  .notifActions .markAllRead:hover{background:#0c9e42;}
-  .limboHistory{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scrollbar-width:thin;border-bottom:1px solid var(--border);}
+  .limboHistory{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scrollbar-width:thin;border-bottom:1px solid var(--border);-webkit-overflow-scrolling:touch;}
   .limboHistory .hchip{flex:0 0 auto;padding:4px 9px;border-radius:6px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}
   .limboHistory .hchip.win{background:rgba(0,200,83,.2);color:var(--green);border:1px solid rgba(0,200,83,.3);}
   .limboHistory .hchip.lose{background:rgba(230,57,70,.2);color:var(--red);border:1px solid rgba(230,57,70,.3);}
+  .verifyBanner{background:rgba(255,177,0,.12);border:1px solid rgba(255,177,0,.3);color:var(--gold);font-size:12px;padding:10px 12px;border-radius:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;}
+  .verifyBanner button{background:var(--gold);border:none;color:#111;font-weight:800;padding:6px 12px;border-radius:8px;font-size:11px;cursor:pointer;}
+  .otpBox{display:flex;gap:8px;align-items:center;}
+  .otpBox input{flex:1;text-align:center;letter-spacing:6px;font-size:18px;font-weight:800;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:10px;}
+
+  /* ===================== GLOBAL MOBILE / RESPONSIVE HARDENING ===================== */
+  @media (max-width:600px){
+    .canvasWrap{height:210px;}
+    .wheelBox{width:200px;height:200px;}
+    .rouletteWheel{width:170px;height:170px;}
+    .coin{width:80px;height:80px;font-size:36px;}
+    .cardBox{width:78px;height:108px;font-size:30px;}
+    .modalBox{padding:12px;max-height:85vh;}
+    .reel{width:52px;height:52px;}
+    .reel svg{width:28px;height:28px;}
+    .roulette-board{grid-template-columns:28px repeat(12,minmax(22px,1fr)) 28px !important;grid-template-rows:repeat(5,28px) !important;font-size:9px !important;}
+    .casino-chip{width:32px !important;height:32px !important;font-size:10px !important;}
+  }
+  @media (max-width:380px){
+    .topRight{gap:4px;}
+    .iconBtn{width:28px;height:28px;font-size:12px;}
+    .balance{font-size:11px;padding:5px 8px;}
+    .whoami{max-width:80px;}
+  }
 </style>
 </head>
 <body>
@@ -272,12 +317,12 @@
   <div class="topbar">
     <div class="brand" onclick="goHome()"><img class="brandLogo" src="./images%20(2).png" alt="bdwin777">BD win777</div>
     <div class="topRight">
-      <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')"><div class="av" id="whoAv"><i class="fa-solid fa-user"></i> </div><span id="whoName">Guest</span></div>
+      <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')"><div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div><span id="whoName">Guest</span></div>
       <div class="bdtBadge" id="balance">0.00 ৳</div>
-      <button class="iconBtn" id="fairBtn" title="Provably fair / verify rounds"><i class="fa-solid fa-shield-halved"></i></button>
-      <button class="iconBtn" id="statsBtn" title="Session stats"><i class="fa-solid fa-trophy"></i> </button>
-      <button class="iconBtn" id="depBtn" title="Deposit / Withdraw"><i class="fa-solid fa-wallet"></i> </button>
-      <button class="iconBtn" id="hostBtn" title="Host panel" style="display:none;"><i class="fa-solid fa-gear"></i> </button>
+      <button class="iconBtn" id="fairBtn" title="Provably fair"><i class="fa-solid fa-shield-halved"></i></button>
+      <button class="iconBtn" id="statsBtn" title="Session stats"><i class="fa-solid fa-trophy"></i></button>
+      <button class="iconBtn" id="depBtn" title="Deposit / Withdraw"><i class="fa-solid fa-wallet"></i></button>
+      <button class="iconBtn" id="hostBtn" title="Host panel" style="display:none;"><i class="fa-solid fa-gear"></i></button>
       <button class="iconBtn" id="notifBtn" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notificationBadge" id="notifBadge" style="display:none;">0</span></button>
     </div>
   </div>
@@ -292,18 +337,22 @@
       </div>
     </div>
 
-    <div class="lobbyCard" id="onboardCard">
-      <h3>Join bdwin777</h3>
-      <p style="font-size:13px;color:var(--muted);margin-top:-4px;">Register with your name, email, currency, and password, or log in with your email and password.</p>
-      <div class="authTabs">
-        <button class="pillBtn active" id="authModeLoginBtn" onclick="setAuthMode('login')">Login</button>
-        <button class="pillBtn" id="authModeRegisterBtn" onclick="setAuthMode('register')">Register</button>
+    <div class="lobbyCard authCard" id="onboardCard" style="padding:0;">
+      <div class="authHead">
+        <div class="logoCircle"><i class="fa-solid fa-dice"></i></div>
+        <h2 id="authHeadTitle">Welcome back</h2>
+        <p id="authHeadSub">Log in to keep playing, or create a new account below.</p>
       </div>
-      <div id="authForm"></div>
+      <div class="authTabs">
+        <button class="active" id="authModeLoginBtn" onclick="setAuthMode('login')">Login</button>
+        <button id="authModeRegisterBtn" onclick="setAuthMode('register')">Register</button>
+      </div>
+      <div class="authBody" id="authForm"></div>
     </div>
 
     <div class="lobbyCard" id="profilesCard" style="display:none;">
       <h3>Your account</h3>
+      <div id="verifyBannerSlot"></div>
       <div class="userPanel" id="userPanel"></div>
       <div class="profileRow" id="profileRow"></div>
     </div>
@@ -368,7 +417,7 @@
           <div>House edge: <b>8%</b></div>
         </div>
         <button class="betBtn" style="max-width:280px;" id="limboBtn" onclick="playLimbo()">ROLL</button>
-        <div class="hostNote">Pick a target multiplier. A provably-fair number is generated for the round (0 → ∞, weighted so higher targets are rarer). You win <b>bet × target</b> if the generated number lands at or above your target.</div>
+        <div class="hostNote">Pick a target multiplier. A provably-fair number is generated for the round. You win <b>bet × target</b> if the generated number lands at or above your target.</div>
       </div>
     </div>
   </div>
@@ -384,11 +433,11 @@
           <svg id="wheelSvg" viewBox="0 0 200 200"></svg>
         </div>
         <div class="wheelResult" id="wheelResult">Pick a multiplier, then spin!</div>
-        <div class="hostNote">Choose exactly one target multiplier. You win only if the wheel lands on that value — each choice pays out at ~92% RTP (8% house edge).</div>
+        <div class="hostNote">Choose exactly one target multiplier. You win only if the wheel lands on that value.</div>
         <div class="amountPad" id="wheelTargetPad"></div>
         <div class="amountPad" id="wheelAmountPad"></div>
         <input type="number" id="wheelCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
-        <div class="betInfoLabel" style="font-size:13px;color:var(--muted);background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:20px;border:1px solid rgba(255,255,255,0.05);">Bet: <b id="wheelAmtLabel" style="color:#fff;">50.00</b> ৳ on <b id="wheelTargetLabel" style="color:var(--gold);">2x</b></div>
+        <div class="hostNote" style="background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:20px;">Bet: <b id="wheelAmtLabel" style="color:#fff;">50.00</b> ৳ on <b id="wheelTargetLabel" style="color:var(--gold);">2x</b></div>
         <button class="betBtn" style="max-width:280px;" id="wheelSpinBtn" onclick="spinWheel()">SPIN</button>
       </div>
     </div>
@@ -408,13 +457,13 @@
         <div class="slotsResult" id="slotsResult">Spin to win!</div>
         <div class="amountPad" id="slotsAmountPad"></div>
         <input type="number" id="slotsCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
-        <div class="betInfoLabel" style="font-size:13px;color:var(--muted);background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:20px;border:1px solid rgba(255,255,255,0.05);">Bet: <b id="slotsAmtLabel" style="color:#fff;">50.00</b> ৳</div>
+        <div class="hostNote" style="background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:20px;">Bet: <b id="slotsAmtLabel" style="color:#fff;">50.00</b> ৳</div>
         <button class="betBtn" style="max-width:280px;" id="slotsSpinBtn" onclick="spinSlots()">SPIN</button>
-        <div class="payTable" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;font-size:11px;color:var(--muted);background:rgba(0,0,0,0.3);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.05);">
-          <div class="payItem">Any Pair = <span class="multiplier" style="color:var(--gold);font-weight:800;">1.4x</span></div>
-          <div class="payItem"><svg viewBox="0 0 24 24" fill="#ff3b4e" width="14" height="14"><circle cx="8" cy="16" r="4"/><circle cx="16" cy="14" r="4"/></svg> x3 = <span class="multiplier" style="color:var(--gold);font-weight:800;">2.2x</span></div>
-          <div class="payItem"><svg viewBox="0 0 24 24" fill="#ffeaa7" width="14" height="14"><path d="M12 2C7 2 3 7 3 12s4 10 9 10 9-5 9-10S17 2 12 2z"/></svg> x3 = <span class="multiplier" style="color:var(--gold);font-weight:800;">4x</span></div>
-          <div class="payItem"><svg viewBox="0 0 24 24" fill="#ffb703" width="14" height="14"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> x3 = <span class="multiplier" style="color:var(--gold);font-weight:800;">20x</span></div>
+        <div class="payTable" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;background:rgba(0,0,0,0.3);padding:10px;border-radius:12px;">
+          <div class="payItem">Pair = <span style="color:var(--gold);font-weight:800;">1.4x</span></div>
+          <div class="payItem">3 heart = <span style="color:var(--gold);font-weight:800;">2.2x</span></div>
+          <div class="payItem">3 sun = <span style="color:var(--gold);font-weight:800;">4x</span></div>
+          <div class="payItem">3 star = <span style="color:var(--gold);font-weight:800;">20x</span></div>
         </div>
       </div>
     </div>
@@ -447,39 +496,37 @@
     <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
     <div style="background:var(--panel);border-radius:10px;position:relative;">
       <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 92% RTP</div>
-      <div style="padding:0 10px 10px;">
-        <div style="text-align:center;color:var(--muted);font-size:12px;margin-bottom:5px;">Select a chip &amp; click on board</div>
-        <div class="chip-container" id="chipSelector" style="display:flex;justify-content:center;gap:10px;margin-bottom:15px;flex-wrap:wrap;">
-          <div class="casino-chip chip-10 active-chip" data-val="10" onclick="selectChip(10, this)">10</div>
-          <div class="casino-chip chip-50" data-val="50" onclick="selectChip(50, this)">50</div>
-          <div class="casino-chip chip-100" data-val="100" onclick="selectChip(100, this)">100</div>
-          <div class="casino-chip chip-500" data-val="500" onclick="selectChip(500, this)">500</div>
+      <div style="padding:0 8px 10px;overflow-x:auto;">
+        <div style="text-align:center;color:var(--muted);font-size:12px;margin-bottom:5px;">Select a chip &amp; tap the board</div>
+        <div class="chip-container" id="chipSelector" style="display:flex;justify-content:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <div class="casino-chip chip-10 active-chip" data-val="10" onclick="selectChip(10, this)" style="width:38px;height:38px;border-radius:50%;background:#3498db;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #2980b9;cursor:pointer;">10</div>
+          <div class="casino-chip chip-50" data-val="50" onclick="selectChip(50, this)" style="width:38px;height:38px;border-radius:50%;background:#e74c3c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #c0392b;cursor:pointer;">50</div>
+          <div class="casino-chip chip-100" data-val="100" onclick="selectChip(100, this)" style="width:38px;height:38px;border-radius:50%;background:#2ecc71;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #27ae60;cursor:pointer;">100</div>
+          <div class="casino-chip chip-500" data-val="500" onclick="selectChip(500, this)" style="width:38px;height:38px;border-radius:50%;background:#9b59b6;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #8e44ad;cursor:pointer;">500</div>
         </div>
-        <div class="roulette-board" id="rouletteBoard" style="display:grid;grid-template-columns:40px repeat(12,1fr) 40px;grid-template-rows:repeat(5,40px);gap:2px;background:#015922;padding:10px;border-radius:8px;margin-bottom:15px;color:white;font-weight:bold;font-size:14px;text-align:center;user-select:none;overflow-x:auto;position:relative;">
-          <div class="bet-btn bg-green zero" style="grid-column:1;grid-row:1/4;border-radius:50% 0 0 50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="straight_0" onclick="placeBetClick('straight_0')">0</div>
-          <div class="bet-btn column-bet bg-green col-row-1" style="grid-column:14;grid-row:1;font-size:11px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="col_3" onclick="placeBetClick('col_3')">2:1</div>
-          <div class="bet-btn column-bet bg-green col-row-2" style="grid-column:14;grid-row:2;font-size:11px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="col_2" onclick="placeBetClick('col_2')">2:1</div>
-          <div class="bet-btn column-bet bg-green col-row-3" style="grid-column:14;grid-row:3;font-size:11px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="col_1" onclick="placeBetClick('col_1')">2:1</div>
-          <div class="bet-btn bg-green dozen" style="grid-column-start:2;grid-row:4;grid-column:span 4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="dozen_1" onclick="placeBetClick('dozen_1')">1st 12</div>
-          <div class="bet-btn bg-green dozen" style="grid-column-start:6;grid-row:4;grid-column:span 4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="dozen_2" onclick="placeBetClick('dozen_2')">2nd 12</div>
-          <div class="bet-btn bg-green dozen" style="grid-column-start:10;grid-row:4;grid-column:span 4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="dozen_3" onclick="placeBetClick('dozen_3')">3rd 12</div>
-          <div class="bet-btn bg-green outside" style="grid-column-start:2;grid-row:5;grid-column:span 2;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="low" onclick="placeBetClick('low')">1-18</div>
-          <div class="bet-btn bg-green outside" style="grid-column-start:4;grid-row:5;grid-column:span 2;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="even" onclick="placeBetClick('even')">Even</div>
-          <div class="bet-btn bg-red outside" style="grid-column-start:6;grid-row:5;grid-column:span 2;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="red" onclick="placeBetClick('red')"><i class="fas fa-square" style="color:#E0080B"></i></div>
-          <div class="bet-btn bg-black outside" style="grid-column-start:8;grid-row:5;grid-column:span 2;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="black" onclick="placeBetClick('black')"><i class="fas fa-square" style="color:#222"></i></div>
-          <div class="bet-btn bg-green outside" style="grid-column-start:10;grid-row:5;grid-column:span 2;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="odd" onclick="placeBetClick('odd')">Odd</div>
-          <div class="bet-btn bg-green outside" style="grid-column-start:12;grid-row:5;grid-column:span 2;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;" data-zone="high" onclick="placeBetClick('high')">19-36</div>
+        <div class="roulette-board" id="rouletteBoard" style="display:grid;grid-template-columns:34px repeat(12,minmax(26px,1fr)) 34px;grid-template-rows:repeat(5,34px);gap:2px;background:#015922;padding:8px;border-radius:8px;margin-bottom:12px;color:white;font-weight:bold;font-size:11px;text-align:center;user-select:none;position:relative;">
+          <div class="bet-btn bg-green zero" style="grid-column:1;grid-row:1/4;border-radius:50% 0 0 50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="straight_0" onclick="placeBetClick('straight_0')">0</div>
+          <div class="bet-btn column-bet" style="grid-column:14;grid-row:1;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="col_3" onclick="placeBetClick('col_3')">2:1</div>
+          <div class="bet-btn column-bet" style="grid-column:14;grid-row:2;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="col_2" onclick="placeBetClick('col_2')">2:1</div>
+          <div class="bet-btn column-bet" style="grid-column:14;grid-row:3;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="col_1" onclick="placeBetClick('col_1')">2:1</div>
+          <div class="bet-btn" style="grid-column:2/6;grid-row:4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="dozen_1" onclick="placeBetClick('dozen_1')">1st 12</div>
+          <div class="bet-btn" style="grid-column:6/10;grid-row:4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="dozen_2" onclick="placeBetClick('dozen_2')">2nd 12</div>
+          <div class="bet-btn" style="grid-column:10/14;grid-row:4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="dozen_3" onclick="placeBetClick('dozen_3')">3rd 12</div>
+          <div class="bet-btn" style="grid-column:2/4;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="low" onclick="placeBetClick('low')">1-18</div>
+          <div class="bet-btn" style="grid-column:4/6;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="even" onclick="placeBetClick('even')">Even</div>
+          <div class="bet-btn" style="grid-column:6/8;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#E0080B;" data-zone="red" onclick="placeBetClick('red')"><i class="fas fa-square" style="color:#900"></i></div>
+          <div class="bet-btn" style="grid-column:8/10;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#222;" data-zone="black" onclick="placeBetClick('black')"><i class="fas fa-square" style="color:#000"></i></div>
+          <div class="bet-btn" style="grid-column:10/12;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="odd" onclick="placeBetClick('odd')">Odd</div>
+          <div class="bet-btn" style="grid-column:12/14;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="high" onclick="placeBetClick('high')">19-36</div>
         </div>
-        <div class="control-row" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <button class="coinBtn" style="background:#e74c3c;color:#fff;" onclick="clearAllBets()"><i class="fas fa-trash"></i> Clear Bets</button>
-          <div style="font-size:16px;font-weight:bold;">Total Bet: <span id="rouletteTotalBetAmount" style="color:#FFD700;">0</span> ৳</div>
+        <div class="control-row" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <button class="coinBtn" style="background:#e74c3c;color:#fff;flex:none;" onclick="clearAllBets()"><i class="fas fa-trash"></i> Clear</button>
+          <div style="font-size:14px;font-weight:bold;">Total: <span id="rouletteTotalBetAmount" style="color:#FFD700;">0</span> ৳</div>
         </div>
-        <div class="rouletteStage" style="display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;">
-          <div class="rouletteWheel" id="rouletteWheel" style="width:220px;height:220px;border-radius:50%;background:conic-gradient(#e63946 0 18deg,#8a3ffc 18deg 36deg,#ffb100 36deg 54deg,#00c853 54deg 72deg,#22303f 72deg 90deg,#3a4453 90deg 108deg,#e63946 108deg 126deg,#8a3ffc 126deg 144deg,#ffb100 144deg 162deg,#00c853 162deg 180deg,#22303f 180deg 198deg,#3a4453 198deg 216deg,#e63946 216deg 234deg,#8a3ffc 234deg 252deg,#ffb100 252deg 270deg,#00c853 270deg 288deg,#22303f 288deg 306deg,#3a4453 306deg 324deg,#e63946 324deg 342deg,#8a3ffc 342deg 360deg);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform 3.6s ease;">
-            <div class="needle" style="font-size:36px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));"><i class="fas fa-caret-down" style="color:red;font-size:24px;"></i></div>
-          </div>
-          <div class="slotsResult" id="rouletteResult" style="background:rgba(0,0,0,0.5);border:1px solid rgba(0,242,254,0.3);color:var(--neon-cyan);padding:8px 18px;border-radius:20px;font-size:13px;font-weight:700;text-align:center;max-width:90%;">European roulette · 37 pockets</div>
-          <button class="betBtn" style="max-width:260px;margin-top:15px;" id="rouletteSpinBtn" onclick="spinRoulette()">SPIN <i class="fas fa-sync"></i></button>
+        <div class="rouletteStage">
+          <div class="rouletteWheel" id="rouletteWheel"><div class="needle"><i class="fas fa-caret-down" style="color:red;font-size:22px;"></i></div></div>
+          <div class="slotsResult" id="rouletteResult">European roulette · 37 pockets</div>
+          <button class="betBtn" style="max-width:260px;margin-top:10px;" id="rouletteSpinBtn" onclick="spinRoulette()">SPIN <i class="fas fa-sync"></i></button>
           <div class="hostNote" id="rouletteLastResult"></div>
         </div>
       </div>
@@ -491,17 +538,17 @@
     <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
     <div style="background:var(--panel);border-radius:10px;position:relative;">
       <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 92% RTP</div>
-      <div class="coinStage" style="display:flex;flex-direction:column;align-items:center;padding:20px;gap:16px;">
-        <div class="coin" id="coinFace" style="width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#ffeaa7 0%,#ffb703 60%,#d48806 100%);border:4px solid #fff3bf;box-shadow:0 0 25px rgba(255,183,3,0.4);display:flex;align-items:center;justify-content:center;font-size:40px;"><svg viewBox="0 0 24 24" fill="#0a0e17" width="48" height="48"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.93V18h-2v-1.07A4 4 0 0 1 8 13h2a2 2 0 0 0 2 2 2 2 0 0 0 2-2c0-1.21-.83-1.63-2.5-2.09C9.25 10.3 8 9.29 8 7.5A3.5 3.5 0 0 1 11 4.07V3h2v1.07A4 4 0 0 1 16 8h-2a2 2 0 0 0-2-2 2 2 0 0 0-2 2c0 1.08.77 1.5 2.5 1.95 2.3.62 3.5 1.7 3.5 3.55a3.5 3.5 0 0 1-3 3.43z"/></svg></div>
-        <div class="coinFlipRow" style="display:flex;gap:12px;width:100%;max-width:300px;">
-          <button class="coinBtn active" id="coinHeadsBtn" onclick="setCoinChoice('heads')" style="flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:linear-gradient(135deg,var(--neon-cyan) 0%,#00a8ff 100%);color:#000;font-size:14px;font-weight:800;cursor:pointer;text-transform:uppercase;">Heads</button>
-          <button class="coinBtn" id="coinTailsBtn" onclick="setCoinChoice('tails')" style="flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:var(--text-muted);font-size:14px;font-weight:800;cursor:pointer;text-transform:uppercase;">Tails</button>
+      <div class="coinStage">
+        <div class="coin" id="coinFace">🪙</div>
+        <div class="coinFlipRow">
+          <button class="coinBtn active" id="coinHeadsBtn" onclick="setCoinChoice('heads')">Heads</button>
+          <button class="coinBtn" id="coinTailsBtn" onclick="setCoinChoice('tails')">Tails</button>
         </div>
         <div class="amountPad" id="coinAmountPad"></div>
         <input type="number" id="coinCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
-        <div class="betInfoLabel" style="font-size:13px;color:var(--muted);background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:20px;border:1px solid rgba(255,255,255,0.05);">Bet: <b id="coinAmtLabel" style="color:#fff;">50.00</b> ৳</div>
+        <div class="hostNote" style="background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:20px;">Bet: <b id="coinAmtLabel" style="color:#fff;">50.00</b> ৳</div>
         <button class="betBtn" style="max-width:260px;" id="coinFlipBtn" onclick="flipCoin()">FLIP</button>
-        <div class="slotsResult" id="coinResult" style="background:rgba(0,0,0,0.5);border:1px solid rgba(0,242,254,0.3);color:var(--neon-cyan);padding:8px 18px;border-radius:20px;font-size:13px;font-weight:700;text-align:center;max-width:90%;">Call it right and win 1.84x.</div>
+        <div class="slotsResult" id="coinResult">Call it right and win 1.84x.</div>
       </div>
     </div>
   </div>
@@ -511,9 +558,9 @@
     <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
     <div style="background:var(--panel);border-radius:10px;position:relative;">
       <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 92% RTP</div>
-      <div class="slotsStage" style="display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;">
-        <div class="vampireBoard" id="vampireBoard" style="display:grid;grid-template-columns:repeat(3,minmax(70px,1fr));gap:10px;max-width:280px;"></div>
-        <div class="slotsResult" id="vampireResult" style="background:rgba(0,0,0,0.5);border:1px solid rgba(0,242,254,0.3);color:var(--neon-cyan);padding:8px 18px;border-radius:20px;font-size:13px;font-weight:700;text-align:center;max-width:90%;">Find matching symbols for a payout.</div>
+      <div class="slotsStage">
+        <div class="vampireBoard" id="vampireBoard"></div>
+        <div class="slotsResult" id="vampireResult">Find matching symbols for a payout.</div>
         <div class="amountPad" id="vampireAmountPad"></div>
         <input type="number" id="vampireCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
         <div style="font-size:13px;color:var(--muted);">Bet: <b id="vampireAmtLabel" style="color:#fff;">50.00</b> ৳</div>
@@ -527,9 +574,9 @@
     <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
     <div style="background:var(--panel);border-radius:10px;position:relative;">
       <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 92% RTP</div>
-      <div class="slotsStage" style="display:flex;flex-direction:column;align-items:center;padding:20px;gap:14px;">
-        <div class="crystalGrid" id="crystalGrid" style="display:grid;grid-template-columns:repeat(3,70px);gap:10px;"></div>
-        <div class="slotsResult" id="crystalResult" style="background:rgba(0,0,0,0.5);border:1px solid rgba(0,242,254,0.3);color:var(--neon-cyan);padding:8px 18px;border-radius:20px;font-size:13px;font-weight:700;text-align:center;max-width:90%;">Reveal a glowing crystal combo.</div>
+      <div class="slotsStage">
+        <div class="crystalGrid" id="crystalGrid"></div>
+        <div class="slotsResult" id="crystalResult">Reveal a glowing crystal combo.</div>
         <div class="amountPad" id="crystalAmountPad"></div>
         <input type="number" id="crystalCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;">
         <div style="font-size:13px;color:var(--muted);">Bet: <b id="crystalAmtLabel" style="color:#fff;">50.00</b> ৳</div>
@@ -538,13 +585,13 @@
     </div>
   </div>
 
-  <div class="footer-note">Play, Win - BDwin777. All outcomes are generated by a single provably-fair engine — see the shield icon.</div>
+  <div class="footer-note">Play, Win - BDwin777. All outcomes are generated by a single provably-fair engine.</div>
 </div>
 
 <!-- WELCOME BANNER -->
 <div id="welcomeBanner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;max-width:520px;width:calc(100% - 28px);background:linear-gradient(135deg, rgba(255,177,0,.16), rgba(138,63,252,.16));border:1px solid rgba(255,177,0,.35);border-radius:14px;padding:14px 40px 14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.4);">
   <div style="font-weight:800;font-size:14px;margin-bottom:4px;">👋 Welcome to BD win777</div>
-  <div style="font-size:12px;color:var(--muted);line-height:1.4;">Play responsibly. Every game outcome comes from a single provably-fair RNG engine with a published house edge — nothing here is adjustable per-player by staff.</div>
+  <div style="font-size:12px;color:var(--muted);line-height:1.4;">Play responsibly. Every game outcome comes from a single provably-fair RNG engine.</div>
   <button onclick="dismissWelcomeBanner()" title="Close" style="position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;border:none;background:#0f1319;color:#fff;font-size:14px;cursor:pointer;line-height:1;">✕</button>
 </div>
 
@@ -553,7 +600,7 @@
   <div class="modalBox">
     <h3>Account</h3>
     <div class="profileRow" id="switchProfileRow" style="margin-bottom:10px;"></div>
-    <button class="closeModal" style="background:var(--purple);margin-top:0;" onclick="closeModal('switchModal');openModal('settingsModal');renderSettingsModal();">👤 Profile &amp; Referral Settings</button>
+    <button class="closeModal" style="background:var(--purple);margin-top:0;" onclick="closeModal('switchModal');openModal('settingsModal');renderSettingsModal();">👤 Profile &amp; Security Settings</button>
     <button class="closeModal" onclick="closeModal('switchModal')">Close</button>
   </div>
 </div>
@@ -570,7 +617,20 @@
       </div>
       <button class="betBtn" style="padding:10px 0;" onclick="saveProfileSettings()">Save profile</button>
     </div>
+
     <div class="hostSection" style="margin-top:16px;">
+      <h4>📧 Email verification</h4>
+      <div class="hostNote" id="emailVerifyStatusNote">Checking status…</div>
+      <button class="betBtn cancel" style="padding:9px 0;margin-top:8px;" onclick="resendVerificationEmail()">Resend verification email</button>
+    </div>
+
+    <div class="hostSection">
+      <h4>🔐 Two-factor login (email code)</h4>
+      <div class="toggleRow"><span>Require an email code every time I log in</span><div class="bigSwitch" id="toggle2FA" onclick="toggle2FASetting()"><div class="knob"></div></div></div>
+      <div class="hostNote">When enabled, a 6-digit code is emailed to you at login before you can access your account. Withdrawals always require a fresh email code regardless of this setting.</div>
+    </div>
+
+    <div class="hostSection">
       <h4>🎁 Your referral code</h4>
       <div class="hostRow">
         <input type="text" id="settingsReferralCode" class="smallInput" style="flex:1;" readonly>
@@ -588,6 +648,31 @@
       <div class="hostNote">You may be asked to log in again after changing your password.</div>
     </div>
     <button class="closeModal" onclick="closeModal('settingsModal')">Close</button>
+  </div>
+</div>
+
+<!-- EMAIL VERIFY NUDGE MODAL -->
+<div class="modalOverlay" id="emailVerifyModal">
+  <div class="modalBox">
+    <h3><i class="fa-solid fa-envelope-circle-check"></i> Verify your email</h3>
+    <div class="hostNote" style="margin-bottom:10px;">We sent a verification link to <b id="verifyEmailAddr" style="color:#fff;"></b>. Click the link in that email, then tap "I've verified" below. You can also resend the email if it didn't arrive.</div>
+    <button class="betBtn" style="padding:10px 0;margin-bottom:8px;" onclick="checkEmailVerifiedNow()">I've verified — check now</button>
+    <button class="betBtn cancel" style="padding:10px 0;" onclick="resendVerificationEmail()">Resend verification email</button>
+    <button class="closeModal" onclick="closeModal('emailVerifyModal')">Close for now</button>
+  </div>
+</div>
+
+<!-- LOGIN 2FA OTP MODAL -->
+<div class="modalOverlay" id="loginOtpModal">
+  <div class="modalBox">
+    <h3><i class="fa-solid fa-key"></i> Enter your login code</h3>
+    <div class="hostNote" style="margin-bottom:10px;">A 6-digit code was emailed to your address. Enter it below to finish logging in.</div>
+    <div class="otpBox">
+      <input type="text" id="loginOtpInput" maxlength="6" placeholder="000000" inputmode="numeric">
+      <button onclick="verifyLoginOtp()" class="betBtn" style="width:auto;padding:12px 18px;">Verify</button>
+    </div>
+    <button class="closeModal" style="background:var(--panel2);" onclick="resendLoginOtp()">Resend code</button>
+    <button class="closeModal" onclick="cancelLoginOtp()">Cancel &amp; log out</button>
   </div>
 </div>
 
@@ -612,10 +697,10 @@
   <div class="modalBox">
     <h3><i class="fa-solid fa-shield-halved"></i> Provably Fair Engine</h3>
     <div class="hostNote" style="margin-bottom:10px;line-height:1.5;">
-      Every round: (1) the engine creates a secret <b>server seed</b> and shows you its SHA-256 <b>hash</b> up front (a commitment — it cannot be changed afterwards without the hash changing too); (2) your <b>client seed</b> and a round <b>nonce</b> are combined with the server seed via HMAC-SHA256 to produce the round's random value; (3) after the round resolves, the server seed is revealed so you can re-hash it yourself and confirm it matches the hash you were shown earlier, and re-run the HMAC to confirm the result. Payout tables are fixed at ~92% RTP (8% house edge) and never adjusted per player.
+      Every round: (1) a secret server seed is created and its SHA-256 hash is shown up front (a commitment); (2) your client seed + round nonce combine with the server seed via HMAC-SHA256 to produce the random value; (3) the server seed is then revealed so you can re-hash it and confirm it matches the hash shown earlier. Payout tables are fixed at ~92% RTP (8% house edge) for every player.
     </div>
     <div class="field" style="margin-bottom:10px;">
-      <label>Your client seed (change any time — affects future rounds)</label>
+      <label>Your client seed (change any time)</label>
       <div class="hostRow"><input type="text" id="clientSeedInput" class="smallInput" style="flex:1;"><button onclick="updateClientSeed()">Save</button></div>
     </div>
     <h4 style="font-size:13px;color:var(--gold);margin:12px 0 6px;">Recent rounds</h4>
@@ -627,7 +712,7 @@
 <!-- DEPOSIT / WITHDRAW MODAL -->
 <div class="modalOverlay" id="depModal">
   <div class="modalBox">
-    <h3><i class="fa-solid fa-wallet"></i>  Deposit / Withdraw <span class="rigTag">Secure Request</span></h3>
+    <h3><i class="fa-solid fa-wallet"></i> Deposit / Withdraw <span class="rigTag">Secure</span></h3>
     <div class="depTabs">
       <button class="active" id="depTabD" onclick="switchDepTab('deposit')">Deposit</button>
       <button id="depTabW" onclick="switchDepTab('withdraw')">Withdraw</button>
@@ -647,6 +732,14 @@
         <label>Withdraw number</label>
         <input type="text" id="withdrawNumber" placeholder="Bkash/Nagad/Rocket number">
       </div>
+      <div class="field" id="withdrawOtpField" style="display:none;">
+        <label>Email verification code</label>
+        <div class="hostRow">
+          <input type="text" id="withdrawOtpInput" class="smallInput" maxlength="6" placeholder="6-digit code" style="flex:1;">
+          <button onclick="sendWithdrawOtp()" id="withdrawOtpSendBtn">Send code</button>
+        </div>
+        <div class="hostNote">We'll email a 6-digit code to your account address — required for every withdrawal.</div>
+      </div>
       <div class="field" id="trxField">
         <label>Transaction ID / Reference</label>
         <input type="text" id="trxId" placeholder="Enter transaction ID">
@@ -664,7 +757,7 @@
 <!-- HOST PANEL MODAL -->
 <div class="modalOverlay" id="hostModal">
   <div class="modalBox" style="max-width:640px;">
-    <h3><i class="fa-solid fa-gear"></i>  Host Panel <span class="rigTag">admin only</span></h3>
+    <h3><i class="fa-solid fa-gear"></i> Host Panel <span class="rigTag">admin only</span></h3>
     <div class="adminOverview" id="adminOverview"></div>
     <div class="hostSection">
       <h4>⚡ Site controls</h4>
@@ -682,12 +775,10 @@
     <div class="hostSection">
       <h4><i class="fa-solid fa-bullhorn"></i> Broadcast</h4>
       <div class="hostRow" style="flex-direction:column;align-items:stretch;gap:8px;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <select id="broadcastTargetSelect" style="flex:1;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:6px;padding:8px;font-size:13px;">
-            <option value="all">All players</option>
-          </select>
-        </div>
-        <textarea id="broadcastMessageBox" placeholder="Type your message here..." style="width:100%;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:10px;font-size:13px;min-height:80px;resize:vertical;"></textarea>
+        <select id="broadcastTargetSelect" style="background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:6px;padding:8px;font-size:13px;">
+          <option value="all">All players</option>
+        </select>
+        <textarea id="broadcastMessageBox" placeholder="Type your message here..." style="width:100%;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:10px;font-size:13px;min-height:70px;resize:vertical;"></textarea>
         <button class="betBtn" style="padding:10px 0;background:linear-gradient(180deg,var(--purple) 0%,#6a2be0 100%);box-shadow:0 4px 0 #4a1ca0;" onclick="sendBroadcast()"><i class="fas fa-paper-plane"></i> Send</button>
       </div>
     </div>
@@ -728,14 +819,70 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- ================= EMAIL API (EmailJS) =================
+     Paste your EmailJS Public Key / Service ID / Template ID below and the
+     OTP + verification-resend system starts working immediately — no other
+     code changes needed. Get these from https://www.emailjs.com (free tier
+     is enough for OTP emails). Your template should include the variables
+     {{to_email}} and {{otp_code}} (and optionally {{purpose}}).
+====================================================================== -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+  const EMAILJS_CONFIG = {
+    publicKey:  'YOUR_EMAILJS_PUBLIC_KEY',
+    serviceId:  'YOUR_EMAILJS_SERVICE_ID',
+    templateId: 'YOUR_EMAILJS_TEMPLATE_ID'
+  };
+  const EMAILJS_READY = EMAILJS_CONFIG.publicKey !== 'YOUR_EMAILJS_PUBLIC_KEY';
+  if (EMAILJS_READY && window.emailjs) { emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey }); }
+</script>
+
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
 <script>
-// ===== FULL SCRIPT WITH FIXED NOTIFICATION LISTENER =====
-const HOUSE_EDGE_PERCENT = 3;
-const RTP = 0.90;
+const HOUSE_EDGE_PERCENT = 8;
+const RTP = 1 - HOUSE_EDGE_PERCENT/100;
 
+/* =========================================================================
+   OTP / EMAIL VERIFICATION MODULE
+   - Registration verification uses Firebase Auth's native emailVerification
+     link (no extra API key needed for this part).
+   - Login-2FA and Withdraw codes are 6-digit OTPs generated client-side,
+     stored in Firestore (otps/{uid}_{purpose}) with a 10-minute expiry, and
+     emailed via EmailJS using EMAILJS_CONFIG above.
+   KNOWN LIMITATION: because this file has no dedicated backend, the OTP
+   document is readable by whoever your Firestore rules allow — lock this
+   down in firestore.rules to "allow read, write: if request.auth.uid ==
+   resource.id.split('_')[0]" (or stricter) before handling real money.
+   ========================================================================= */
+function generateOtpCode(){ return String(Math.floor(100000 + Math.random()*900000)); }
+async function sendOtpEmail(toEmail, code, purpose){
+  if (!EMAILJS_READY) { showToast('Email API not configured yet — paste your EmailJS keys at the top of the file.', 'error'); return false; }
+  try{
+    await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, { to_email: toEmail, otp_code: code, purpose: purpose });
+    return true;
+  }catch(e){ console.error(e); showToast('Could not send email — check your EmailJS config.', 'error'); return false; }
+}
+async function issueOtp(uid, purpose, email){
+  const code = generateOtpCode();
+  await db.collection('otps').doc(`${uid}_${purpose}`).set({ code, expiresAt: Date.now() + 10*60*1000, purpose, uid });
+  return sendOtpEmail(email, code, purpose);
+}
+async function checkOtp(uid, purpose, inputCode){
+  const snap = await db.collection('otps').doc(`${uid}_${purpose}`).get();
+  if (!snap.exists) return { ok:false, reason:'No code was requested. Tap "Send code" first.' };
+  const d = snap.data();
+  if (Date.now() > d.expiresAt) return { ok:false, reason:'Code expired — request a new one.' };
+  if (String(inputCode).trim() !== String(d.code)) return { ok:false, reason:'Incorrect code.' };
+  await db.collection('otps').doc(`${uid}_${purpose}`).delete();
+  return { ok:true };
+}
+
+/* =========================================================================
+   FAIR ENGINE
+   ========================================================================= */
 async function sha256Hex(str){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -746,48 +893,25 @@ async function hmacSha256Hex(keyHex, msg){
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
   return Array.from(new Uint8Array(sig)).map(b=>b.toString(16).padStart(2,'0')).join('');
 }
-function randomHex(bytes){
-  const arr = new Uint8Array(bytes);
-  crypto.getRandomValues(arr);
-  return Array.from(arr).map(b=>b.toString(16).padStart(2,'0')).join('');
-}
+function randomHex(bytes){ const arr = new Uint8Array(bytes); crypto.getRandomValues(arr); return Array.from(arr).map(b=>b.toString(16).padStart(2,'0')).join(''); }
 function loadOrCreateClientSeed(){
-  try{
-    let s = localStorage.getItem('bdwin_clientSeed');
-    if (!s) { s = randomHex(6); localStorage.setItem('bdwin_clientSeed', s); }
-    return s;
-  }catch(e){ return randomHex(6); }
+  try{ let s = localStorage.getItem('bdwin_clientSeed'); if (!s) { s = randomHex(6); localStorage.setItem('bdwin_clientSeed', s); } return s; }
+  catch(e){ return randomHex(6); }
 }
-const FAIR = {
-  clientSeed: loadOrCreateClientSeed(),
-  nonce: 0,
-  serverSeed: null,
-  serverSeedHash: null,
-  log: []
-};
-async function fairCommitRound(){
-  FAIR.serverSeed = randomHex(32);
-  FAIR.serverSeedHash = await sha256Hex(FAIR.serverSeed);
-  FAIR.nonce++;
-  return FAIR.serverSeedHash;
-}
+const FAIR = { clientSeed: loadOrCreateClientSeed(), nonce: 0, serverSeed: null, serverSeedHash: null, log: [] };
+async function fairCommitRound(){ FAIR.serverSeed = randomHex(32); FAIR.serverSeedHash = await sha256Hex(FAIR.serverSeed); FAIR.nonce++; return FAIR.serverSeedHash; }
 async function fairResolveRound(gameName){
   if (!FAIR.serverSeed) await fairCommitRound();
   const hex = await hmacSha256Hex(FAIR.serverSeed, `${FAIR.clientSeed}:${FAIR.nonce}`);
   const intVal = parseInt(hex.slice(0,13), 16);
   const float = intVal / Math.pow(2,52);
   const entry = { game: gameName, hash: FAIR.serverSeedHash, seed: FAIR.serverSeed, clientSeed: FAIR.clientSeed, nonce: FAIR.nonce, hex, float };
-  FAIR.log.unshift(entry);
-  if (FAIR.log.length > 25) FAIR.log.pop();
+  FAIR.log.unshift(entry); if (FAIR.log.length > 25) FAIR.log.pop();
   FAIR.serverSeed = null; FAIR.serverSeedHash = null;
   renderFairLog();
   return entry;
 }
-async function fairRandom01(gameName){
-  await fairCommitRound();
-  const entry = await fairResolveRound(gameName);
-  return entry.float;
-}
+async function fairRandom01(gameName){ await fairCommitRound(); const entry = await fairResolveRound(gameName); return entry.float; }
 function crashMultiplierFromFloat(float01){
   const h = Math.floor(float01 * Math.pow(2,52));
   const E = Math.pow(2,52);
@@ -796,31 +920,23 @@ function crashMultiplierFromFloat(float01){
   const raw = Math.floor((100*E - h) / (E - h)) / 100;
   return Math.max(1.00, raw);
 }
-
-function openFairnessModal(){
-  document.getElementById('clientSeedInput').value = FAIR.clientSeed;
-  renderFairLog();
-  openModal('fairModal');
-}
+function openFairnessModal(){ document.getElementById('clientSeedInput').value = FAIR.clientSeed; renderFairLog(); openModal('fairModal'); }
 function updateClientSeed(){
   const v = document.getElementById('clientSeedInput').value.trim();
   if (!v) { showToast('Client seed cannot be empty', 'error'); return; }
-  FAIR.clientSeed = v;
-  try{ localStorage.setItem('bdwin_clientSeed', v); }catch(e){}
+  FAIR.clientSeed = v; try{ localStorage.setItem('bdwin_clientSeed', v); }catch(e){}
   FAIR.nonce = 0;
   showToast('Client seed updated — future rounds will use it', 'success');
 }
 async function verifyFairEntry(i){
-  const e = FAIR.log[i];
-  if (!e) return;
+  const e = FAIR.log[i]; if (!e) return;
   const rehash = await sha256Hex(e.seed);
   const rehex = await hmacSha256Hex(e.seed, `${e.clientSeed}:${e.nonce}`);
   const ok = rehash === e.hash && rehex === e.hex;
   showToast(ok ? 'Verified ✓ — hash and HMAC both match' : 'Verification failed — mismatch detected', ok ? 'success' : 'error');
 }
 function renderFairLog(){
-  const el = document.getElementById('fairLog');
-  if (!el) return;
+  const el = document.getElementById('fairLog'); if (!el) return;
   if (!FAIR.log.length) { el.innerHTML = '<div class="emptyNote">No rounds played yet this session.</div>'; return; }
   el.innerHTML = FAIR.log.map((e,i)=>`
     <div class="fairLogItem">
@@ -833,7 +949,10 @@ function renderFairLog(){
 }
 document.getElementById('fairBtn').onclick = openFairnessModal;
 
+/* ================================= STATE / PERSISTENCE ================================= */
 const STORE_KEY = 'partyCasinoGameCatalogV1';
+const HISTORY_KEY = 'bdwin_aviatorHistory';
+const LIMBO_HISTORY_KEY = 'bdwin_limboHistory';
 const AVATARS = ['🦄','🐯','🐸','🐼','🦊','🐵','🐧','🐶','🐣','🐍','🦖','🐺','🐷','🌼','🍁','🐱','🦁','🐨','🐙'];
 const MIN_BET = 20;
 const MIN_BET_MESSAGE = 'Minimum bet is 20 ৳';
@@ -852,12 +971,7 @@ let unsubscribeNotifications = null;
 
 function createInitialState(){
   return {
-    profiles: [],
-    allUsers: [],
-    requests: [],
-    myRequests: [],
-    currentProfileId: null,
-    authMode: 'login',
+    profiles: [], allUsers: [], requests: [], myRequests: [], currentProfileId: null, authMode: 'login',
     games: [
       { id:'aviator', title:'Aviator', desc:'Cash out before it flies away', icon:'<i class="fa-solid fa-rocket"></i> ', enabled:true },
       { id:'limbo', title:'Limbo', desc:'Pick a target, beat the number', icon:'<i class="fa-solid fa-gauge-high"></i>', enabled:true },
@@ -873,11 +987,8 @@ function createInitialState(){
   };
 }
 let state = createInitialState();
-
 function newStats(){ return { wagered:0, won:0, biggestWin:0, streak:0, longestStreak:0, gamesPlayed:0 }; }
-function saveGameCatalogLocally(){
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify({ games: state.games })); }catch(e){}
-}
+function saveGameCatalogLocally(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify({ games: state.games })); }catch(e){} }
 function saveState(){
   saveGameCatalogLocally();
   if (!firebaseReady || !db || !currentUser) return;
@@ -890,7 +1001,7 @@ function saveState(){
 function currentProfile(){ return state.profiles.find(p=>p.id===state.currentProfileId) || null; }
 function fmt(n){ return (n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function slugify(text){ return (text||'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
-function notify(message, type='info'){ const t=document.getElementById('toast'); if(!t) return; t.textContent=message; t.className=`toast show ${type}`; clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>{ t.className='toast'; },2200); if(type==='error') console.error(message); else console.info(message); }
+function notify(message, type='info'){ const t=document.getElementById('toast'); if(!t) return; t.textContent=message; t.className=`toast show ${type}`; clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>{ t.className='toast'; },2600); }
 function showToast(message, type='info'){ notify(message, type); }
 function isAviatorActive(){ const el=document.getElementById('screen-aviator'); return !!(el && el.classList.contains('active')); }
 
@@ -908,9 +1019,7 @@ function initFirebase(){
     if (unsubscribeUserDoc) { unsubscribeUserDoc(); unsubscribeUserDoc = null; }
     if (unsubscribeNotifications) { unsubscribeNotifications(); unsubscribeNotifications = null; }
     if (!user) {
-      currentUser = null;
-      state.currentProfileId = null;
-      state.profiles = [];
+      currentUser = null; state.currentProfileId = null; state.profiles = [];
       renderLobby(); refreshHeader();
       return;
     }
@@ -918,42 +1027,39 @@ function initFirebase(){
     unsubscribeUserDoc = db.collection('users').doc(user.uid).onSnapshot((snap)=>{
       if (!snap.exists) { showToast('No profile found for this account. Please register again.', 'error'); firebase.auth().signOut(); return; }
       const profile = snap.data();
-      if (profile.status?.banned) { 
-        showToast('⚠️ This account has been banned. Reason: ' + (profile.status.banReason || 'No reason provided.'), 'error'); 
-        firebase.auth().signOut(); return; 
+      if (profile.status?.banned) {
+        showToast('⚠️ This account has been banned. Reason: ' + (profile.status.banReason || 'No reason provided.'), 'error');
+        firebase.auth().signOut(); return;
       }
       if (profile.status?.frozen) {
-        showToast('⛔ This account is frozen.Reason: ' + (profile.status.freezeReason || 'No reason provided.'), 'error');
+        showToast('⛔ This account is frozen. Reason: ' + (profile.status.freezeReason || 'No reason provided.'), 'error');
       }
       state.profiles = [profile];
       state.currentProfileId = profile.id;
+
+      // ---- Login 2FA gate ----
+      const otpSessionKey = 'otpOk_' + user.uid;
+      if (profile.twoFactorEnabled && sessionStorage.getItem(otpSessionKey) !== '1') {
+        pendingOtpUid = user.uid; pendingOtpEmail = profile.email;
+        openModal('loginOtpModal');
+        issueOtp(user.uid, 'login', profile.email);
+        return; // don't render the lobby until they clear the OTP gate
+      }
+
       renderLobby(); refreshHeader();
       loadMyRequests();
-      
-      // ==== REAL-TIME NOTIFICATION LISTENER ====
+      maybeShowVerifyBanner();
+
       if (unsubscribeNotifications) unsubscribeNotifications();
-      console.log('Setting up notification listener for uid:', profile.uid);
-      unsubscribeNotifications = db.collection('notifications')
-        .where('uid', '==', profile.uid)
-        .limit(20)
-        .onSnapshot((snap) => {
-          console.log('Notification snapshot received, count:', snap.size);
-          let raw = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      unsubscribeNotifications = db.collection('notifications').where('uid', '==', profile.uid).limit(20)
+        .onSnapshot((snap2) => {
+          let raw = snap2.docs.map(d => ({ id: d.id, ...d.data() }));
           raw.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
           userNotifications = raw;
           renderNotifications();
           updateNotifBadge();
-          if (raw.length > 0) {
-            const latest = raw[0];
-            if (latest && !latest.read) {
-              showToast('New notification received', 'success');
-            }
-          }
-        }, (err) => {
-          console.error('Notification listener error:', err);
-          showToast('Error loading notifications: ' + err.message, 'error');
-        });
-      
+        }, (err) => { showToast('Error loading notifications: ' + err.message, 'error'); });
+
       if (profile.role === 'admin') { loadAllUsersForAdmin(); loadRequestsForAdmin(); populateUserSelect(); }
     }, (err)=>{ showToast('Could not load your account.', 'error'); });
   });
@@ -967,10 +1073,93 @@ function loadGlobalSettings(){
   }, ()=>{});
 }
 
-function setAuthMode(mode){ state.authMode = mode; renderAuthForm(); }
+/* ---- Login OTP modal handlers ---- */
+let pendingOtpUid = null, pendingOtpEmail = null;
+async function verifyLoginOtp(){
+  const code = document.getElementById('loginOtpInput').value.trim();
+  if (!code) { showToast('Enter the 6-digit code', 'error'); return; }
+  const res = await checkOtp(pendingOtpUid, 'login', code);
+  if (!res.ok) { showToast(res.reason, 'error'); return; }
+  sessionStorage.setItem('otpOk_' + pendingOtpUid, '1');
+  closeModal('loginOtpModal');
+  document.getElementById('loginOtpInput').value = '';
+  showToast('Login verified', 'success');
+  renderLobby(); refreshHeader(); loadMyRequests(); maybeShowVerifyBanner();
+}
+function resendLoginOtp(){ if (pendingOtpUid && pendingOtpEmail) { issueOtp(pendingOtpUid, 'login', pendingOtpEmail); showToast('New code sent', 'success'); } }
+function cancelLoginOtp(){ closeModal('loginOtpModal'); firebase.auth().signOut(); }
+
+/* ---- Email verification (registration) ---- */
+function maybeShowVerifyBanner(){
+  const slot = document.getElementById('verifyBannerSlot');
+  if (!slot) return;
+  if (currentUser && !currentUser.emailVerified) {
+    slot.innerHTML = `<div class="verifyBanner"><span><i class="fa-solid fa-triangle-exclamation"></i> Please verify your email to unlock deposits and withdrawals.</span><button onclick="openEmailVerifyModal()">Verify now</button></div>`;
+  } else {
+    slot.innerHTML = '';
+  }
+}
+function openEmailVerifyModal(){
+  document.getElementById('verifyEmailAddr').textContent = currentUser?.email || '';
+  openModal('emailVerifyModal');
+}
+function resendVerificationEmail(){
+  if (!currentUser) return;
+  currentUser.sendEmailVerification().then(()=>{
+    showToast('Verification email sent — check your inbox', 'success');
+  }).catch(err=>showToast(err.message || 'Could not send verification email', 'error'));
+}
+function checkEmailVerifiedNow(){
+  if (!currentUser) return;
+  currentUser.reload().then(()=>{
+    if (currentUser.emailVerified) {
+      showToast('Email verified ✓', 'success');
+      closeModal('emailVerifyModal');
+      maybeShowVerifyBanner();
+      renderSettingsEmailStatus();
+    } else {
+      showToast('Still not verified — click the link in the email first', 'error');
+    }
+  });
+}
+function renderSettingsEmailStatus(){
+  const el = document.getElementById('emailVerifyStatusNote');
+  if (!el) return;
+  el.textContent = currentUser?.emailVerified ? '✅ Your email is verified.' : '⚠️ Your email is not verified yet. Resend the link and click it.';
+  el.style.color = currentUser?.emailVerified ? 'var(--green)' : 'var(--gold)';
+}
+function toggle2FASetting(){
+  const p = currentProfile(); if (!p) return;
+  p.twoFactorEnabled = !p.twoFactorEnabled;
+  document.getElementById('toggle2FA').classList.toggle('on', p.twoFactorEnabled);
+  saveState();
+  showToast(p.twoFactorEnabled ? '2FA enabled — you will get an email code at every login' : '2FA disabled', 'success');
+}
+
+/* ---- Withdraw OTP ---- */
+async function sendWithdrawOtp(){
+  const p = currentProfile(); if (!p || !currentUser) return;
+  document.getElementById('withdrawOtpSendBtn').disabled = true;
+  const ok = await issueOtp(currentUser.uid, 'withdraw', p.email);
+  document.getElementById('withdrawOtpSendBtn').disabled = false;
+  if (ok) showToast('Verification code emailed to you', 'success');
+}
+
+function setAuthMode(mode){
+  state.authMode = mode; renderAuthForm();
+  document.getElementById('authHeadTitle').textContent = mode === 'register' ? 'Create your account' : 'Welcome back';
+  document.getElementById('authHeadSub').textContent = mode === 'register' ? 'Takes less than a minute — you can start playing right away.' : 'Log in to keep playing, or create a new account below.';
+}
 function generateReferralCode(name){
   const base = (name || 'player').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4) || 'PLYR';
   return `${base}${String(Date.now()).slice(-4)}`;
+}
+function togglePwVisibility(id, btn){
+  const input = document.getElementById(id);
+  if (!input) return;
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  btn.innerHTML = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
 }
 function renderAuthForm(){
   const el = document.getElementById('authForm');
@@ -982,16 +1171,15 @@ function renderAuthForm(){
   if (registerBtn) registerBtn.classList.toggle('active', isRegister);
   el.innerHTML = `
     <div class="authGrid">
-      ${isRegister ? `<div class="authField"><label>Username</label><input id="authUsername" placeholder="Choose a username"></div>` : ''}
-      <div class="authField"><label>Email</label><input id="authEmail" type="email" placeholder="Email address"></div>
-      <div class="authField"><label>Password</label><input id="authPassword" type="password" placeholder="Password (6+ characters)"></div>
-      ${isRegister ? `<div class="authField"><label>Currency</label><select id="authCurrency"><option value="BDT">BDT</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div>` : ''}
-      ${isRegister ? `<div class="authField"><label>Referral code</label><input id="authReferralCode" placeholder="Optional referral code"></div>` : ''}
-      ${isRegister ? `<div class="authField"><label>Confirm password</label><input id="authConfirm" type="password" placeholder="Confirm password"></div>` : ''}
+      ${isRegister ? `<div class="authField"><label>Username</label><div class="inputWrap"><i class="fld-icon fa-solid fa-user"></i><input id="authUsername" placeholder="Choose a username"></div></div>` : ''}
+      <div class="authField"><label>Email</label><div class="inputWrap"><i class="fld-icon fa-solid fa-envelope"></i><input id="authEmail" type="email" placeholder="Email address"></div></div>
+      <div class="authField"><label>Password</label><div class="inputWrap"><i class="fld-icon fa-solid fa-lock"></i><input id="authPassword" type="password" placeholder="Password (6+ characters)"><button type="button" class="togglePw" onclick="togglePwVisibility('authPassword', this)"><i class="fa-solid fa-eye"></i></button></div></div>
+      ${isRegister ? `<div class="authField"><label>Currency</label><div class="inputWrap"><select id="authCurrency"><option value="BDT">BDT</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div></div>` : ''}
+      ${isRegister ? `<div class="authField"><label>Referral code (optional)</label><div class="inputWrap"><i class="fld-icon fa-solid fa-gift"></i><input id="authReferralCode" placeholder="Friend's referral code"></div></div>` : ''}
+      ${isRegister ? `<div class="authField"><label>Confirm password</label><div class="inputWrap"><i class="fld-icon fa-solid fa-lock"></i><input id="authConfirm" type="password" placeholder="Confirm password"><button type="button" class="togglePw" onclick="togglePwVisibility('authConfirm', this)"><i class="fa-solid fa-eye"></i></button></div></div>` : ''}
     </div>
-    <div class="hostRow">
-      <button class="betBtn" style="padding:10px 14px;" onclick="${isRegister ? 'registerAccount()' : 'loginAccount()'}">${isRegister ? 'Create account' : 'Login'}</button>
-    </div>`;
+    <button class="authSubmitBtn" onclick="${isRegister ? 'registerAccount()' : 'loginAccount()'}">${isRegister ? '<i class="fa-solid fa-user-plus"></i> Create account' : '<i class="fa-solid fa-right-to-bracket"></i> Login'}</button>
+    <div class="authFootNote">${isRegister ? 'By creating an account you agree to play responsibly. We\'ll email you a verification link right after signup.' : 'Forgot your password? Contact support from the Deposit/Withdraw screen note.'}</div>`;
 }
 function registerAccount(){
   const username = document.getElementById('authUsername')?.value.trim() || '';
@@ -1010,20 +1198,21 @@ function registerAccount(){
     if (referralCode) {
       try {
         const refSnap = await db.collection('users').where('referralCode','==',referralCode).limit(1).get();
-        if (!refSnap.empty) referredBy = refSnap.docs[0].id;
+        if (!refSnap.empty && refSnap.docs[0].id !== uid) referredBy = refSnap.docs[0].id;
       } catch(e){}
     }
     const profile = {
       id: uid, uid, name: username, username, email, currency, avatar: av,
       balance: 0, stats: newStats(), betHistory: [],
-      referralCode: referralCode || generateReferralCode(username),
-      referredBy, referralBonusAwarded: false, phone: '',
+      referralCode: generateReferralCode(username),
+      referredBy, referralBonusAwarded: false, phone: '', twoFactorEnabled: false,
       role: 'user',
       status: { depositFrozen:false, withdrawFrozen:false, banned:false, frozen:false, banReason:'', freezeReason:'' },
       createdAt: Date.now()
     };
     await db.collection('users').doc(uid).set(profile);
-    showToast('Account created successfully. Referral bonus (50% of first deposit) will be applied on your first deposit!', 'success');
+    try { await cred.user.sendEmailVerification(); } catch(e){}
+    showToast('Account created! A verification email is on its way — check your inbox.', 'success');
   }).catch(err=>{ showToast(err.message || 'Could not create account', 'error'); });
 }
 function loginAccount(){
@@ -1035,6 +1224,7 @@ function loginAccount(){
   }).catch(err=>{ showToast(err.message || 'Invalid email or password', 'error'); });
 }
 function logoutAccount(){
+  if (currentUser) sessionStorage.removeItem('otpOk_' + currentUser.uid);
   firebase.auth().signOut();
   closeModal('switchModal');
   showToast('Logged out');
@@ -1070,6 +1260,7 @@ function renderLobby(){
       ? `<div class="hostNote" style="color:var(--red);">${p.status.frozen ? '🔒 Account frozen. ' : ''}${p.status.depositFrozen ? 'Deposits restricted. ' : ''}${p.status.withdrawFrozen ? 'Withdrawals restricted.' : ''}</div>` : '';
     userPanel.innerHTML = `<div class="hostNote">Account: ${p.name} · ${p.email} · ${p.currency || 'BDT'} · Referral: <b style="color:var(--gold)">${p.referralCode||''}</b></div>${statusNote}<div class="historyList">${historyRows || '<div class="emptyNote">No bets placed yet.</div>'}</div>`;
   }
+  maybeShowVerifyBanner();
   renderGameGrid();
   renderSportsFeed();
 }
@@ -1101,13 +1292,9 @@ function refreshHeader(){
 
 function checkFrozen(){
   const p = currentProfile();
-  if (p?.status?.frozen) {
-    showToast('⛔ Your account is frozen. You cannot play. Reason: ' + (p.status.freezeReason || 'No reason provided.'), 'error');
-    return true;
-  }
+  if (p?.status?.frozen) { showToast('⛔ Your account is frozen. Reason: ' + (p.status.freezeReason || 'No reason provided.'), 'error'); return true; }
   return false;
 }
-
 function spendBalance(n){
   const p = currentProfile();
   if (!p) { showToast('Please log in before betting.', 'error'); return false; }
@@ -1115,17 +1302,10 @@ function spendBalance(n){
   const minBet = state.adminSettings.minBet || MIN_BET;
   if (Number(n) < minBet) { showToast(`Minimum bet is ${minBet} ৳`, 'error'); return false; }
   if (p.balance < n) { showToast('Insufficient balance for this bet.', 'error'); return false; }
-  p.balance -= n;
-  recordWager(n);
-  saveState(); refreshHeader();
+  p.balance -= n; recordWager(n); saveState(); refreshHeader();
   return true;
 }
-function addBalance(n){
-  const p = currentProfile();
-  if (!p) return;
-  p.balance += n;
-  saveState(); refreshHeader();
-}
+function addBalance(n){ const p = currentProfile(); if (!p) return; p.balance += n; saveState(); refreshHeader(); }
 function recordWager(amount){ const p=currentProfile(); if(!p) return; p.stats.wagered+=amount; p.stats.gamesPlayed++; }
 function recordWin(amount){
   const p=currentProfile(); if(!p) return;
@@ -1136,22 +1316,8 @@ function recordWin(amount){
   saveState();
 }
 function recordLoss(){ const p=currentProfile(); if(!p) return; p.stats.streak=0; saveState(); }
-async function applyReferralBonusTx(tx, depositorSnap, depositAmount){
-  const depositor = depositorSnap.data();
-  if (!state.adminSettings.referralEnabled || depositor.referralBonusAwarded || !depositor.referredBy) return 0;
-  const referrerRef = db.collection('users').doc(depositor.referredBy);
-  const referrerSnap = await tx.get(referrerRef);
-  if (!referrerSnap.exists) return 0;
-  const referrerBonus = depositAmount * ((state.adminSettings.referralBonusPercent || 30) / 100);
-  const depositorBonus = depositAmount * 0.5;
-  tx.update(referrerRef, { balance: (referrerSnap.data().balance || 0) + referrerBonus });
-  tx.update(depositorSnap.ref, { balance: (depositor.balance || 0) + depositorBonus });
-  tx.update(depositorSnap.ref, { referralBonusAwarded: true });
-  return referrerBonus + depositorBonus;
-}
 function logBetEntry(game, amount, result, payout, detail){
-  const p = currentProfile();
-  if (!p) return;
+  const p = currentProfile(); if (!p) return;
   p.betHistory = [{ id:'h'+Date.now(), game, amount, result, payout, detail, time:new Date().toLocaleString() }, ...(p.betHistory || [])].slice(0, 20);
   saveState();
 }
@@ -1177,24 +1343,19 @@ function renderSettingsModal(){
   const pad = document.getElementById('settingsAvatarPad');
   pad.innerHTML = AVATARS.map(a=>`<button type="button" class="amountChip ${p.avatar===a?'active':''}" onclick="pickAvatar('${a}')">${a}</button>`).join('');
   const entryEl = document.getElementById('settingsReferralEntry');
-  if (p.referredBy) {
-    entryEl.innerHTML = `<div class="hostNote">You joined using a referral code — thanks! You'll get 50% bonus on first deposit.</div>`;
-  } else {
-    entryEl.innerHTML = `<div class="hostRow" style="margin-top:8px;"><input type="text" id="enterReferralCode" class="smallInput" placeholder="Have a friend's code? Enter it" style="flex:1;"><button onclick="applyReferralCodeNow()">Apply</button></div>`;
-  }
+  if (p.referredBy) entryEl.innerHTML = `<div class="hostNote">You joined using a referral code — thanks! You'll get a 50% bonus on your first deposit.</div>`;
+  else entryEl.innerHTML = `<div class="hostRow" style="margin-top:8px;"><input type="text" id="enterReferralCode" class="smallInput" placeholder="Have a friend's code? Enter it" style="flex:1;"><button onclick="applyReferralCodeNow()">Apply</button></div>`;
+  document.getElementById('toggle2FA').classList.toggle('on', !!p.twoFactorEnabled);
+  renderSettingsEmailStatus();
 }
 let pendingAvatar = null;
-function pickAvatar(a){
-  pendingAvatar = a;
-  document.querySelectorAll('#settingsAvatarPad .amountChip').forEach(btn=>btn.classList.toggle('active', btn.textContent===a));
-}
+function pickAvatar(a){ pendingAvatar = a; document.querySelectorAll('#settingsAvatarPad .amountChip').forEach(btn=>btn.classList.toggle('active', btn.textContent===a)); }
 function saveProfileSettings(){
   const p = currentProfile(); if (!p) return;
   const name = document.getElementById('settingsName').value.trim();
   const currency = document.getElementById('settingsCurrency').value;
   if (!name) { showToast('Name cannot be empty', 'error'); return; }
-  p.name = name;
-  p.currency = currency;
+  p.name = name; p.currency = currency;
   if (pendingAvatar) { p.avatar = pendingAvatar; pendingAvatar = null; }
   saveState();
   showToast('Profile updated', 'success');
@@ -1227,11 +1388,8 @@ function changeAccountPassword(){
     showToast('Password updated', 'success');
     document.getElementById('settingsNewPassword').value = '';
   }).catch(err=>{
-    if (err.code === 'auth/requires-recent-login') {
-      showToast('Please log out and back in, then try again.', 'error');
-    } else {
-      showToast(err.message || 'Could not update password', 'error');
-    }
+    if (err.code === 'auth/requires-recent-login') showToast('Please log out and back in, then try again.', 'error');
+    else showToast(err.message || 'Could not update password', 'error');
   });
 }
 
@@ -1248,12 +1406,13 @@ function enterGame(name){
   if (!target) { showToast('That game is not available yet'); return; }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   target.classList.add('active');
-  if (name==='aviator'){ resizeCanvas(); if (GAME.state==='flying') startEngine(); }
+  if (name==='aviator'){ resizeCanvas(); renderAviatorHistory(); if (GAME.state==='flying') startEngine(); }
+  if (name==='limbo'){ renderLimboHistory(); }
 }
 
 function openModal(id){ document.getElementById(id).classList.add('show'); }
 function closeModal(id){ document.getElementById(id).classList.remove('show'); }
-document.querySelectorAll('.modalOverlay').forEach(m=>{ m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('show'); }); });
+document.querySelectorAll('.modalOverlay').forEach(m=>{ m.addEventListener('click', e=>{ if(e.target===m && m.id!=='loginOtpModal') m.classList.remove('show'); }); });
 document.getElementById('statsBtn').onclick = ()=>{ renderStats(); openModal('statsModal'); };
 document.getElementById('hostBtn').onclick = ()=>{ openProtectedHostPanel(); };
 document.getElementById('depBtn').onclick = ()=>{ if(!currentProfile()){ showToast('Log in first', 'error'); return;} loadMyRequests(); openModal('depModal'); };
@@ -1261,10 +1420,7 @@ document.getElementById('notifBtn').onclick = ()=>{ openModal('notifModal'); };
 
 function openProtectedHostPanel(){
   const current = currentProfile();
-  if (!current || current.role !== 'admin') {
-    showToast('Only an admin account can open this panel');
-    return;
-  }
+  if (!current || current.role !== 'admin') { showToast('Only an admin account can open this panel'); return; }
   loadAllUsersForAdmin(); loadRequestsForAdmin(); renderAdminGames(); renderSiteSettingsForm(); populateUserSelect(); openModal('hostModal');
 }
 function checkAdminRoute(){
@@ -1274,32 +1430,26 @@ function checkAdminRoute(){
 
 let userNotifications = [];
 function renderNotifications(){
-  const el = document.getElementById('notifList');
-  if (!el) return;
+  const el = document.getElementById('notifList'); if (!el) return;
   if (!userNotifications.length) { el.innerHTML = '<div class="emptyNote">No notifications yet.</div>'; return; }
   el.innerHTML = userNotifications.map(n=>`
     <div class="notifItem">
       <span class="badge ${n.type === 'admin' ? 'admin' : 'user'}">${n.type === 'admin' ? '<i class="fas fa-bullhorn"></i>' : '<i class="fas fa-info-circle"></i>'}</span>
       <span class="msg">${n.message}</span>
       <span class="time">${new Date(n.timestamp).toLocaleString()}</span>
-    </div>
-  `).join('');
+    </div>`).join('');
 }
 function updateNotifBadge(){
-  const badge = document.getElementById('notifBadge');
-  if (!badge) return;
+  const badge = document.getElementById('notifBadge'); if (!badge) return;
   const unread = userNotifications.filter(n=>!n.read).length;
   if (unread > 0) { badge.style.display = 'flex'; badge.textContent = unread; } else { badge.style.display = 'none'; }
 }
 function populateUserSelect(){
-  const select = document.getElementById('broadcastTargetSelect');
-  if (!select) return;
+  const select = document.getElementById('broadcastTargetSelect'); if (!select) return;
   select.innerHTML = '<option value="all">All players</option>';
-  const users = state.allUsers || [];
-  users.forEach(u => {
+  (state.allUsers || []).forEach(u => {
     const opt = document.createElement('option');
-    opt.value = u.uid;
-    opt.textContent = u.name + ' (' + u.email + ')';
+    opt.value = u.uid; opt.textContent = u.name + ' (' + u.email + ')';
     select.appendChild(opt);
   });
 }
@@ -1318,14 +1468,11 @@ function sendBroadcast(){
         batch.set(ref, { uid: doc.id, message: msg, type: 'admin', timestamp: Date.now(), read: false });
       });
       return batch.commit();
-    }).then(()=>{
-      showToast('Broadcast sent to all players', 'success');
-      document.getElementById('broadcastMessageBox').value = '';
-    }).catch(err=>showToast('Error sending broadcast: ' + err.message, 'error'));
+    }).then(()=>{ showToast('Broadcast sent to all players', 'success'); document.getElementById('broadcastMessageBox').value = ''; })
+    .catch(err=>showToast('Error sending broadcast: ' + err.message, 'error'));
   } else {
     db.collection('notifications').add({ uid: target, message: msg, type: 'admin', timestamp: Date.now(), read: false }).then(()=>{
-      showToast('Notification sent to selected player', 'success');
-      document.getElementById('broadcastMessageBox').value = '';
+      showToast('Notification sent to selected player', 'success'); document.getElementById('broadcastMessageBox').value = '';
     }).catch(err=>showToast('Error sending notification: ' + err.message, 'error'));
   }
 }
@@ -1336,43 +1483,27 @@ function pushNotification(uid, message){
 function markAllRead(){
   if (!db || !currentUser) return;
   const batch = db.batch();
-  const unread = userNotifications.filter(n => !n.read);
-  unread.forEach(n => {
-    const ref = db.collection('notifications').doc(n.id);
-    batch.update(ref, { read: true });
-  });
+  userNotifications.filter(n => !n.read).forEach(n => batch.update(db.collection('notifications').doc(n.id), { read: true }));
   batch.commit().then(()=>{
     showToast('All notifications marked as read', 'success');
-    // Update local state
     userNotifications.forEach(n => n.read = true);
-    renderNotifications();
-    updateNotifBadge();
+    renderNotifications(); updateNotifBadge();
   }).catch(err=>showToast('Error marking read: ' + err.message, 'error'));
 }
 function deleteAllNotifications(){
   if (!db || !currentUser) return;
   if (!confirm('Delete all notifications?')) return;
   const batch = db.batch();
-  userNotifications.forEach(n => {
-    const ref = db.collection('notifications').doc(n.id);
-    batch.delete(ref);
-  });
-  batch.commit().then(()=>{
-    userNotifications = [];
-    renderNotifications();
-    updateNotifBadge();
-    showToast('All notifications deleted', 'success');
-  }).catch(err=>showToast('Error deleting: ' + err.message, 'error'));
+  userNotifications.forEach(n => batch.delete(db.collection('notifications').doc(n.id)));
+  batch.commit().then(()=>{ userNotifications = []; renderNotifications(); updateNotifBadge(); showToast('All notifications deleted', 'success'); })
+  .catch(err=>showToast('Error deleting: ' + err.message, 'error'));
 }
 
 let depMode='deposit';
 let selectedPayment='bkash';
 function selectPaymentMethod(method){
   selectedPayment = method;
-  document.querySelectorAll('.methodCard').forEach(card => {
-    const label = card.textContent.trim().toLowerCase();
-    card.classList.toggle('active', label.includes(method));
-  });
+  document.querySelectorAll('.methodCard').forEach(card => { card.classList.toggle('active', card.textContent.trim().toLowerCase().includes(method)); });
   renderPaymentGuide();
 }
 function renderPaymentGuide(){
@@ -1390,17 +1521,17 @@ function renderPaymentGuide(){
     <div class="guideStep"><b>4</b><span>${meta.steps[3]}</span></div>
     <div class="guideStep"><b>5</b><span>${meta.steps[4]}</span></div>`;
 }
-function copyMerchantNumber(number){
-  navigator.clipboard?.writeText(number).then(()=>showToast('Number copied', 'success')).catch(()=>showToast('Could not copy', 'error'));
-}
+function copyMerchantNumber(number){ navigator.clipboard?.writeText(number).then(()=>showToast('Number copied', 'success')).catch(()=>showToast('Could not copy', 'error')); }
 function switchDepTab(mode){
   depMode = mode;
   document.getElementById('depTabD').classList.toggle('active', mode === 'deposit');
   document.getElementById('depTabW').classList.toggle('active', mode === 'withdraw');
   document.getElementById('withdrawField').style.display = mode === 'withdraw' ? 'grid' : 'none';
+  document.getElementById('withdrawOtpField').style.display = mode === 'withdraw' ? 'grid' : 'none';
   document.getElementById('trxField').style.display = mode === 'deposit' ? 'grid' : 'none';
   document.getElementById('amountLabel').textContent = mode === 'withdraw' ? 'Withdraw amount (৳)' : 'Amount (৳)';
   document.getElementById('paymentGuide').style.display = mode === 'withdraw' ? 'none' : 'grid';
+  document.getElementById('payMethodGrid').style.display = mode === 'withdraw' ? 'none' : 'grid';
   renderPaymentGuide();
 }
 function submitDepositRequest(){
@@ -1412,22 +1543,32 @@ function submitDepositRequest(){
   if (depMode === 'deposit') {
     if (state.adminSettings.allowDeposits === false) { showToast('Deposits are disabled site-wide by the admin.'); return; }
     if (p.status?.depositFrozen) { showToast('Deposits are currently restricted on your account. Contact support.', 'error'); return; }
+    if (!currentUser.emailVerified) { showToast('Please verify your email before depositing.', 'error'); openEmailVerifyModal(); return; }
     if (amt < 200) { showToast('Minimum deposit is 200 ৳'); return; }
     if (!trx) { showToast('Please enter a transaction ID for deposits'); return; }
+    finalizeRequestSubmit(amt, trx);
   } else {
     if (state.adminSettings.allowWithdraws === false) { showToast('Withdrawals are disabled site-wide by the admin.'); return; }
     if (p.status?.withdrawFrozen) { showToast('Withdrawals are currently restricted on your account. Contact support.', 'error'); return; }
+    if (!currentUser.emailVerified) { showToast('Please verify your email before withdrawing.', 'error'); openEmailVerifyModal(); return; }
     if (amt < 1000) { showToast('Minimum withdrawal is 1000 ৳'); return; }
     if (p.balance < amt) { showToast('Insufficient balance'); return; }
+    const code = document.getElementById('withdrawOtpInput').value.trim();
+    if (!code) { showToast('Enter the email verification code first (tap "Send code" if you haven\\'t).', 'error'); return; }
+    checkOtp(currentUser.uid, 'withdraw', code).then(res=>{
+      if (!res.ok) { showToast(res.reason, 'error'); return; }
+      finalizeRequestSubmit(amt, '');
+    });
   }
+}
+function finalizeRequestSubmit(amt, trx){
+  const p = currentProfile();
   db.collection('requests').add({
     uid: p.uid, profileName: p.name, type: depMode, amount: amt, method: selectedPayment,
     trxId: depMode === 'deposit' ? trx : '', withdrawNumber: document.getElementById('withdrawNumber').value.trim(),
     status: 'pending', createdAt: Date.now()
   }).then(()=>{
-    document.getElementById('depAmt').value = '';
-    document.getElementById('trxId').value = '';
-    document.getElementById('withdrawNumber').value = '';
+    document.getElementById('depAmt').value = ''; document.getElementById('trxId').value = ''; document.getElementById('withdrawNumber').value = ''; document.getElementById('withdrawOtpInput').value = '';
     showToast(`Request submitted: ${depMode} ${fmt(amt)} ৳ — pending admin review`, 'success');
     loadMyRequests();
   }).catch(err=>showToast(err.message || 'Could not send request', 'error'));
@@ -1446,8 +1587,7 @@ function loadMyRequests(){
   });
 }
 function renderMyRequestList(){
-  const el = document.getElementById('myRequestList');
-  if (!el) return;
+  const el = document.getElementById('myRequestList'); if (!el) return;
   const list = state.myRequests || [];
   if (!list.length) { el.innerHTML = '<div class="emptyNote">No requests yet.</div>'; return; }
   const statusColor = { pending:'var(--gold)', approved:'var(--green)', denied:'var(--red)' };
@@ -1461,14 +1601,12 @@ function loadRequestsForAdmin(){
   if (!db || currentProfile()?.role !== 'admin') return;
   db.collection('requests').where('status','==','pending').get().then(snap=>{
     state.requests = snap.docs.map(d=>({ id:d.id, ...d.data() }));
-    renderHostRequestList();
-    renderAdminOverview();
+    renderHostRequestList(); renderAdminOverview();
   }).catch(err=>showToast(err.message || 'Could not load requests', 'error'));
 }
 function renderHostRequestList(){
   const list = state.requests.filter(r => r.status === 'pending');
-  const el = document.getElementById('hostRequestList');
-  if (!el) return;
+  const el = document.getElementById('hostRequestList'); if (!el) return;
   if (!list.length) { el.innerHTML = '<div class="emptyNote">No pending requests.</div>'; return; }
   el.innerHTML = list.map(r => `
     <div class="reqRow">
@@ -1480,6 +1618,13 @@ function renderHostRequestList(){
       </div>
     </div>`).join('');
 }
+/* ============================================================================
+   FIXED — this was the "deposit didn't arrive" bug: the old version approved
+   deposit requests and awarded referral bonuses, but never actually credited
+   the base deposit amount to the player's balance. All balance math for a
+   deposit now happens in ONE tx.update call below so nothing gets lost or
+   silently overwritten by a second write to the same field.
+   ============================================================================ */
 function resolveRequest(id, approve){
   const reqRef = db.collection('requests').doc(id);
   db.runTransaction(async (tx)=>{
@@ -1491,9 +1636,22 @@ function resolveRequest(id, approve){
     const userRef = db.collection('users').doc(r.uid);
     const userSnap = await tx.get(userRef);
     if (!userSnap.exists) { tx.update(reqRef, { status:'denied' }); return; }
-    const bal = userSnap.data().balance || 0;
+    const depositor = userSnap.data();
+    const bal = depositor.balance || 0;
     if (r.type === 'deposit') {
-      const bonus = await applyReferralBonusTx(tx, userSnap, r.amount);
+      let totalCredit = r.amount;               // base deposit — was previously missing entirely
+      const isFirstDeposit = !depositor.referralBonusAwarded;
+      if (state.adminSettings.referralEnabled && isFirstDeposit && depositor.referredBy) {
+        const referrerRef = db.collection('users').doc(depositor.referredBy);
+        const referrerSnap = await tx.get(referrerRef);
+        if (referrerSnap.exists) {
+          const referrerBonus = r.amount * ((state.adminSettings.referralBonusPercent || 30) / 100);
+          tx.update(referrerRef, { balance: (referrerSnap.data().balance || 0) + referrerBonus });
+        }
+        totalCredit += r.amount * 0.5;           // 50% first-deposit bonus to the user
+        tx.update(userRef, { referralBonusAwarded: true });
+      }
+      tx.update(userRef, { balance: bal + totalCredit });
       tx.update(reqRef, { status:'approved' });
     } else {
       if (bal < r.amount) { tx.update(reqRef, { status:'denied' }); return; }
@@ -1502,8 +1660,7 @@ function resolveRequest(id, approve){
     }
   }).then(()=>{
     showToast('Request resolved.', 'success');
-    loadRequestsForAdmin();
-    loadAllUsersForAdmin();
+    loadRequestsForAdmin(); loadAllUsersForAdmin();
   }).catch(err=>showToast(err.message || 'Could not resolve request', 'error'));
 }
 
@@ -1539,8 +1696,7 @@ function saveGlobalSettings(){
 }
 
 function renderAdminOverview(){
-  const el = document.getElementById('adminOverview');
-  if (!el) return;
+  const el = document.getElementById('adminOverview'); if (!el) return;
   const users = state.allUsers || [];
   const totalBalance = users.reduce((sum,u)=>sum+(u.balance||0), 0);
   const banned = users.filter(u=>u.status?.banned).length;
@@ -1548,8 +1704,8 @@ function renderAdminOverview(){
   const pending = (state.requests||[]).filter(r=>r.status==='pending').length;
   el.innerHTML = `
     <div class="ov"><div class="n">${users.length}</div><div class="l">Players</div></div>
-    <div class="ov"><div class="n">${fmt(totalBalance)}</div><div class="l">Total balance ৳</div></div>
-    <div class="ov"><div class="n">${pending}</div><div class="l">Pending requests</div></div>
+    <div class="ov"><div class="n">${fmt(totalBalance)}</div><div class="l">Total ৳</div></div>
+    <div class="ov"><div class="n">${pending}</div><div class="l">Pending</div></div>
     <div class="ov"><div class="n">${banned}</div><div class="l">Banned</div></div>
     <div class="ov"><div class="n">${frozen}</div><div class="l">Frozen</div></div>`;
 }
@@ -1557,60 +1713,13 @@ function renderAdminOverview(){
 const SPORTS_HOUSE_EDGE = 0.08;
 function buildSportsFeed(){ return []; }
 function renderSportsFeed(){
-  const sportsEl = document.getElementById('sportsGrid');
-  if (!sportsEl) return;
+  const sportsEl = document.getElementById('sportsGrid'); if (!sportsEl) return;
   if (!sportsFeed.length) sportsFeed = buildSportsFeed();
-  const feed = sportsFeed.map((item, index) => {
-    const drift = ((index % 3) - 1) * 0.04;
-    const odds = {
-      home: Math.max(1.10, +(item.baseOdds.home + drift).toFixed(2)),
-      draw: Math.max(1.10, +(item.baseOdds.draw + drift * 0.6).toFixed(2)),
-      away: Math.max(1.10, +(item.baseOdds.away - drift * 0.4).toFixed(2))
-    };
-    return `
-      <div class="sportsCard">
-        <div class="top"><span>${item.league}</span><span style="color:var(--gold)">${item.sport}</span></div>
-        <div style="font-size:12px;color:var(--muted)">${item.match}</div>
-        <div style="font-size:11px;color:var(--green)">● Live • updated just now</div>
-        <div class="oddsRow">
-          <button class="oddBtn" onclick="placeSportsBet('${item.home}', ${odds.home})">${item.home}<strong>${odds.home.toFixed(2)}</strong></button>
-          <button class="oddBtn" onclick="placeSportsBet('Draw', ${odds.draw})">Draw<strong>${odds.draw.toFixed(2)}</strong></button>
-          <button class="oddBtn" onclick="placeSportsBet('${item.away}', ${odds.away})">${item.away}<strong>${odds.away.toFixed(2)}</strong></button>
-        </div>
-      </div>`;
-  }).join('');
-  sportsEl.innerHTML = feed;
+  sportsEl.innerHTML = '';
 }
-function startLiveOddsFeed(){
-  if (window.sportsOddsTimer) clearInterval(window.sportsOddsTimer);
-  window.sportsOddsTimer = setInterval(()=>renderSportsFeed(), 7000);
-}
-async function placeSportsBet(selection, odds){
-  const p = currentProfile();
-  if (!p) { showToast('Log in to your account first', 'error'); return; }
-  if (checkFrozen()) return;
-  const suggestedStake = Math.min(500, Math.max(MIN_BET, Math.round(p.balance * 0.1)));
-  const stakeValue = parseFloat(window.prompt(`Stake for ${selection} at ${odds.toFixed(2)}x`, suggestedStake.toFixed(0)) || '0');
-  if (!Number.isFinite(stakeValue) || stakeValue < MIN_BET) { showToast(MIN_BET_MESSAGE, 'error'); return; }
-  if (!spendBalance(stakeValue)) return;
-  const winProbability = Math.min(0.98, RTP / odds);
-  const float = await fairRandom01('Sportsbook: ' + selection);
-  const isWin = float < winProbability;
-  const payout = stakeValue * odds;
-  if (isWin) {
-    addBalance(payout);
-    recordWin(payout);
-    logBetEntry('Sportsbook', stakeValue, `${selection} win`, payout, `${selection} @ ${odds.toFixed(2)}x`);
-    showToast(`${selection} settled as a win • payout ${payout.toFixed(2)} ৳`, 'success');
-  } else {
-    recordLoss();
-    logBetEntry('Sportsbook', stakeValue, `${selection} loss`, 0, `${selection} @ ${odds.toFixed(2)}x`);
-    showToast(`${selection} settled as a loss • stake ${stakeValue.toFixed(2)} ৳`, 'error');
-  }
-}
+function startLiveOddsFeed(){}
 function renderAdminGames(){
-  const el = document.getElementById('hostGameList');
-  if (!el) return;
+  const el = document.getElementById('hostGameList'); if (!el) return;
   el.innerHTML = (state.games || []).map(g=>`
     <div class="reqRow">
       <div class="top"><span><b>${g.icon || '🎮'} ${g.title}</b> · <span style="color:var(--muted)">${g.desc || ''}</span></span><span>${g.enabled===false?'Disabled':'Enabled'}</span></div>
@@ -1647,33 +1756,22 @@ function addAdminGame(){
   if (!name) return;
   const key = slugify(name) || `game-${Date.now()}`;
   state.games.push({ id:key, title:name, desc, icon, enabled:true });
-  saveState(); renderLobby(); renderAdminGames();
+  saveGameCatalogLocally(); renderLobby(); renderAdminGames();
   document.getElementById('adminGameName').value=''; document.getElementById('adminGameIcon').value=''; document.getElementById('adminGameDesc').value='';
   showToast(`Added ${name}`);
 }
-function toggleGame(id){
-  const game = state.games.find(g=>g.id===id);
-  if (!game) return;
-  game.enabled = !game.enabled;
-  saveState(); renderLobby(); renderAdminGames();
-}
-function removeGame(id){
-  state.games = state.games.filter(g=>g.id!==id);
-  saveState(); renderLobby(); renderAdminGames();
-}
+function toggleGame(id){ const game = state.games.find(g=>g.id===id); if (!game) return; game.enabled = !game.enabled; saveGameCatalogLocally(); renderLobby(); renderAdminGames(); }
+function removeGame(id){ state.games = state.games.filter(g=>g.id!==id); saveGameCatalogLocally(); renderLobby(); renderAdminGames(); }
 
 function loadAllUsersForAdmin(){
   if (!db || currentProfile()?.role !== 'admin') return;
   db.collection('users').get().then(snap=>{
     state.allUsers = snap.docs.map(d=>d.data());
-    renderHostPlayerList();
-    renderAdminOverview();
-    populateUserSelect();
+    renderHostPlayerList(); renderAdminOverview(); populateUserSelect();
   }).catch(err=>showToast(err.message || 'Could not load player list', 'error'));
 }
 function renderHostPlayerList(){
-  const el = document.getElementById('hostPlayerList');
-  if (!el) return;
+  const el = document.getElementById('hostPlayerList'); if (!el) return;
   const query = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
   let users = state.allUsers || [];
   if (query) users = users.filter(p => (p.name||'').toLowerCase().includes(query) || (p.email||'').toLowerCase().includes(query));
@@ -1681,7 +1779,7 @@ function renderHostPlayerList(){
   el.innerHTML = users.map(p=>{
     const s = p.status || {};
     return `
-    <div class="plyRow" style="flex-direction:column;align-items:stretch;gap:8px;">
+    <div class="plyRow">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <span class="nm">${p.avatar || '🙂'} ${p.name}${p.role==='admin'?' 👑':''}${s.banned?' 🚫 BANNED':''}${s.frozen?' 🔒 FROZEN':''}</span>
         <span class="bal">${fmt(p.balance)} ৳</span>
@@ -1689,16 +1787,16 @@ function renderHostPlayerList(){
       <div class="hostNote">${p.email || ''}${s.depositFrozen?' · deposits frozen':''}${s.withdrawFrozen?' · withdrawals frozen':''} · ref: ${p.referralCode||'—'}</div>
       <div class="customAdj">
         <input type="number" id="adj-${p.uid}" placeholder="Amount" step="1">
-        <button onclick="hostAdjust('${p.uid}', parseFloat(document.getElementById('adj-${p.uid}').value)||0)"><i class="fa-solid fa-plus"></i> Add</button>
-        <button onclick="hostAdjust('${p.uid}', -(parseFloat(document.getElementById('adj-${p.uid}').value)||0))"><i class="fa-solid fa-minus"></i> Subtract</button>
+        <button onclick="hostAdjust('${p.uid}', parseFloat(document.getElementById('adj-${p.uid}').value)||0)"><i class="fa-solid fa-plus"></i></button>
+        <button onclick="hostAdjust('${p.uid}', -(parseFloat(document.getElementById('adj-${p.uid}').value)||0))"><i class="fa-solid fa-minus"></i></button>
       </div>
-      <div class="btns" style="flex-wrap:wrap;">
+      <div class="btns">
         <button onclick="hostAdjust('${p.uid}', 100)">+100</button>
         <button onclick="hostAdjust('${p.uid}', 500)">+500</button>
         <button onclick="hostAdjust('${p.uid}', 1000)">+1000</button>
-        <button onclick="hostReset('${p.uid}')">Reset to 1000</button>
-        <button class="${s.depositFrozen?'ok':'danger'}" onclick="toggleDepositFreeze('${p.uid}', ${!!s.depositFrozen})">${s.depositFrozen?'✅ Unfreeze deposits':'🚫 Freeze deposits'}</button>
-        <button class="${s.withdrawFrozen?'ok':'danger'}" onclick="toggleWithdrawFreeze('${p.uid}', ${!!s.withdrawFrozen})">${s.withdrawFrozen?'✅ Unfreeze withdrawals':'🚫 Freeze withdrawals'}</button>
+        <button onclick="hostReset('${p.uid}')">Reset</button>
+        <button class="${s.depositFrozen?'ok':'danger'}" onclick="toggleDepositFreeze('${p.uid}', ${!!s.depositFrozen})">${s.depositFrozen?'✅ Unfreeze dep':'🚫 Freeze dep'}</button>
+        <button class="${s.withdrawFrozen?'ok':'danger'}" onclick="toggleWithdrawFreeze('${p.uid}', ${!!s.withdrawFrozen})">${s.withdrawFrozen?'✅ Unfreeze wd':'🚫 Freeze wd'}</button>
         <button class="${s.banned?'ok':'danger'}" onclick="toggleBan('${p.uid}', ${!!s.banned})">${s.banned?'✅ Unban':'🚫 Ban'}</button>
         <button class="${s.frozen?'ok':'danger'}" onclick="toggleFreeze('${p.uid}', ${!!s.frozen})">${s.frozen?'✅ Unfreeze':'🔒 Freeze'}</button>
       </div>
@@ -1713,9 +1811,7 @@ function hostAdjust(uid, amt){
     return db.collection('users').doc(uid).update({ balance: bal });
   }).then(()=>{ showToast('Balance updated', 'success'); loadAllUsersForAdmin(); }).catch(err=>showToast(err.message || 'Could not adjust balance', 'error'));
 }
-function hostReset(uid){
-  db.collection('users').doc(uid).update({ balance: 1000 }).then(()=>{ showToast('Balance reset', 'success'); loadAllUsersForAdmin(); }).catch(err=>showToast(err.message || 'Could not reset balance', 'error'));
-}
+function hostReset(uid){ db.collection('users').doc(uid).update({ balance: 1000 }).then(()=>{ showToast('Balance reset', 'success'); loadAllUsersForAdmin(); }).catch(err=>showToast(err.message || 'Could not reset balance', 'error')); }
 
 const VAMPIRE_SVG = {
   vampire: `<svg viewBox="0 0 24 24" fill="#ff3b4e"><path d="M12 2a10 10 0 0 0-10 10c0 5.52 4.48 10 10 10s10-4.48 10-10A10 10 0 0 0 12 2zm1 15h-2v-2h2v2zm1.5-6.5l-1 2h-3l-1-2h5z"/></svg>`,
@@ -1734,13 +1830,11 @@ const crystalKeys = ['sparkle', 'prism', 'gem', 'diamond'];
 const GRID_WEIGHTS = [0.55, 0.28, 0.12, 0.05];
 let vampireAmount = 20;
 let crystalAmount = 20;
-
 function setAmountForGame(key, value) {
   const minVal = typeof MIN_BET !== 'undefined' ? MIN_BET : 1;
   const amt = Math.max(minVal, parseFloat(value) || minVal);
   if (key === 'wheel') { wheelAmount = amt; document.getElementById('wheelAmtLabel').textContent = wheelAmount.toFixed(2); document.getElementById('wheelCustomAmount').value = wheelAmount; }
   if (key === 'slots') { slotsAmount = amt; document.getElementById('slotsAmtLabel').textContent = slotsAmount.toFixed(2); document.getElementById('slotsCustomAmount').value = slotsAmount; }
-  if (key === 'roulette') { rouletteAmount = amt; }
   if (key === 'coin') { coinAmount = amt; document.getElementById('coinAmtLabel').textContent = coinAmount.toFixed(2); document.getElementById('coinCustomAmount').value = coinAmount; }
   if (key === 'vampire') { vampireAmount = amt; document.getElementById('vampireAmtLabel').textContent = vampireAmount.toFixed(2); document.getElementById('vampireCustomAmount').value = vampireAmount; }
   if (key === 'crystal') { crystalAmount = amt; document.getElementById('crystalAmtLabel').textContent = crystalAmount.toFixed(2); document.getElementById('crystalCustomAmount').value = crystalAmount; }
@@ -1748,44 +1842,26 @@ function setAmountForGame(key, value) {
 }
 function initAmountPads() {
   const buttons = [20, 50, 100, 200, 500];
-  ['wheel', 'slots', 'roulette', 'coin', 'vampire', 'crystal', 'limbo', 'hilo'].forEach(key => {
+  ['wheel', 'slots', 'coin', 'vampire', 'crystal', 'limbo', 'hilo'].forEach(key => {
     const pad = document.getElementById(`${key}AmountPad`); if (!pad) return;
     pad.innerHTML = buttons.map(v => `<button class="amountChip" onclick="setAmountForGame('${key}',${v})">${v}</button>`).join('');
   });
-  ['wheel', 'slots', 'roulette', 'coin', 'vampire', 'crystal', 'limbo'].forEach(key => {
+  ['wheel', 'slots', 'coin', 'vampire', 'crystal', 'limbo'].forEach(key => {
     const input = document.getElementById(`${key}CustomAmount`); if (input) input.addEventListener('change', () => setAmountForGame(key, input.value));
   });
 }
 function weightedPick(float01, weights, keys){
   let cumulative = 0;
-  for (let i=0;i<weights.length;i++){
-    cumulative += weights[i];
-    if (float01 <= cumulative) return keys[i];
-  }
+  for (let i=0;i<weights.length;i++){ cumulative += weights[i]; if (float01 <= cumulative) return keys[i]; }
   return keys[keys.length-1];
 }
 function checkGridWin(board) {
   const lines = [ [0,1,2],[3,4,5],[6,7,8],[0,4,8],[2,4,6] ];
-  for (let line of lines) {
-    if (board[line[0]] === board[line[1]] && board[line[1]] === board[line[2]]) {
-      return { isWin: true, symbol: board[line[0]] };
-    }
-  }
+  for (let line of lines) { if (board[line[0]] === board[line[1]] && board[line[1]] === board[line[2]]) return { isWin: true, symbol: board[line[0]] }; }
   return { isWin: false, symbol: null };
 }
-async function makeWeightedBoard(gameName){
-  const board = [];
-  for (let i=0;i<9;i++){
-    const f = await fairRandom01(gameName + ' cell ' + i);
-    board.push(f);
-  }
-  return board;
-}
-function renderVampireBoard(symbols) {
-  const container = document.getElementById('vampireBoard');
-  if (!container) return;
-  container.innerHTML = symbols.map(key => `<div class="vampireCell">${VAMPIRE_SVG[key]}</div>`).join('');
-}
+async function makeWeightedBoard(gameName){ const board = []; for (let i=0;i<9;i++){ board.push(await fairRandom01(gameName + ' cell ' + i)); } return board; }
+function renderVampireBoard(symbols) { const container = document.getElementById('vampireBoard'); if (!container) return; container.innerHTML = symbols.map(key => `<div class="vampireCell">${VAMPIRE_SVG[key]}</div>`).join(''); }
 async function spinVampire() {
   if (checkFrozen()) return;
   if (!spendBalance(vampireAmount)){ document.getElementById('vampireResult').textContent = MIN_BET_MESSAGE; return; }
@@ -1794,16 +1870,13 @@ async function spinVampire() {
   renderVampireBoard(symbols);
   const winData = checkGridWin(symbols);
   if (winData.isWin) {
-    let mult = 3.0;
-    if (winData.symbol === 'demon') mult = 9.0;
-    if (winData.symbol === 'vampire') mult = 28.0;
+    let mult = 3.0; if (winData.symbol === 'demon') mult = 9.0; if (winData.symbol === 'vampire') mult = 28.0;
     const payout = vampireAmount * mult;
     addBalance(payout); recordWin(payout);
     logBetEntry('Vampire Curse', vampireAmount, `3x ${winData.symbol}`, payout, `${mult}x`);
     document.getElementById('vampireResult').textContent = `🧛 Vampire Curse Hit! +${payout.toFixed(2)} ৳ (${mult}x)`;
   } else {
-    recordLoss();
-    logBetEntry('Vampire Curse', vampireAmount, 'loss', 0, '');
+    recordLoss(); logBetEntry('Vampire Curse', vampireAmount, 'loss', 0, '');
     document.getElementById('vampireResult').textContent = 'No match — try again';
   }
 }
@@ -1816,16 +1889,13 @@ async function spinCrystal() {
   if (container) container.innerHTML = symbols.map(key => `<div class="crystalCell">${CRYSTAL_SVG[key]}</div>`).join('');
   const winData = checkGridWin(symbols);
   if (winData.isWin) {
-    let mult = 3.6;
-    if (winData.symbol === 'gem') mult = 11.0;
-    if (winData.symbol === 'diamond') mult = 34.0;
+    let mult = 3.6; if (winData.symbol === 'gem') mult = 11.0; if (winData.symbol === 'diamond') mult = 34.0;
     const payout = crystalAmount * mult;
     addBalance(payout); recordWin(payout);
     logBetEntry('Crystal Burst', crystalAmount, `3x ${winData.symbol}`, payout, `${mult}x`);
     document.getElementById('crystalResult').textContent = `💎 Crystal Burst! +${payout.toFixed(2)} ৳ (${mult}x)`;
   } else {
-    recordLoss();
-    logBetEntry('Crystal Burst', crystalAmount, 'loss', 0, '');
+    recordLoss(); logBetEntry('Crystal Burst', crystalAmount, 'loss', 0, '');
     document.getElementById('crystalResult').textContent = 'The crystals faded — try again';
   }
 }
@@ -1844,26 +1914,25 @@ function playWinSound(){ [523,659,784,1046].forEach((f,i)=>playTone(f,0.2,'trian
 function playLoseSound(){ playTone(140,0.35,'sawtooth',0.12); }
 function playClickSound(){ playTone(300,0.05,'square',0.05); }
 
-async function makeCrashPoint(){
-  const float = await fairRandom01('Aviator');
-  return crashMultiplierFromFloat(float);
-}
+async function makeCrashPoint(){ const float = await fairRandom01('Aviator'); return crashMultiplierFromFloat(float); }
 
 const GAME = { state:'waiting', mult:1, startTime:0, crashPoint:1 };
-const history = [];
+let history = [];
+try{ history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }catch(e){ history = []; }
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let mockPlayers = [];
 const MOCK_NAMES = ['1*****7103', '1*****2629', '1*****0917', '1*****6570', '1*****9902', '1*****9602', '1*****7593', '1*****0913', '1*****0103'];
-
 function resizeCanvas(){ const wrap=cv.parentElement; if(!wrap.clientWidth) return; cv.width=wrap.clientWidth*devicePixelRatio; cv.height=wrap.clientHeight*devicePixelRatio; cv.style.width=wrap.clientWidth+'px'; cv.style.height=wrap.clientHeight+'px'; ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); drawCurve(GAME.mult); }
 window.addEventListener('resize', resizeCanvas);
-
 const avSlots = [{ amount:20.00, placed:false, cashedOut:false, cashoutAt:null, auto:false, autoTarget:2.00 }, { amount:20.00, placed:false, cashedOut:false, cashoutAt:null, auto:false, autoTarget:2.00 }];
-
 function tierClass(m){ if(m<2) return 'c-low'; if(m<10) return 'c-mid'; return 'c-high'; }
-function pushHistory(m){ history.unshift(m); if(history.length>25) history.pop(); const el=document.getElementById('history'); if(el) el.innerHTML=history.map(m=>`<div class="hchip ${tierClass(m)}">${m.toFixed(2)}x</div>`).join(''); }
-
+function persistHistory(){ try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0,25))); }catch(e){} }
+function renderAviatorHistory(){ const el=document.getElementById('history'); if(el) el.innerHTML=history.map(m=>`<div class="hchip ${tierClass(m)}">${m.toFixed(2)}x</div>`).join(''); }
+// FIXED — history is now persisted to localStorage and re-rendered every
+// time the Aviator screen is (re)entered, so it no longer "disappears"
+// after leaving the section; it survives navigation and page reloads.
+function pushHistory(m){ history.unshift(m); if(history.length>25) history.pop(); persistHistory(); renderAviatorHistory(); }
 function renderAvPanelStructure(i){ const s=avSlots[i]; const el=document.getElementById('panel'+i); if(!el) return; const flying=GAME.state==='flying'; const betting=GAME.state==='waiting'; let btnHTML; if (s.placed && flying && !s.cashedOut){ btnHTML=`<button class="betBtn cashout" id="cashBtn${i}" onclick="cashOut(${i})">CASH OUT<small id="potential${i}">${(s.amount*GAME.mult).toFixed(2)} ৳</small></button>`; } else if (s.placed && !flying){ btnHTML=`<button class="betBtn cancel" onclick="cancelBet(${i})">CANCEL<small>${s.amount.toFixed(2)} ৳</small></button>`; } else if (s.placed && flying && s.cashedOut){ btnHTML=`<button class="betBtn" disabled>CASHED ${s.cashoutAt.toFixed(2)}x<small>+${(s.amount*s.cashoutAt).toFixed(2)} ৳</small></button>`; } else if (!betting){ btnHTML=`<button class="betBtn cancel" disabled>NEXT ROUND<small>wait for betting phase</small></button>`; } else { btnHTML=`<button class="betBtn" onclick="placeBet(${i})">BET<small>${s.amount.toFixed(2)} ৳</small></button>`; } el.innerHTML=`<div class="amtRow"><button onclick="adjustAmt(${i},-1)">−</button><input type="number" step="1" min="20" value="${s.amount.toFixed(2)}" onchange="setAmt(${i}, this.value)" ${s.placed?'disabled':''}><button onclick="adjustAmt(${i},1)">+</button></div><input type="range" min="20" max="500" step="1" value="${s.amount}" oninput="setAmt(${i}, this.value)" ${s.placed?'disabled':''}><div class="quickRow"><button onclick="setAmt(${i}, 20)">20</button><button onclick="setAmt(${i}, 50)">50</button><button onclick="setAmt(${i}, 100)">100</button><button onclick="setAmt(${i}, 500)">500</button></div>${btnHTML}<div class="autoRow"><label><div class="switch ${s.auto?'on':''}" onclick="toggleAuto(${i})"><div class="knob"></div></div> Auto cash out at</label><input class="autoAmt" type="number" step="0.1" min="1.01" value="${s.autoTarget.toFixed(2)}" onchange="setAutoTarget(${i}, this.value)"></div>`; }
 function renderAvPanels(){ for(let i=0;i<2;i++) renderAvPanelStructure(i); }
 function updateAvPanelValue(i){ const s=avSlots[i]; if(!(s.placed && GAME.state==='flying' && !s.cashedOut)) return; const el=document.getElementById('potential'+i); if(el) el.textContent=(s.amount*GAME.mult).toFixed(2)+' ৳'; }
@@ -1876,7 +1945,6 @@ function cancelBet(i){ const s=avSlots[i]; if(!s.placed || GAME.state!=='waiting
 function cashOut(i){ const s=avSlots[i]; if(!s.placed || s.cashedOut || GAME.state!=='flying') return; s.cashedOut=true; s.cashoutAt=GAME.mult; const payout=s.amount*GAME.mult; addBalance(payout); recordWin(payout); logBetEntry('Aviator', s.amount, `cashed ${GAME.mult.toFixed(2)}x`, payout, ''); if(isAviatorActive()) playCashoutSound(); renderAvPanelStructure(i); }
 function flashMessage(msg){ const st=document.getElementById('status'); if(!st) return; st.textContent=msg; setTimeout(()=>{ if(GAME.state) updateStatusText(); },1200); }
 function updateStatusText(){ const st=document.getElementById('status'); if(!st) return; st.textContent = GAME.state==='waiting' ? 'NEXT ROUND STARTING…' : ''; }
-
 function generateMockBets() {
   mockPlayers = [];
   const totalBetsCount = Math.floor(Math.random() * 5) + 50;
@@ -1890,39 +1958,15 @@ function generateMockBets() {
   }
   const poolEl = document.getElementById('totalRoundBet');
   if(poolEl) poolEl.textContent = calculatedPool.toFixed(2) + ' ৳';
-  syncMockUI();
 }
-function syncMockUI() {
-  const listEl = document.getElementById('liveBetsList');
-  if(!listEl) return;
-  listEl.innerHTML = mockPlayers.map(p => {
-    if(p.cashedOut) {
-      return `<div style="display:flex; justify-content:space-between; background:rgba(46,204,113,0.12); padding:4px 8px; border-radius:4px; border-left:3px solid #2ecc71; color:#fff;">
-        <span>👤 ${p.name}</span>
-        <span>Bet: <b>${p.amount} ৳</b> | <span style="color:#2ecc71; font-weight:bold;">Cashed ${p.target.toFixed(2)}x (+${(p.amount*p.target).toFixed(2)} ৳)</span></span>
-      </div>`;
-    } else {
-      return `<div style="display:flex; justify-content:space-between; background:rgba(255,255,255,0.02); padding:4px 8px; border-radius:4px; color:#ccc;">
-        <span>👤 ${p.name}</span>
-        <span>Bet: <b>${p.amount} ৳</b> | <span style="color:#ffb703; font-weight:500;">Flying...</span></span>
-      </div>`;
-    }
-  }).join('');
-}
-
 const BETTING_MS=5000, CRASHED_MS=2500;
 function startWaiting(){
-  GAME.state='waiting';
-  GAME.mult=1;
-  generateMockBets();
-  const ov=document.getElementById('multOverlay');
-  const num=document.getElementById('multNum');
+  GAME.state='waiting'; GAME.mult=1; generateMockBets();
+  const ov=document.getElementById('multOverlay'); const num=document.getElementById('multNum');
   if(ov) ov.classList.remove('crashedState');
   if(num){ num.classList.remove('crashed'); num.textContent='1.00x'; }
-  const st=document.getElementById('status');
-  if(st) st.textContent='NEXT ROUND STARTING…';
-  renderAvPanels();
-  drawCurve(1);
+  const st=document.getElementById('status'); if(st) st.textContent='NEXT ROUND STARTING…';
+  renderAvPanels(); drawCurve(1);
   let remaining=BETTING_MS;
   const bar=setInterval(()=>{ remaining-=100; const s=document.getElementById('status'); if(s) s.textContent=`NEXT ROUND IN ${Math.max(0,remaining/1000).toFixed(1)}s`; if(remaining<=0){ clearInterval(bar); startFlying(); } },100);
 }
@@ -1933,9 +1977,6 @@ function tick(now){
   const t=(now-GAME.startTime)/1000;
   GAME.mult=Math.max(1,growth(t));
   updateEnginePitch(GAME.mult);
-  let mockUpdated = false;
-  mockPlayers.forEach(p => { if(!p.cashedOut && GAME.mult >= p.target && GAME.mult < GAME.crashPoint) { p.cashedOut = true; mockUpdated = true; } });
-  if(mockUpdated) syncMockUI();
   if(GAME.mult>=GAME.crashPoint){ GAME.mult=GAME.crashPoint; drawCurve(GAME.mult); const num=document.getElementById('multNum'); if(num) num.textContent=GAME.mult.toFixed(2)+'x'; doCrash(); return; }
   avSlots.forEach((s,i)=>{ if(s.placed && !s.cashedOut && s.auto && GAME.mult>=s.autoTarget) cashOut(i); else updateAvPanelValue(i); });
   const num=document.getElementById('multNum'); if(num) num.textContent=GAME.mult.toFixed(2)+'x';
@@ -1953,11 +1994,13 @@ function doCrash(){
   setTimeout(()=>{ avSlots.forEach(s=>{ s.placed=false; s.cashedOut=false; s.cashoutAt=null; }); startWaiting(); }, CRASHED_MS);
 }
 function drawCurve(mult){ if(!cv.clientWidth) return; const w=cv.clientWidth, h=cv.clientHeight; if(!w||!h) return; ctx.clearRect(0,0,w,h); ctx.save(); ctx.globalAlpha=0.06; ctx.strokeStyle='#fff'; const cx=w*0.08, cy=h*0.95; for(let a=0;a<10;a++){ ctx.beginPath(); ctx.moveTo(cx,cy); const ang=-Math.PI/2+(a-4.5)*0.12; ctx.lineTo(cx+Math.cos(ang)*Math.max(w,h)*1.4, cy+Math.sin(ang)*Math.max(w,h)*1.4); ctx.stroke(); } ctx.restore(); const padL=w*0.06,padB=h*0.08,padT=h*0.10,padR=w*0.06; const plotW=w-padL-padR, plotH=h-padT-padB; const maxT=Math.log(Math.max(mult,1.01))/0.17; const viewT=Math.max(maxT*1.05,1); const viewMult=Math.max(mult*1.15,2); function pt(t){ const m=growth(t); const x=padL+(t/viewT)*plotW; const y=h-padB-(Math.min(m,viewMult)-1)/(viewMult-1)*plotH; return [x,y]; } ctx.beginPath(); const steps=60; ctx.moveTo(padL,h-padB); let lastX=padL,lastY=h-padB; for(let i=0;i<=steps;i++){ const t=(i/steps)*maxT; const [x,y]=pt(t); ctx.lineTo(x,y); lastX=x; lastY=y; } ctx.lineTo(lastX,h-padB); ctx.closePath(); const grad=ctx.createLinearGradient(0,padT,0,h-padB); grad.addColorStop(0,'rgba(230,57,70,0.85)'); grad.addColorStop(1,'rgba(230,57,70,0.05)'); ctx.fillStyle=grad; ctx.fill(); ctx.beginPath(); ctx.moveTo(padL,h-padB); for(let i=0;i<=steps;i++){ const t=(i/steps)*maxT; const [x,y]=pt(t); ctx.lineTo(x,y); } ctx.strokeStyle='#ff3b4e'; ctx.lineWidth=3; ctx.stroke(); ctx.save(); ctx.translate(lastX,lastY); const dt=0.001; const [px,py]=pt(Math.max(0,maxT-dt)); const angle=Math.atan2(lastY-py,lastX-px); ctx.rotate(angle); ctx.font='22px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('🚀', 0, 0); ctx.restore(); }
+renderAviatorHistory();
 renderAvPanels();
 startWaiting();
 
 let limboAmount = 50;
 let limboHistory = [];
+try{ limboHistory = JSON.parse(localStorage.getItem(LIMBO_HISTORY_KEY) || '[]'); }catch(e){ limboHistory = []; }
 function limboWinChance(target){ return Math.min(0.98, RTP / target); }
 function updateLimboPreview(){
   const target = Math.max(1.01, parseFloat(document.getElementById('limboTarget').value) || 1.01);
@@ -1965,12 +2008,17 @@ function updateLimboPreview(){
   document.getElementById('limboPayoutPreview').textContent = (limboAmount * target).toFixed(2);
 }
 document.getElementById('limboTarget').addEventListener('input', updateLimboPreview);
+function renderLimboHistory(){
+  const el = document.getElementById('limboHistory'); if (!el) return;
+  el.innerHTML = limboHistory.map(h => `<div class="hchip ${h.result >= h.target ? 'win' : 'lose'}">${h.result.toFixed(2)}x ${h.result >= h.target ? '✅' : '❌'}</div>`).join('');
+}
+// FIXED — Limbo round history is now saved to localStorage the same way
+// as Aviator's, and re-rendered on re-entry so it persists too.
 function pushLimboHistory(result, target){
   limboHistory.unshift({ result, target });
   if (limboHistory.length > 25) limboHistory.pop();
-  const el = document.getElementById('limboHistory');
-  if (!el) return;
-  el.innerHTML = limboHistory.map(h => `<div class="hchip ${h.result >= h.target ? 'win' : 'lose'}">${h.result.toFixed(2)}x ${h.result >= h.target ? '✅' : '❌'}</div>`).join('');
+  try{ localStorage.setItem(LIMBO_HISTORY_KEY, JSON.stringify(limboHistory)); }catch(e){}
+  renderLimboHistory();
 }
 async function playLimbo(){
   if (checkFrozen()) return;
@@ -2010,6 +2058,7 @@ async function playLimbo(){
   }, 60);
 }
 updateLimboPreview();
+renderLimboHistory();
 
 const wheelSegs = [
   {label:'0x',  mult:0,   color:'#3a4453', prob: 8},
@@ -2025,12 +2074,10 @@ let wheelAmount = 20;
 let wheelTarget = wheelTargets[0] || 2;
 let wheelSpinning = false;
 let wheelRotation = 0;
-
 function buildWheelSVG(){
   const svg = document.getElementById('wheelSvg');
   const cx = 100, cy = 100, r = 95;
-  let html = '';
-  let angleAcc = 0;
+  let html = ''; let angleAcc = 0;
   wheelSegs.forEach(seg=>{
     const sweep = (seg.prob/100) * 360;
     const a0 = (angleAcc/180)*Math.PI - Math.PI/2;
@@ -2048,8 +2095,7 @@ function buildWheelSVG(){
 }
 buildWheelSVG();
 function initWheelTargetPad(){
-  const pad = document.getElementById('wheelTargetPad');
-  if (!pad) return;
+  const pad = document.getElementById('wheelTargetPad'); if (!pad) return;
   pad.innerHTML = wheelTargets.map(m=>`<button class="amountChip ${m===wheelTarget?'active':''}" onclick="setWheelTarget(${m})">${m}x</button>`).join('');
 }
 function setWheelTarget(m){
@@ -2059,10 +2105,7 @@ function setWheelTarget(m){
 }
 function wheelIndexFromFloat(float01){
   let cumulative = 0;
-  for (let i=0;i<wheelSegs.length;i++){
-    cumulative += wheelSegs[i].prob/100;
-    if (float01 <= cumulative) return i;
-  }
+  for (let i=0;i<wheelSegs.length;i++){ cumulative += wheelSegs[i].prob/100; if (float01 <= cumulative) return i; }
   return wheelSegs.length-1;
 }
 async function spinWheel(){
@@ -2117,50 +2160,32 @@ function generateBoardNumbers() {
   const sequence = [ [3,6,9,12,15,18,21,24,27,30,33,36], [2,5,8,11,14,17,20,23,26,29,32,35], [1,4,7,10,13,16,19,22,25,28,31,34] ];
   sequence.forEach((row, rowIndex) => {
     row.forEach((num, colIndex) => {
-      const colorClass = pocketColor(num) === 'red' ? 'bg-red' : 'bg-black';
+      const isRed = pocketColor(num) === 'red';
       const div = document.createElement('div');
-      div.className = `bet-btn ${colorClass} col-row-${rowIndex + 1}`;
-      div.style.gridColumnStart = colIndex + 2;
+      div.className = 'bet-btn';
+      div.style.cssText = `grid-column:${colIndex+2};grid-row:${rowIndex+1};display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:${isRed?'#E0080B':'#222'};`;
       div.innerText = num;
       div.dataset.zone = `straight_${num}`;
       div.onclick = () => placeBetClick(`straight_${num}`);
-      div.ondragover = (e) => e.preventDefault();
-      div.ondrop = (e) => { e.preventDefault(); const val = parseInt(e.dataTransfer.getData("chipValue")); if(val) addBetToZone(e.target.dataset.zone || e.target.parentElement.dataset.zone, val, e.target); };
       board.appendChild(div);
     });
   });
 }
-document.addEventListener('DOMContentLoaded', generateBoardNumbers);
-function selectChip(amount, element) {
-  currentSelectedChip = amount;
-  document.querySelectorAll('.casino-chip').forEach(el => el.classList.remove('active-chip'));
-  element.classList.add('active-chip');
-}
-function placeBetClick(zoneId) {
-  const target = document.querySelector(`[data-zone="${zoneId}"]`);
-  addBetToZone(zoneId, currentSelectedChip, target);
-}
+generateBoardNumbers();
+function selectChip(amount, element) { currentSelectedChip = amount; document.querySelectorAll('.casino-chip').forEach(el => el.classList.remove('active-chip')); element.classList.add('active-chip'); }
+function placeBetClick(zoneId) { const target = document.querySelector(`[data-zone="${zoneId}"]`); addBetToZone(zoneId, currentSelectedChip, target); }
 function addBetToZone(zoneId, amount, element) {
   if (rouletteSpinning) return;
   if (checkFrozen()) return;
   if(!placedBets[zoneId]) placedBets[zoneId] = 0;
   placedBets[zoneId] += amount;
   let badge = element.querySelector('.bet-badge');
-  if(!badge) { badge = document.createElement('div'); badge.className = 'bet-badge'; element.appendChild(badge); }
+  if(!badge) { badge = document.createElement('div'); badge.className = 'bet-badge'; badge.style.cssText='position:absolute;top:-5px;right:-5px;background:#FFD700;color:#000;font-size:9px;font-weight:900;padding:2px 4px;border-radius:8px;'; element.appendChild(badge); }
   badge.innerText = placedBets[zoneId] >= 1000 ? (placedBets[zoneId]/1000).toFixed(1)+'k' : placedBets[zoneId];
   updateTotalBetDisplay();
 }
-function clearAllBets() {
-  if (rouletteSpinning) return;
-  placedBets = {};
-  document.querySelectorAll('.bet-badge').forEach(badge => badge.remove());
-  updateTotalBetDisplay();
-}
-function updateTotalBetDisplay() {
-  const total = Object.values(placedBets).reduce((acc, val) => acc + val, 0);
-  document.getElementById('rouletteTotalBetAmount').innerText = total;
-  return total;
-}
+function clearAllBets() { if (rouletteSpinning) return; placedBets = {}; document.querySelectorAll('.bet-badge').forEach(badge => badge.remove()); updateTotalBetDisplay(); }
+function updateTotalBetDisplay() { const total = Object.values(placedBets).reduce((acc, val) => acc + val, 0); document.getElementById('rouletteTotalBetAmount').innerText = total; return total; }
 function checkZoneWin(zone, pocket, color) {
   const isOdd = pocket !== 0 && pocket % 2 === 1;
   const isEven = pocket !== 0 && pocket % 2 === 0;
@@ -2192,11 +2217,10 @@ async function spinRoulette() {
   const float = await fairRandom01('Roulette');
   const pocket = Math.min(36, Math.floor(float * 37));
   const color = pocketColor(pocket);
-  rouletteRotation += 1080 + Math.floor(Math.random() * 360);
+  rouletteRotation += 1080 + Math.floor(float*360);
   document.getElementById('rouletteWheel').style.transform = `rotate(${rouletteRotation}deg)`;
   setTimeout(() => {
-    let iconClass = color === 'red' ? 'fa-circle text-danger' : color === 'black' ? 'fa-circle text-dark' : 'fa-circle text-success';
-    document.getElementById('rouletteLastResult').innerHTML = `Landed on <b>${pocket}</b> <i class="fas ${iconClass}"></i> ${color.toUpperCase()}`;
+    document.getElementById('rouletteLastResult').innerHTML = `Landed on <b>${pocket}</b> (${color.toUpperCase()})`;
     let totalWinAmount = 0;
     for (const [zone, amount] of Object.entries(placedBets)) {
       const multiplier = checkZoneWin(zone, pocket, color);
@@ -2206,13 +2230,13 @@ async function spinRoulette() {
       addBalance(totalWinAmount); recordWin(totalWinAmount); playWinSound();
       logBetEntry('Roulette', totalBet, `pocket ${pocket}`, totalWinAmount, '');
       const profit = totalWinAmount - totalBet;
-      document.getElementById('rouletteResult').innerHTML = `<i class="fas fa-trophy"></i> Won ${totalWinAmount.toFixed(2)} ৳ (Profit: ${profit > 0 ? '+'+profit : profit} ৳)`;
-      document.getElementById('rouletteResult').style.color = 'var(--roulette-green)';
+      document.getElementById('rouletteResult').innerHTML = `<i class="fas fa-trophy"></i> Won ${totalWinAmount.toFixed(2)} ৳ (Profit: ${profit > 0 ? '+'+profit.toFixed(2) : profit.toFixed(2)} ৳)`;
+      document.getElementById('rouletteResult').style.color = 'var(--green)';
     } else {
       recordLoss(); playLoseSound();
       logBetEntry('Roulette', totalBet, `pocket ${pocket}`, 0, '');
-      document.getElementById('rouletteResult').innerHTML = '<i class="fas fa-times-circle"></i> House Wins. Better luck next time!';
-      document.getElementById('rouletteResult').style.color = 'var(--roulette-red)';
+      document.getElementById('rouletteResult').innerHTML = '<i class="fas fa-times-circle"></i> House wins this round.';
+      document.getElementById('rouletteResult').style.color = 'var(--red)';
     }
     clearAllBets();
     rouletteSpinning = false;
@@ -2233,12 +2257,8 @@ async function spinSlots(){
   const r2 = weightedPick(await fairRandom01('Slots reel2'), weights, SLOT_SYMBOLS);
   setTimeout(()=>{
     let mult = 0;
-    if (r0===r1 && r1===r2) {
-      const tier = SLOT_SYMBOLS.indexOf(r0);
-      mult = [2.2,3.5,5,8,14,20][tier];
-    } else if (r0===r1 || r1===r2 || r0===r2) {
-      mult = 1.4;
-    }
+    if (r0===r1 && r1===r2) { const tier = SLOT_SYMBOLS.indexOf(r0); mult = [2.2,3.5,5,8,14,20][tier]; }
+    else if (r0===r1 || r1===r2 || r0===r2) { mult = 1.4; }
     const payout = slotsAmount * mult;
     if (payout > 0) {
       addBalance(payout); recordWin(payout); playWinSound();
@@ -2275,7 +2295,7 @@ async function flipCoin(){
       document.getElementById('coinResult').textContent=`😬 ${face.toUpperCase()}! Try again`;
       document.getElementById('coinResult').style.color='var(--red)';
     }
-  }, 900);
+  }, 700);
 }
 
 let hiloBetAmount = 50;
@@ -2322,8 +2342,7 @@ async function hiloGuess(direction){
 function hiloCashOut(){
   if (checkFrozen()) return;
   if (hiloPot<=0) return;
-  addBalance(hiloPot);
-  recordWin(hiloPot);
+  addBalance(hiloPot); recordWin(hiloPot);
   logBetEntry('Hi-Lo', hiloBetAmount, 'cashed out', hiloPot, '');
   showToast(`Cashed out ${hiloPot.toFixed(2)} ৳`, 'success');
   resetHiloUI();
@@ -2350,12 +2369,14 @@ initFirebase();
 renderSportsFeed();
 startLiveOddsFeed();
 initWelcomeBanner();
-
-document.addEventListener('DOMContentLoaded', ()=>{
-  document.querySelectorAll('.casino-chip').forEach(chip => {
-    chip.addEventListener('dragstart', (ev) => { ev.dataTransfer.setData("chipValue", ev.target.dataset.val); });
-  });
-});
+function initWelcomeBanner(){
+  try{ if (sessionStorage.getItem('welcomeBannerDismissed') === '1') return; }catch(e){}
+  const el = document.getElementById('welcomeBanner'); if (el) el.style.display = 'block';
+}
+function dismissWelcomeBanner(){
+  const el = document.getElementById('welcomeBanner'); if (el) el.style.display = 'none';
+  try{ sessionStorage.setItem('welcomeBannerDismissed', '1'); }catch(e){}
+}
 </script>
 </body>
 </html>
