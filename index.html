@@ -933,6 +933,32 @@ async function issueOtp(uid, purpose, email){
   await db.collection('otps').doc(`${uid}_${purpose}`).set({ code, expiresAt: Date.now() + 10*60*1000, purpose, uid });
   return sendOtpEmail(email, code, purpose);
 }
+  /* ---- Withdraw OTP ----
+   This is the function called by the "Send code" button in the
+   withdrawal modal. It checks the user is logged in, then issues
+   a new OTP for the 'withdraw' purpose.
+   ========================================================================= */
+async function sendWithdrawOtp() {
+  const p = currentProfile();
+  if (!p || !currentUser) {
+    showToast('You must be logged in to request a withdrawal code.', 'error');
+    return;
+  }
+  const btn = document.getElementById('withdrawOtpSendBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const ok = await issueOtp(currentUser.uid, 'withdraw', p.email);
+    if (ok) {
+      showToast('Verification code emailed to you (check spam folder too).', 'success');
+    } else {
+      // The issueOtp function already shows a toast on failure
+    }
+  } catch (e) {
+    console.error('sendWithdrawOtp error:', e);
+    showToast('Could not send code – please try again.', 'error');
+  }
+  if (btn) btn.disabled = false;
+}
 async function checkOtp(uid, purpose, inputCode){
   const snap = await db.collection('otps').doc(`${uid}_${purpose}`).get();
   if (!snap.exists) return { ok:false, reason:'No code was requested. Tap "Send code" first.' };
