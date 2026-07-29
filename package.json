@@ -1,7 +1,10 @@
 {
   "name": "bdwin777-backend",
   "version": "1.0.0",
+  "description": "BD win777 API for Resend email",
+  "main": "api/resend.js",
   "dependencies": {
-    "express": "^4.18.2"
+    "express": "^4.18.2",
+    "node-fetch": "^2.6.7"
   }
 }
