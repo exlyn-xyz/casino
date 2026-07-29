@@ -59,7 +59,7 @@
   .promoBanner img{width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--border);}
   .promoCopy h4{margin:0 0 6px;font-size:24px;} .promoCopy p{margin:0;color:var(--muted);line-height:1.5;}
 
-  /* ===== Redesigned Auth Card ===== */
+  /* Auth Card */
   .authCard{background:linear-gradient(145deg,#171d27,#11151c);border:1px solid var(--border);border-radius:18px;padding:0;overflow:hidden;}
   .authHead{padding:20px 20px 0;text-align:center;}
   .authHead .logoCircle{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#a86a00);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:26px;box-shadow:0 8px 20px rgba(255,177,0,.3);}
@@ -83,6 +83,7 @@
   .authSubmitBtn:active{transform:translateY(3px);box-shadow:0 3px 0 #7a5300;}
   .authFootNote{text-align:center;font-size:11px;color:var(--muted);margin-top:12px;line-height:1.5;}
 
+  /* Amount chips etc. */
   .amountPad{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;}
   .amountChip{background:#20272f;border:1px solid var(--border);color:#fff;padding:7px 10px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;}
   .historyList{display:grid;gap:8px;max-height:240px;overflow:auto;}
@@ -290,7 +291,7 @@
   .otpBox{display:flex;gap:8px;align-items:center;}
   .otpBox input{flex:1;text-align:center;letter-spacing:6px;font-size:18px;font-weight:800;background:#0f1319;border:1px solid var(--border);color:#fff;border-radius:8px;padding:10px;}
 
-  /* ===================== GLOBAL MOBILE / RESPONSIVE HARDENING ===================== */
+  /* Mobile adjustments */
   @media (max-width:600px){
     .canvasWrap{height:210px;}
     .wheelBox{width:200px;height:200px;}
@@ -820,22 +821,14 @@
 
 <div class="toast" id="toast"></div>
 
-<!-- ================= EMAIL API (EmailJS) =================
-     Paste your EmailJS Public Key / Service ID / Template ID below and the
-     OTP + verification-resend system starts working immediately — no other
-     code changes needed. Get these from https://www.emailjs.com (free tier
-     is enough for OTP emails). Your template should include the variables
-     {{to_email}} and {{otp_code}} (and optionally {{purpose}}).
-====================================================================== -->
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<!-- ============ RESEND.COM EMAIL API (client‑side) ============ -->
 <script>
-  const EMAILJS_CONFIG = {
-    publicKey:  'YOUR_EMAILJS_PUBLIC_KEY',
-    serviceId:  'YOUR_EMAILJS_SERVICE_ID',
-    templateId: 'YOUR_EMAILJS_TEMPLATE_ID'
+  // ─── CONFIGURE YOUR RESEND CREDENTIALS HERE ───
+  const RESEND_CONFIG = {
+    apiKey: 're_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx', // your Resend API key
+    from: 'Your App <no-reply@yourdomain.com>',
+    templateId: 'your-template-id' // optional – if you use a template
   };
-  const EMAILJS_READY = EMAILJS_CONFIG.publicKey !== 'YOUR_EMAILJS_PUBLIC_KEY';
-  if (EMAILJS_READY && window.emailjs) { emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey }); }
 </script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
@@ -846,24 +839,42 @@ const HOUSE_EDGE_PERCENT = 8;
 const RTP = 1 - HOUSE_EDGE_PERCENT/100;
 
 /* =========================================================================
-   OTP / EMAIL VERIFICATION MODULE
-   - Registration verification uses Firebase Auth's native emailVerification
-     link (no extra API key needed for this part).
-   - Login-2FA and Withdraw codes are 6-digit OTPs generated client-side,
-     stored in Firestore (otps/{uid}_{purpose}) with a 10-minute expiry, and
-     emailed via EmailJS using EMAILJS_CONFIG above.
-   KNOWN LIMITATION: because this file has no dedicated backend, the OTP
-   document is readable by whoever your Firestore rules allow — lock this
-   down in firestore.rules to "allow read, write: if request.auth.uid ==
-   resource.id.split('_')[0]" (or stricter) before handling real money.
+   OTP / EMAIL VERIFICATION MODULE – using Resend.com API
    ========================================================================= */
 function generateOtpCode(){ return String(Math.floor(100000 + Math.random()*900000)); }
 async function sendOtpEmail(toEmail, code, purpose){
-  if (!EMAILJS_READY) { showToast('Email API not configured yet — paste your EmailJS keys at the top of the file.', 'error'); return false; }
-  try{
-    await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, { to_email: toEmail, otp_code: code, purpose: purpose });
+  if (!RESEND_CONFIG.apiKey || RESEND_CONFIG.apiKey === 're_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx') {
+    showToast('Resend API key not set – please configure RESEND_CONFIG at the top of the file.', 'error');
+    return false;
+  }
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${RESEND_CONFIG.apiKey}`
+      },
+      body: JSON.stringify({
+        from: RESEND_CONFIG.from,
+        to: toEmail,
+        subject: `Your ${purpose} code for BD win777`,
+        html: `<p>Your 6‑digit code for <strong>${purpose}</strong> is:</p>
+               <h2 style="font-size:32px;letter-spacing:4px;background:#222;color:#ffb100;padding:12px 20px;display:inline-block;border-radius:8px;">${code}</h2>
+               <p>This code expires in 10 minutes. If you didn't request this, please ignore this email.</p>`
+      })
+    });
+    if (!response.ok) {
+      const err = await response.text();
+      console.error('Resend error:', err);
+      showToast('Email service error – check your API key and from address.', 'error');
+      return false;
+    }
     return true;
-  }catch(e){ console.error(e); showToast('Could not send email — check your EmailJS config.', 'error'); return false; }
+  } catch(e) {
+    console.error(e);
+    showToast('Could not send email – check console.', 'error');
+    return false;
+  }
 }
 async function issueOtp(uid, purpose, email){
   const code = generateOtpCode();
@@ -881,7 +892,7 @@ async function checkOtp(uid, purpose, inputCode){
 }
 
 /* =========================================================================
-   FAIR ENGINE
+   FAIR ENGINE (unchanged)
    ========================================================================= */
 async function sha256Hex(str){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
@@ -1554,7 +1565,7 @@ function submitDepositRequest(){
     if (amt < 1000) { showToast('Minimum withdrawal is 1000 ৳'); return; }
     if (p.balance < amt) { showToast('Insufficient balance'); return; }
     const code = document.getElementById('withdrawOtpInput').value.trim();
-    if (!code) { showToast('Enter the email verification code first (tap "Send code" if you haven\\'t).', 'error'); return; }
+    if (!code) { showToast('Enter the email verification code first (tap "Send code" if you haven\'t).', 'error'); return; }
     checkOtp(currentUser.uid, 'withdraw', code).then(res=>{
       if (!res.ok) { showToast(res.reason, 'error'); return; }
       finalizeRequestSubmit(amt, '');
@@ -1618,13 +1629,6 @@ function renderHostRequestList(){
       </div>
     </div>`).join('');
 }
-/* ============================================================================
-   FIXED — this was the "deposit didn't arrive" bug: the old version approved
-   deposit requests and awarded referral bonuses, but never actually credited
-   the base deposit amount to the player's balance. All balance math for a
-   deposit now happens in ONE tx.update call below so nothing gets lost or
-   silently overwritten by a second write to the same field.
-   ============================================================================ */
 function resolveRequest(id, approve){
   const reqRef = db.collection('requests').doc(id);
   db.runTransaction(async (tx)=>{
@@ -1639,7 +1643,7 @@ function resolveRequest(id, approve){
     const depositor = userSnap.data();
     const bal = depositor.balance || 0;
     if (r.type === 'deposit') {
-      let totalCredit = r.amount;               // base deposit — was previously missing entirely
+      let totalCredit = r.amount;
       const isFirstDeposit = !depositor.referralBonusAwarded;
       if (state.adminSettings.referralEnabled && isFirstDeposit && depositor.referredBy) {
         const referrerRef = db.collection('users').doc(depositor.referredBy);
@@ -1648,7 +1652,7 @@ function resolveRequest(id, approve){
           const referrerBonus = r.amount * ((state.adminSettings.referralBonusPercent || 30) / 100);
           tx.update(referrerRef, { balance: (referrerSnap.data().balance || 0) + referrerBonus });
         }
-        totalCredit += r.amount * 0.5;           // 50% first-deposit bonus to the user
+        totalCredit += r.amount * 0.5;
         tx.update(userRef, { referralBonusAwarded: true });
       }
       tx.update(userRef, { balance: bal + totalCredit });
@@ -1929,9 +1933,6 @@ const avSlots = [{ amount:20.00, placed:false, cashedOut:false, cashoutAt:null, 
 function tierClass(m){ if(m<2) return 'c-low'; if(m<10) return 'c-mid'; return 'c-high'; }
 function persistHistory(){ try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0,25))); }catch(e){} }
 function renderAviatorHistory(){ const el=document.getElementById('history'); if(el) el.innerHTML=history.map(m=>`<div class="hchip ${tierClass(m)}">${m.toFixed(2)}x</div>`).join(''); }
-// FIXED — history is now persisted to localStorage and re-rendered every
-// time the Aviator screen is (re)entered, so it no longer "disappears"
-// after leaving the section; it survives navigation and page reloads.
 function pushHistory(m){ history.unshift(m); if(history.length>25) history.pop(); persistHistory(); renderAviatorHistory(); }
 function renderAvPanelStructure(i){ const s=avSlots[i]; const el=document.getElementById('panel'+i); if(!el) return; const flying=GAME.state==='flying'; const betting=GAME.state==='waiting'; let btnHTML; if (s.placed && flying && !s.cashedOut){ btnHTML=`<button class="betBtn cashout" id="cashBtn${i}" onclick="cashOut(${i})">CASH OUT<small id="potential${i}">${(s.amount*GAME.mult).toFixed(2)} ৳</small></button>`; } else if (s.placed && !flying){ btnHTML=`<button class="betBtn cancel" onclick="cancelBet(${i})">CANCEL<small>${s.amount.toFixed(2)} ৳</small></button>`; } else if (s.placed && flying && s.cashedOut){ btnHTML=`<button class="betBtn" disabled>CASHED ${s.cashoutAt.toFixed(2)}x<small>+${(s.amount*s.cashoutAt).toFixed(2)} ৳</small></button>`; } else if (!betting){ btnHTML=`<button class="betBtn cancel" disabled>NEXT ROUND<small>wait for betting phase</small></button>`; } else { btnHTML=`<button class="betBtn" onclick="placeBet(${i})">BET<small>${s.amount.toFixed(2)} ৳</small></button>`; } el.innerHTML=`<div class="amtRow"><button onclick="adjustAmt(${i},-1)">−</button><input type="number" step="1" min="20" value="${s.amount.toFixed(2)}" onchange="setAmt(${i}, this.value)" ${s.placed?'disabled':''}><button onclick="adjustAmt(${i},1)">+</button></div><input type="range" min="20" max="500" step="1" value="${s.amount}" oninput="setAmt(${i}, this.value)" ${s.placed?'disabled':''}><div class="quickRow"><button onclick="setAmt(${i}, 20)">20</button><button onclick="setAmt(${i}, 50)">50</button><button onclick="setAmt(${i}, 100)">100</button><button onclick="setAmt(${i}, 500)">500</button></div>${btnHTML}<div class="autoRow"><label><div class="switch ${s.auto?'on':''}" onclick="toggleAuto(${i})"><div class="knob"></div></div> Auto cash out at</label><input class="autoAmt" type="number" step="0.1" min="1.01" value="${s.autoTarget.toFixed(2)}" onchange="setAutoTarget(${i}, this.value)"></div>`; }
 function renderAvPanels(){ for(let i=0;i<2;i++) renderAvPanelStructure(i); }
@@ -2012,8 +2013,6 @@ function renderLimboHistory(){
   const el = document.getElementById('limboHistory'); if (!el) return;
   el.innerHTML = limboHistory.map(h => `<div class="hchip ${h.result >= h.target ? 'win' : 'lose'}">${h.result.toFixed(2)}x ${h.result >= h.target ? '✅' : '❌'}</div>`).join('');
 }
-// FIXED — Limbo round history is now saved to localStorage the same way
-// as Aviator's, and re-rendered on re-entry so it persists too.
 function pushLimboHistory(result, target){
   limboHistory.unshift({ result, target });
   if (limboHistory.length > 25) limboHistory.pop();
