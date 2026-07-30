@@ -1,26 +1,26 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
     <title>BD win777</title>
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="BD win777">
-    <meta property="og:description" content="Play exciting games and enjoy the best experience.">
-    <meta property="og:image" content="/logo.png">
-    <meta property="og:url" content="https://bdwin777.vercel.app">
-    <meta property="og:site_name" content="BD win777">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="BD win777">
-    <meta name="twitter:description" content="Play exciting games and enjoy the best experience.">
-    <meta name="twitter:image" content="/logo.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/logo.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/logo.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/logo.png">
-    <link rel="manifest" href="/site.webmanifest">
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="BD win777" />
+    <meta property="og:description" content="Play exciting games and enjoy the best experience." />
+    <meta property="og:image" content="/logo.png" />
+    <meta property="og:url" content="https://bdwin777.vercel.app" />
+    <meta property="og:site_name" content="BD win777" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="BD win777" />
+    <meta name="twitter:description" content="Play exciting games and enjoy the best experience." />
+    <meta name="twitter:image" content="/logo.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/logo.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/logo.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/logo.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <style>
-        /* ===== COMPLETE CSS ===== */
+        /* ===== COMPLETE CSS (Full A-Z) ===== */
         :root {
             --bg: #0a0c10;
             --bg-card: #11151c;
@@ -2749,6 +2749,7 @@
                 <div class="hostSection" style="border-bottom:none;margin-top:16px;padding-bottom:0;">
                     <h4><i class="fa-solid fa-file-invoice"></i> Your recent requests</h4>
                     <div id="myRequestList"></div>
+                    <button onclick="loadMyRequests()" style="margin-top:8px;padding:6px 12px;background:var(--bg-panel2);border:1px solid var(--border);color:#fff;border-radius:6px;cursor:pointer;font-size:12px;">🔄 Refresh</button>
                 </div>
                 <button class="closeModal" onclick="closeModal('depModal')">Close</button>
             </div>
@@ -3602,7 +3603,10 @@
                     snap => {
                         state.myRequests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                         renderMyRequestList();
-                    }).catch(() => {});
+                    }).catch(err => {
+                        console.error('Error loading requests:', err);
+                        showToast('Could not load history', 'error');
+                    });
             }
 
             function renderMyRequestList() {
@@ -4080,7 +4084,6 @@
 
                 try {
                     let response = 'I\'m here to help! Please contact support for complex issues.';
-                    // Try Gemini
                     if (GEMINI_API_KEY && GEMINI_API_KEY !== 'AQ.Ab8RN6JovXDzjzK8ln55V7Kg7VpMGtCNMc-020m1D25iyJYrfQ') {
                         const geminiRes = await fetch(GEMINI_API_URL, {
                             method: 'POST',
@@ -4093,8 +4096,7 @@
                             const data = await geminiRes.json();
                             response = data.candidates?.[0]?.content?.parts?.[0]?.text || response;
                         } else {
-                            const errData = await geminiRes.text();
-                            console.warn('Gemini error:', errData);
+                            console.warn('Gemini API error:', await geminiRes.text());
                             response = "I'm having trouble connecting to my AI brain. Please contact support directly.";
                         }
                     } else {
@@ -4123,6 +4125,7 @@
                     errDiv.className = 'chat-msg bot';
                     errDiv.innerHTML = 'Sorry, I\'m having trouble connecting. Please try again.';
                     messages.appendChild(errDiv);
+                    console.error('Chat error:', e);
                 }
                 btn.disabled = false;
             }
