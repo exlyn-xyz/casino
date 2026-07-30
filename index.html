@@ -1,24 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <title>BD win777</title>
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="BD win777" />
-    <meta property="og:description" content="Play exciting games and enjoy the best experience." />
-    <meta property="og:image" content="images/og-image.png" />
-    <meta property="og:url" content="https://bdwin777.vercel.app" />
-    <meta property="og:site_name" content="BD win777" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="BD win777" />
-    <meta name="twitter:description" content="Play exciting games and enjoy the best experience." />
-    <meta name="twitter:image" content="images/og-image.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png" />
-    <link rel="manifest" href="images/site.webmanifest" />
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="BD win777">
+    <meta property="og:description" content="Play exciting games and enjoy the best experience.">
+    <meta property="og:image" content="/logo.png">
+    <meta property="og:url" content="https://bdwin777.vercel.app">
+    <meta property="og:site_name" content="BD win777">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="BD win777">
+    <meta name="twitter:description" content="Play exciting games and enjoy the best experience.">
+    <meta name="twitter:image" content="/logo.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/logo.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/logo.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/logo.png">
+    <link rel="manifest" href="/site.webmanifest">
     <style>
         /* ===== COMPLETE CSS ===== */
         :root {
@@ -552,6 +552,10 @@
             }
             .gameCard .icon {
                 font-size: 26px;
+            }
+            .modalBox {
+                padding: 16px;
+                max-width: 95vw;
             }
         }
         @media(max-width:480px) {
@@ -1115,6 +1119,8 @@
         .fairBadge:hover {
             border-color: var(--neon-green);
         }
+
+        /* ===== GAME SPECIFIC ===== */
         .history {
             display: flex;
             gap: 6px;
@@ -1737,7 +1743,465 @@
             height: 26px;
         }
 
-        /* ===== RESPONSIVE OVERRIDES ===== */
+        /* ===== ADMIN PANEL STYLES (Fully Responsive) ===== */
+        .hostSection {
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .hostSection:last-child {
+            border-bottom: none;
+        }
+        .hostSection h4 {
+            margin: 0 0 8px;
+            font-size: 13px;
+            color: var(--gold);
+        }
+        .hostRow {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .hostRow select,
+        .hostRow input {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: #fff;
+            border-radius: 6px;
+            padding: 5px 6px;
+            font-size: 12px;
+        }
+        .hostRow button {
+            background: var(--purple);
+            border: none;
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .settingsGrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        @media(max-width:520px) {
+            .settingsGrid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .toggleRow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-panel2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            gap: 8px;
+        }
+        .toggleRow span {
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .bigSwitch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: #2a3340;
+            border-radius: 20px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .bigSwitch.on {
+            background: var(--green-dark);
+        }
+        .bigSwitch .knob {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            background: #fff;
+            border-radius: 50%;
+            transition: left 0.15s;
+        }
+        .bigSwitch.on .knob {
+            left: 23px;
+        }
+        .saveSettingsBtn {
+            width: 100%;
+            padding: 12px 0;
+            margin-top: 12px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(180deg, var(--gold) 0%, #b57a00 100%);
+            color: #111;
+            font-weight: 800;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .reqRow {
+            background: var(--bg-panel2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+        .reqRow .top {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .reqRow .btns {
+            display: flex;
+            gap: 6px;
+        }
+        .reqRow .btns button {
+            flex: 1;
+            border: none;
+            padding: 6px 0;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 11px;
+            cursor: pointer;
+            color: #fff;
+        }
+        .approveBtn {
+            background: var(--green-dark);
+        }
+        .denyBtn {
+            background: var(--red-dark);
+        }
+        .adminOverview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+        .adminOverview .ov {
+            background: var(--bg-panel2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px;
+            text-align: center;
+        }
+        .adminOverview .ov .n {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--gold);
+        }
+        .adminOverview .ov .l {
+            font-size: 9px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-top: 2px;
+        }
+        .adminSearch {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: #fff;
+            border-radius: 10px;
+            padding: 11px 14px;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        .plyRow {
+            display: flex;
+            align-items: stretch;
+            flex-direction: column;
+            background: var(--bg-panel2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            gap: 6px;
+        }
+        .plyRow .nm {
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .plyRow .bal {
+            color: var(--gold);
+            font-weight: 800;
+            font-size: 14px;
+        }
+        .plyRow .btns {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .plyRow .btns button {
+            background: #26303c;
+            border: 1px solid var(--border);
+            color: #fff;
+            min-width: 36px;
+            height: 32px;
+            padding: 0 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .plyRow .btns button:hover {
+            background: #2f3b49;
+        }
+        .plyRow .btns button.danger {
+            background: var(--red-dark);
+        }
+        .plyRow .btns button.danger:hover {
+            background: #8c1a29;
+        }
+        .plyRow .btns button.ok {
+            background: var(--green-dark);
+        }
+        .plyRow .btns button.ok:hover {
+            background: #0c9e42;
+        }
+        .plyRow .customAdj {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .plyRow .customAdj input {
+            width: 64px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: #fff;
+            border-radius: 8px;
+            padding: 8px 6px;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        /* Deposit/Withdraw */
+        .payMethodGrid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .methodCard {
+            background: var(--bg-panel2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 11px;
+            transition: var(--transition);
+        }
+        .methodCard.active {
+            border-color: var(--gold);
+            color: #fff;
+            box-shadow: inset 0 0 0 1px rgba(245, 166, 35, 0.2);
+        }
+        .guideBox {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin: 10px 0;
+            display: grid;
+            gap: 8px;
+        }
+        .guideStep {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .guideStep b {
+            color: #fff;
+            min-width: 24px;
+        }
+        .depTabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        .depTabs button {
+            flex: 1;
+            background: var(--bg-panel2);
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 0;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .depTabs button.active {
+            background: #2d3846;
+            color: #fff;
+        }
+        .field {
+            display: grid;
+            gap: 6px;
+        }
+        .field label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .field input,
+        .field select {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: #fff;
+            border-radius: 8px;
+            padding: 9px 10px;
+            font-size: 13px;
+            width: 100%;
+        }
+        .splitStack {
+            display: grid;
+            gap: 10px;
+        }
+
+        /* Notifications */
+        .notifActions {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .notifActions button {
+            background: var(--bg-panel2);
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            flex: 1;
+            transition: var(--transition);
+        }
+        .notifActions button:hover {
+            background: #2a3340;
+        }
+        .notifActions .deleteAll {
+            background: var(--red-dark);
+            border-color: var(--red);
+        }
+        .notifActions .markAllRead {
+            background: var(--green-dark);
+            border-color: var(--green);
+        }
+        .notifItem {
+            background: var(--bg-panel2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+            font-size: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 4px;
+        }
+        .notifItem .time {
+            color: var(--text-muted);
+            font-size: 10px;
+        }
+        .notifItem .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            margin-right: 6px;
+        }
+        .notifItem .badge.admin {
+            background: var(--purple);
+            color: #fff;
+        }
+        .notifItem .badge.user {
+            background: var(--gold);
+            color: #111;
+        }
+        .notifItem .msg {
+            flex: 1 1 100%;
+            margin: 2px 0;
+        }
+        .verifyBanner {
+            background: rgba(245, 166, 35, 0.12);
+            border: 1px solid rgba(245, 166, 35, 0.3);
+            color: var(--gold);
+            font-size: 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .verifyBanner button {
+            background: var(--gold);
+            border: none;
+            color: #111;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .otpBox {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .otpBox input {
+            flex: 1;
+            text-align: center;
+            letter-spacing: 6px;
+            font-size: 18px;
+            font-weight: 800;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: #fff;
+            border-radius: 8px;
+            padding: 10px;
+        }
+        .rigTag {
+            display: inline-block;
+            background: #3a2557;
+            color: #c9a2ff;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 5px;
+            margin-left: 6px;
+        }
+        .adminBadge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(0, 200, 83, 0.12);
+            color: var(--green);
+            font-size: 11px;
+            font-weight: 800;
+            border: 1px solid rgba(0, 200, 83, 0.2);
+            margin-bottom: 8px;
+        }
+
+        /* Responsive extra */
         @media (max-width:600px) {
             .canvasWrap {
                 height: 210px;
@@ -1780,6 +2244,7 @@
             }
             .modalBox {
                 padding: 16px;
+                max-width: 95vw;
             }
         }
         @media (max-width:380px) {
@@ -1813,7 +2278,7 @@
         <!-- ===== TOPBAR ===== -->
         <div class="topbar">
             <div class="brand" onclick="goHome()">
-                <img class="brandLogo" src="./images%20(2).png" alt="bdwin777" />BD win777
+                <img class="brandLogo" src="/logo.png" alt="bdwin777" />BD win777
             </div>
             <div class="topRight">
                 <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')">
@@ -1832,7 +2297,7 @@
         <!-- ===== LOBBY ===== -->
         <div class="screen active" id="screen-lobby">
             <div class="lobbyCard promoBanner">
-                <img src="./images%20(1).png" alt="Promotion banner" />
+                <img src="/bnr.png" alt="Promotion banner" />
                 <div class="promoCopy">
                     <h4>Welcome to BD win777</h4>
                     <p>Register in seconds, fund your account, and play live sportsbook plus casino games with provably fair RNG.</p>
@@ -2465,16 +2930,21 @@
             // ===== RESEND API HELPERS =====
             // ============================================================
             async function callResendApi(payload) {
-                const res = await fetch(RESEND_API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (!res.ok) {
-                    const errText = await res.text();
-                    throw new Error(errText || 'Email service error');
+                try {
+                    const res = await fetch(RESEND_API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) {
+                        const errText = await res.text();
+                        throw new Error(errText || 'Email service error (HTTP ' + res.status + ')');
+                    }
+                    return res.json();
+                } catch (e) {
+                    console.error('Resend fetch error:', e);
+                    throw new Error('Could not reach email server. Please check your backend deployment.');
                 }
-                return res.json();
             }
 
             async function sendOtpEmail(toEmail, code, purpose) {
@@ -2482,7 +2952,6 @@
                     await callResendApi({ action: 'sendOtp', to: toEmail, code, purpose });
                     return true;
                 } catch (e) {
-                    console.error('Resend error:', e);
                     showToast('Email error: ' + e.message, 'error');
                     return false;
                 }
@@ -2493,7 +2962,6 @@
                     await callResendApi({ action: 'sendVerification', to: toEmail, name });
                     return true;
                 } catch (e) {
-                    console.error('Resend error:', e);
                     showToast('Email error: ' + e.message, 'error');
                     return false;
                 }
@@ -3018,6 +3486,7 @@
                 const ok = await issueOtp(currentUser.uid, 'withdraw', p.email);
                 btn.disabled = false;
                 if (ok) showToast('Verification code emailed.', 'success');
+                else showToast('Failed to send code. Check backend.', 'error');
             }
 
             // ============================================================
@@ -3611,6 +4080,7 @@
 
                 try {
                     let response = 'I\'m here to help! Please contact support for complex issues.';
+                    // Try Gemini
                     if (GEMINI_API_KEY && GEMINI_API_KEY !== 'AQ.Ab8RN6JovXDzjzK8ln55V7Kg7VpMGtCNMc-020m1D25iyJYrfQ') {
                         const geminiRes = await fetch(GEMINI_API_URL, {
                             method: 'POST',
@@ -3622,8 +4092,13 @@
                         if (geminiRes.ok) {
                             const data = await geminiRes.json();
                             response = data.candidates?.[0]?.content?.parts?.[0]?.text || response;
+                        } else {
+                            const errData = await geminiRes.text();
+                            console.warn('Gemini error:', errData);
+                            response = "I'm having trouble connecting to my AI brain. Please contact support directly.";
                         }
                     } else {
+                        // Fallback
                         const fallbacks = [
                             'Welcome to BD win777! How can I help you today?',
                             'You can deposit via Bkash, Nagad, or Rocket. Check the wallet icon.',
