@@ -20,7 +20,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/logo.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <style>
-        /* ===== COMPLETE CSS (Optimized & Mobile Responsive) ===== */
+        /* ===== COMPLETE CSS ===== */
         :root {
             --bg: #0a0c10;
             --bg-panel: #161b22;
@@ -30,8 +30,8 @@
             --text: #e8ecf1;
             --text-muted: #7c8798;
             --gold: #f5a623;
-            --gold-dim: rgba(245, 166, 35, 0.15);
-            --gold-glow: rgba(245, 166, 35, 0.3);
+            --gold-dim: rgba(245,166,35,0.15);
+            --gold-glow: rgba(245,166,35,0.3);
             --neon-blue: #00d4ff;
             --neon-purple: #8a3ffc;
             --neon-green: #00e676;
@@ -927,7 +927,7 @@
             // ============================================================
             // ===== CONFIGURATION =====
             // ============================================================
-            const RESEND_API_URL = '/api/resend';
+            const RESEND_API_URL = '/api/email';   // changed from /api/resend
             const CHAT_API_URL = '/api/chat';
 
             const firebaseConfig = {
@@ -988,7 +988,7 @@
             }
 
             // ============================================================
-            // ===== RESEND API HELPERS =====
+            // ===== RESEND API HELPERS (now uses /api/email) =====
             // ============================================================
             async function callResendApi(payload) {
                 try {
