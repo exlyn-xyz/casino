@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 
-// আপনার Gemini API key (প্রয়োজনমতো পরিবর্তন করুন)
 const GEMINI_API_KEY = 'AIzaSyA08UIa8C4v-iWKhXkZDfD5zCbON0_9RNs';
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`;
 
