@@ -1,7 +1,17 @@
 {
-  "name": "bdwin777-email-api",
+  "name": "bdwin777",
   "version": "1.0.0",
+  "description": "BD win777 - Casino Platform with API",
+  "main": "api/index.js",
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "node api/index.js",
+    "deploy": "vercel --prod"
+  },
   "dependencies": {
     "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "vercel": "^28.0.0"
   }
 }
