@@ -1,10 +1,11 @@
 const express = require('express');
-const router = express.Router();
+const app = express();
+app.use(express.json());
 
 const RESEND_API_KEY = 're_KrasF8wn_LAVd6bp6guNkR4f9tLNU4GvH';
 const FROM_EMAIL = 'BD win777 <noreply@bdwin777.site>';
 
-router.post('/', async (req, res) => {
+app.post('/', async (req, res) => {
     try {
         const { action, to, code, purpose, name } = req.body;
         if (!to) {
@@ -24,7 +25,6 @@ router.post('/', async (req, res) => {
             `;
             await sendResendEmail(to, subject, html);
             return res.json({ success: true, message: 'OTP email sent' });
-
         } else if (action === 'sendVerification') {
             const subject = 'Verify your email for BD win777';
             const html = `
@@ -60,4 +60,4 @@ async function sendResendEmail(to, subject, html) {
     return true;
 }
 
-module.exports = router;
+module.exports = app;
