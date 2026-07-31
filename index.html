@@ -1,229 +1,201 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>API Test - BD win777</title>
-  <style>
-    body {
-      background: #0a0c10;
-      color: #e8ecf1;
-      font-family: 'Segoe UI', Roboto, sans-serif;
-      padding: 2rem;
-      max-width: 700px;
-      margin: 0 auto;
-    }
-    h1 {
-      color: #f5a623;
-      border-bottom: 1px solid #2a3340;
-      padding-bottom: 0.5rem;
-    }
-    .test-section {
-      background: #161b22;
-      border: 1px solid #2a3340;
-      border-radius: 12px;
-      padding: 1.5rem;
-      margin: 1.5rem 0;
-    }
-    h2 {
-      color: #f5a623;
-      font-size: 1.2rem;
-      margin-top: 0;
-    }
-    label {
-      display: block;
-      margin: 0.75rem 0 0.25rem;
-      font-weight: 600;
-      color: #7c8798;
-      font-size: 0.9rem;
-    }
-    input, textarea {
-      width: 100%;
-      padding: 0.6rem;
-      background: #0f1319;
-      border: 1px solid #2a3340;
-      color: #fff;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      box-sizing: border-box;
-    }
-    input:focus, textarea:focus {
-      outline: none;
-      border-color: #f5a623;
-    }
-    button {
-      margin-top: 1rem;
-      padding: 0.7rem 1.5rem;
-      background: linear-gradient(135deg, #f5a623, #b57a00);
-      border: none;
-      border-radius: 8px;
-      color: #111;
-      font-weight: 700;
-      cursor: pointer;
-      font-size: 1rem;
-      transition: 0.2s;
-    }
-    button:hover {
-      transform: scale(1.02);
-      box-shadow: 0 0 20px rgba(245, 166, 35, 0.3);
-    }
-    .result {
-      background: #0f1319;
-      border: 1px solid #2a3340;
-      border-radius: 8px;
-      padding: 0.8rem;
-      margin-top: 0.8rem;
-      white-space: pre-wrap;
-      word-break: break-all;
-      font-family: monospace;
-      font-size: 0.9rem;
-      max-height: 200px;
-      overflow: auto;
-    }
-    .status-ok {
-      border-left: 4px solid #00c853;
-    }
-    .status-error {
-      border-left: 4px solid #ff3b4e;
-    }
-    .note {
-      color: #7c8798;
-      font-size: 0.9rem;
-      margin-top: 0.5rem;
-    }
-    .badge {
-      display: inline-block;
-      background: #2a3340;
-      padding: 0.2rem 0.6rem;
-      border-radius: 30px;
-      font-size: 0.8rem;
-      margin-left: 0.5rem;
-    }
-  </style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BD win777 - API Test</title>
+    <style>
+        body {
+            background: #0a0c10;
+            color: #e8ecf1;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            padding: 20px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #f5a623;
+            border-bottom: 1px solid #2a3340;
+            padding-bottom: 10px;
+        }
+        .test-section {
+            background: #161b22;
+            border: 1px solid #2a3340;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        h2 {
+            color: #f5a623;
+            font-size: 18px;
+            margin-top: 0;
+        }
+        label {
+            display: block;
+            margin: 10px 0 5px;
+            font-weight: 600;
+            color: #7c8798;
+        }
+        input,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            background: #0f1319;
+            border: 1px solid #2a3340;
+            color: #fff;
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #f5a623;
+        }
+        button {
+            margin-top: 10px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #f5a623, #b57a00);
+            border: none;
+            border-radius: 8px;
+            color: #111;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(245, 166, 35, 0.3);
+        }
+        .result {
+            background: #0f1319;
+            border: 1px solid #2a3340;
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 13px;
+            max-height: 200px;
+            overflow: auto;
+        }
+        .status-ok {
+            border-left: 4px solid #00c853;
+        }
+        .status-error {
+            border-left: 4px solid #ff3b4e;
+        }
+        .note {
+            color: #7c8798;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+        .badge {
+            display: inline-block;
+            background: #2a3340;
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .success {
+            color: #00c853;
+        }
+        .error {
+            color: #ff3b4e;
+        }
+    </style>
 </head>
 <body>
 
-  <h1>🧪 BD win777 API Tester</h1>
-  <p class="note">
-    Use this page to verify that your <strong>/api/chat</strong> and <strong>/api/resend</strong> endpoints are working.
-    If you get a 404, the API routes are not deployed correctly.
-  </p>
+    <h1>🧪 BD win777 API Tester</h1>
+    <p class="note">
+        Use this page to verify your <strong>/api/chat</strong> and <strong>/api/resend</strong> endpoints.
+        If you get a 404, the API routes are not deployed correctly.
+    </p>
 
-  <!-- ===== CHAT TEST ===== -->
-  <div class="test-section">
-    <h2>💬 Chat API <span class="badge">POST /api/chat</span></h2>
-    <label for="chatMessage">Your message</label>
-    <input type="text" id="chatMessage" value="Hello, how can I deposit?" placeholder="Ask something..." />
-    <button id="testChatBtn">Send to Chat API</button>
-    <div id="chatResult" class="result">Waiting for response...</div>
-  </div>
+    <!-- CHAT TEST -->
+    <div class="test-section">
+        <h2>💬 Chat API <span class="badge">POST /api/chat</span></h2>
+        <label for="chatMessage">Your message</label>
+        <input type="text" id="chatMessage" value="Hello, how can I deposit?" />
+        <button id="testChatBtn">Send to Chat API</button>
+        <div id="chatResult" class="result">Waiting for response...</div>
+    </div>
 
-  <!-- ===== RESEND (OTP) TEST ===== -->
-  <div class="test-section">
-    <h2>📧 Resend (OTP) API <span class="badge">POST /api/resend</span></h2>
-    <label for="resendEmail">Email</label>
-    <input type="email" id="resendEmail" value="test@example.com" placeholder="Your email address" />
-    <label for="resendCode">6-digit code (test)</label>
-    <input type="text" id="resendCode" value="123456" maxlength="6" placeholder="123456" />
-    <label for="resendPurpose">Purpose</label>
-    <input type="text" id="resendPurpose" value="test" placeholder="withdraw, login, etc." />
-    <button id="testResendBtn">Send OTP Email</button>
-    <div id="resendResult" class="result">Waiting for response...</div>
-    <p class="note">⚠️ Make sure your domain is verified on Resend, otherwise emails will only go to @resend.dev addresses.</p>
-  </div>
+    <!-- RESEND TEST -->
+    <div class="test-section">
+        <h2>📧 Resend (OTP) API <span class="badge">POST /api/resend</span></h2>
+        <label for="resendEmail">Email</label>
+        <input type="email" id="resendEmail" value="test@example.com" />
+        <label for="resendCode">6-digit code</label>
+        <input type="text" id="resendCode" value="123456" maxlength="6" />
+        <label for="resendPurpose">Purpose</label>
+        <input type="text" id="resendPurpose" value="test" />
+        <button id="testResendBtn">Send OTP Email</button>
+        <div id="resendResult" class="result">Waiting for response...</div>
+        <p class="note">⚠️ Make sure your domain is verified on Resend, otherwise emails only go to @resend.dev addresses.</p>
+    </div>
 
-  <script>
-    (function() {
-      // DOM refs
-      const chatMessage = document.getElementById('chatMessage');
-      const chatResult = document.getElementById('chatResult');
-      const testChatBtn = document.getElementById('testChatBtn');
+    <script>
+        // === CHAT ===
+        document.getElementById('testChatBtn').addEventListener('click', async () => {
+            const msg = document.getElementById('chatMessage').value.trim();
+            const result = document.getElementById('chatResult');
+            if (!msg) { result.textContent = 'Please enter a message.'; return; }
+            result.textContent = '⏳ Sending...';
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    result.className = 'result status-ok';
+                    result.textContent = '✅ Success!\n\n' + JSON.stringify(data, null, 2);
+                } else {
+                    result.className = 'result status-error';
+                    result.textContent = '❌ HTTP ' + res.status + '\n\n' + JSON.stringify(data, null, 2);
+                }
+            } catch (err) {
+                result.className = 'result status-error';
+                result.textContent = '❌ Network error: ' + err.message;
+            }
+        });
 
-      const resendEmail = document.getElementById('resendEmail');
-      const resendCode = document.getElementById('resendCode');
-      const resendPurpose = document.getElementById('resendPurpose');
-      const resendResult = document.getElementById('resendResult');
-      const testResendBtn = document.getElementById('testResendBtn');
-
-      // Helper to set result
-      function setResult(el, status, message, data) {
-        let className = 'result';
-        if (status === 'ok') className += ' status-ok';
-        else if (status === 'error') className += ' status-error';
-        el.className = className;
-        let content = message;
-        if (data) {
-          content += '\n\n📦 Response:\n' + JSON.stringify(data, null, 2);
-        }
-        el.textContent = content;
-      }
-
-      // === CHAT ===
-      testChatBtn.addEventListener('click', async () => {
-        const msg = chatMessage.value.trim();
-        if (!msg) {
-          setResult(chatResult, 'error', 'Please enter a message.');
-          return;
-        }
-        setResult(chatResult, '', '⏳ Sending request...');
-        try {
-          const res = await fetch('/api/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: msg })
-          });
-          const data = await res.json();
-          if (res.ok) {
-            setResult(chatResult, 'ok', '✅ Success!', data);
-          } else {
-            setResult(chatResult, 'error', `❌ HTTP ${res.status} - ${data.error || 'Unknown error'}`, data);
-          }
-        } catch (err) {
-          setResult(chatResult, 'error', `❌ Network error: ${err.message}`);
-        }
-      });
-
-      // === RESEND (OTP) ===
-      testResendBtn.addEventListener('click', async () => {
-        const email = resendEmail.value.trim();
-        const code = resendCode.value.trim();
-        const purpose = resendPurpose.value.trim();
-        if (!email) {
-          setResult(resendResult, 'error', 'Please enter an email address.');
-          return;
-        }
-        if (!code || code.length !== 6) {
-          setResult(resendResult, 'error', 'Please enter a 6-digit code.');
-          return;
-        }
-        if (!purpose) {
-          setResult(resendResult, 'error', 'Please enter a purpose.');
-          return;
-        }
-        setResult(resendResult, '', '⏳ Sending OTP email...');
-        try {
-          const res = await fetch('/api/resend', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'sendOtp',
-              to: email,
-              code: code,
-              purpose: purpose
-            })
-          });
-          const data = await res.json();
-          if (res.ok) {
-            setResult(resendResult, 'ok', '✅ Email sent successfully!', data);
-          } else {
-            setResult(resendResult, 'error', `❌ HTTP ${res.status} - ${data.error || 'Unknown error'}`, data);
-          }
-        } catch (err) {
-          setResult(resendResult, 'error', `❌ Network error: ${err.message}`);
-        }
-      });
-    })();
-  </script>
+        // === RESEND ===
+        document.getElementById('testResendBtn').addEventListener('click', async () => {
+            const email = document.getElementById('resendEmail').value.trim();
+            const code = document.getElementById('resendCode').value.trim();
+            const purpose = document.getElementById('resendPurpose').value.trim();
+            const result = document.getElementById('resendResult');
+            if (!email) { result.textContent = 'Please enter an email.'; return; }
+            if (!code || code.length !== 6) { result.textContent = 'Please enter a 6-digit code.'; return; }
+            if (!purpose) { result.textContent = 'Please enter a purpose.'; return; }
+            result.textContent = '⏳ Sending...';
+            try {
+                const res = await fetch('/api/resend', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'sendOtp', to: email, code, purpose })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    result.className = 'result status-ok';
+                    result.textContent = '✅ Email sent!\n\n' + JSON.stringify(data, null, 2);
+                } else {
+                    result.className = 'result status-error';
+                    result.textContent = '❌ HTTP ' + res.status + '\n\n' + JSON.stringify(data, null, 2);
+                }
+            } catch (err) {
+                result.className = 'result status-error';
+                result.textContent = '❌ Network error: ' + err.message;
+            }
+        });
+    </script>
 
 </body>
 </html>
