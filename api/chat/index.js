@@ -5,7 +5,8 @@ app.use(express.json());
 const GEMINI_API_KEY = 'AIzaSyA08UIa8C4v-iWKhXkZDfD5zCbON0_9RNs';
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`;
 
-app.post('/', async (req, res) => {
+// ✅ Use '*' to match any path (including /api/chat)
+app.post('*', async (req, res) => {
     try {
         const { message } = req.body;
         if (!message) {
