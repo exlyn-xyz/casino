@@ -4,6 +4,9 @@ const router = express.Router();
 const GEMINI_API_KEY = 'AIzaSyA08UIa8C4v-iWKhXkZDfD5zCbON0_9RNs';
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`;
 
+// Vercel-এ fetch কাজ করার জন্য polyfill
+const fetch = require('node-fetch');
+
 router.post('/', async (req, res) => {
     try {
         const { message } = req.body;
