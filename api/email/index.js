@@ -39,6 +39,9 @@ router.post('/', async (req, res) => {
     }
 });
 
+// Vercel-এ fetch কাজ করার জন্য polyfill (যদি Node 18 না হয়)
+const fetch = require('node-fetch');
+
 async function sendResendEmail(to, subject, html) {
     const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
