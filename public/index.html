@@ -9,7 +9,7 @@
     <meta property="og:title" content="BD win777" />
     <meta property="og:description" content="Play exciting games and enjoy the best experience." />
     <meta property="og:image" content="/logo.png" />
-    <meta property="og:url" content="https://bdwin777.vercel.app" />
+    <meta property="og:url" content="https://bdwin777.site" />
     <meta property="og:site_name" content="BD win777" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="BD win777" />
@@ -929,6 +929,7 @@
             // ============================================================
             const RESEND_API_URL = '/api/email';   // changed from /api/resend
             const CHAT_API_URL = '/api/chat';
+            const VERIFY_API_URL = '/api/verify';
 
             const firebaseConfig = {
                 apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
@@ -1018,9 +1019,15 @@
                 }
             }
 
-            async function sendVerificationEmail(toEmail, name) {
+            // UPDATED: sendVerification now includes uid
+            async function sendVerificationEmail(toEmail, name, uid) {
                 try {
-                    await callResendApi({ action: 'sendVerification', to: toEmail, name });
+                    await callResendApi({
+                        action: 'sendVerification',
+                        to: toEmail,
+                        name: name,
+                        uid: uid
+                    });
                     return true;
                 } catch (e) {
                     showToast('Email error: ' + e.message, 'error');
@@ -1152,6 +1159,7 @@
                     <div class="authFootNote">${isRegister ? 'By creating an account you agree to play responsibly. We\'ll email you a verification link right after signup.' : 'Forgot your password? Contact support from the Deposit/Withdraw screen note.'}</div>`;
             }
 
+            // UPDATED: registerAccount now sends custom verification email with UID
             async function registerAccount() {
                 const username = document.getElementById('authUsername')?.value.trim() || '';
                 const email = document.getElementById('authEmail')?.value.trim() || '';
@@ -1179,11 +1187,13 @@
                         betHistory: [], referralCode: generateReferralCode(username), referredBy, referralBonusAwarded: false,
                         phone: '', role: 'user',
                         status: { depositFrozen: false, withdrawFrozen: false, banned: false, frozen: false, banReason: '', freezeReason: '' },
+                        emailVerified: false, // custom flag
                         createdAt: Date.now()
                     };
                     await db.collection('users').doc(uid).set(profile);
-                    await sendVerificationEmail(email, username);
-                    showToast('Account created! Verification email sent.', 'success');
+                    // Send custom verification email with UID
+                    await sendVerificationEmail(email, username, uid);
+                    showToast('Account created! Check your email for verification link.', 'success');
                 } catch (err) {
                     showToast(err.message || 'Could not create account', 'error');
                 }
@@ -1375,8 +1385,9 @@
                 const entryEl = document.getElementById('settingsReferralEntry');
                 if (p.referredBy) entryEl.innerHTML = `<div class="hostNote">You joined using a referral code — you'll get a 50% bonus on your first deposit.</div>`;
                 else entryEl.innerHTML = `<div class="hostRow" style="margin-top:8px;"><input type="text" id="enterReferralCode" class="smallInput" placeholder="Have a friend's code? Enter it" style="flex:1;"><button onclick="applyReferralCodeNow()">Apply</button></div>`;
-                document.getElementById('emailVerifyStatusNote').textContent = currentUser?.emailVerified ? '✅ Your email is verified.' : '⚠️ Your email is not verified yet.';
-                document.getElementById('emailVerifyStatusNote').style.color = currentUser?.emailVerified ? 'var(--green)' : 'var(--gold)';
+                // Show email verification status using Firestore's emailVerified field
+                document.getElementById('emailVerifyStatusNote').textContent = p.emailVerified ? '✅ Your email is verified.' : '⚠️ Your email is not verified yet.';
+                document.getElementById('emailVerifyStatusNote').style.color = p.emailVerified ? 'var(--green)' : 'var(--gold)';
             }
 
             let pendingAvatar = null;
@@ -1430,13 +1441,14 @@
             }
 
             // ============================================================
-            // ===== EMAIL VERIFICATION =====
+            // ===== EMAIL VERIFICATION (custom) =====
             // ============================================================
             function maybeShowVerifyBanner() {
                 const slot = document.getElementById('verifyBannerSlot');
                 if (!slot) return;
-                if (currentUser && !currentUser.emailVerified) {
-                    slot.innerHTML = `<div class="verifyBanner"><span><i class="fa-solid fa-triangle-exclamation"></i> Please verify your email to unlock deposits and withdrawals.</span><button onclick="openEmailVerifyModal()">Verify now</button></div>`;
+                const p = currentProfile();
+                if (p && !p.emailVerified) {
+                    slot.innerHTML = `<div class="verifyBanner"><span><i class="fa-solid fa-triangle-exclamation"></i> Please verify your email to unlock deposits and withdrawals.</span><button onclick="resendVerificationEmail()">Resend verification email</button></div>`;
                 } else {
                     slot.innerHTML = '';
                 }
@@ -1447,27 +1459,36 @@
                 openModal('emailVerifyModal');
             }
 
+            // UPDATED: resend verification with UID
             function resendVerificationEmail() {
                 if (!currentUser) return;
                 const p = currentProfile();
                 if (!p) return;
-                sendVerificationEmail(currentUser.email, p.name)
+                sendVerificationEmail(currentUser.email, p.name, currentUser.uid)
                     .then(() => { showToast('Verification email sent.', 'success'); })
                     .catch(err => showToast(err.message || 'Could not send', 'error'));
             }
 
+            // Check if email is verified by calling the verification endpoint manually or just reloading profile
             function checkEmailVerifiedNow() {
                 if (!currentUser) return;
-                currentUser.reload().then(() => {
-                    if (currentUser.emailVerified) {
+                // reload the user document from Firestore
+                db.collection('users').doc(currentUser.uid).get().then(snap => {
+                    if (!snap.exists) return;
+                    const data = snap.data();
+                    if (data.emailVerified) {
+                        // Update local profile
+                        const p = currentProfile();
+                        if (p) p.emailVerified = true;
                         showToast('Email verified ✓', 'success');
                         closeModal('emailVerifyModal');
                         maybeShowVerifyBanner();
                         renderSettingsModal();
+                        renderLobby();
                     } else {
                         showToast('Still not verified. Click the link in the email.', 'error');
                     }
-                });
+                }).catch(err => showToast('Could not check verification status.', 'error'));
             }
 
             // ============================================================
@@ -1535,14 +1556,14 @@
                 if (depMode === 'deposit') {
                     if (state.adminSettings.allowDeposits === false) { showToast('Deposits are disabled site-wide.', 'error'); return; }
                     if (p.status?.depositFrozen) { showToast('Deposits restricted on your account.', 'error'); return; }
-                    if (!currentUser.emailVerified) { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
+                    if (!p.emailVerified) { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
                     if (amt < 200) { showToast('Minimum deposit is 200 ৳', 'error'); return; }
                     if (!trx) { showToast('Enter a transaction ID', 'error'); return; }
                     finalizeRequestSubmit(amt, trx);
                 } else {
                     if (state.adminSettings.allowWithdraws === false) { showToast('Withdrawals are disabled site-wide.', 'error'); return; }
                     if (p.status?.withdrawFrozen) { showToast('Withdrawals restricted.', 'error'); return; }
-                    if (!currentUser.emailVerified) { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
+                    if (!p.emailVerified) { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
                     if (amt < 1000) { showToast('Minimum withdrawal is 1000 ৳', 'error'); return; }
                     if (p.balance < amt) { showToast('Insufficient balance', 'error'); return; }
                     const code = document.getElementById('withdrawOtpInput').value.trim();
@@ -1937,7 +1958,6 @@
                     messages.scrollTop = messages.scrollHeight;
                 } catch (e) {
                     typingDiv.remove();
-                    // Fallback response
                     const fallbacks = [
                         'Welcome to BD win777! How can I help you today?',
                         'You can deposit via Bkash, Nagad, or Rocket. Check the wallet icon.',
