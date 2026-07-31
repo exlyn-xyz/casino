@@ -49,8 +49,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
-  const RESEND_API_KEY = process.env.RESEND_API_KEY;
-  const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'BD win777 <onboarding@resend.dev>';
+  const RESEND_API_KEY = re_KrasF8wn_LAVd6bp6guNkR4f9tLNU4GvH;
+  const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'BD win777 <no-reply@bdwin777.site>';
 
   if (!RESEND_API_KEY) {
     return res.status(500).json({
