@@ -1,11 +1,13 @@
 const express = require('express');
 const router = express.Router();
+const fetch = require('node-fetch');   // ✅ import fetch
 
 const RESEND_API_KEY = 're_KrasF8wn_LAVd6bp6guNkR4f9tLNU4GvH';
 const FROM_EMAIL = 'BD win777 <noreply@bdwin777.site>';
 
 router.post('/', async (req, res) => {
     try {
+        console.log('📩 Email API hit with body:', req.body);  // for Vercel logs
         const { action, to, code, purpose, name } = req.body;
         if (!to) return res.status(400).json({ error: 'Recipient email is required' });
 
@@ -34,15 +36,13 @@ router.post('/', async (req, res) => {
             return res.status(400).json({ error: 'Invalid action. Use "sendOtp" or "sendVerification"' });
         }
     } catch (error) {
-        console.error('❌ API Error:', error.message);
+        console.error('❌ Email API Error:', error.message, error.stack);
         return res.status(500).json({ error: error.message || 'Internal server error' });
     }
 });
 
-// Vercel-এ fetch কাজ করার জন্য polyfill (যদি Node 18 না হয়)
-const fetch = require('node-fetch');
-
 async function sendResendEmail(to, subject, html) {
+    console.log('📧 Sending email to:', to);
     const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
