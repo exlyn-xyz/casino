@@ -5,7 +5,8 @@ app.use(express.json());
 const RESEND_API_KEY = 're_KrasF8wn_LAVd6bp6guNkR4f9tLNU4GvH';
 const FROM_EMAIL = 'BD win777 <noreply@bdwin777.site>';
 
-app.post('/', async (req, res) => {
+// ✅ Use '*' to match any path (including /api/email)
+app.post('*', async (req, res) => {
     try {
         const { action, to, code, purpose, name } = req.body;
         if (!to) {
@@ -25,6 +26,7 @@ app.post('/', async (req, res) => {
             `;
             await sendResendEmail(to, subject, html);
             return res.json({ success: true, message: 'OTP email sent' });
+
         } else if (action === 'sendVerification') {
             const subject = 'Verify your email for BD win777';
             const html = `
@@ -35,6 +37,7 @@ app.post('/', async (req, res) => {
             `;
             await sendResendEmail(to, subject, html);
             return res.json({ success: true, message: 'Verification email sent' });
+
         } else {
             return res.status(400).json({ error: 'Invalid action. Use "sendOtp" or "sendVerification"' });
         }
