@@ -30,8 +30,8 @@
             --text: #e8ecf1;
             --text-muted: #7c8798;
             --gold: #f5a623;
-            --gold-dim: rgba(245, 166, 35, 0.15);
-            --gold-glow: rgba(245, 166, 35, 0.3);
+            --gold-dim: rgba(245,166,35,0.15);
+            --gold-glow: rgba(245,166,35,0.3);
             --neon-blue: #00d4ff;
             --neon-purple: #8a3ffc;
             --neon-green: #00e676;
@@ -318,30 +318,19 @@
         .rigTag { display: inline-block; background: #3a2557; color: #c9a2ff; font-size: 10px; padding: 2px 6px; border-radius: 5px; margin-left: 6px; }
         .adminBadge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(0,200,83,0.12); color: var(--green); font-size: 11px; font-weight: 800; border: 1px solid rgba(0,200,83,0.2); margin-bottom: 8px; }
 
-        /* ===== BONUS BADGE ===== */
-        .bonus-badge { display: inline-block; background: linear-gradient(135deg, var(--gold), #b57a00); color: #111; padding: 2px 10px; border-radius: 30px; font-size: 10px; font-weight: 800; margin-left: 6px; }
+        /* ===== BONUS INDICATOR ===== */
+        .bonus-indicator { background: linear-gradient(135deg, var(--gold-dim), rgba(138,63,252,0.15)); border: 1px solid var(--gold); border-radius: 30px; padding: 4px 12px; font-size: 11px; color: var(--gold); display: inline-flex; align-items: center; gap: 6px; }
+        .bonus-indicator i { font-size: 12px; }
 
-        /* ===== RATE LIMIT INDICATOR ===== */
-        .rate-limit-indicator { font-size: 10px; color: var(--text-muted); padding: 2px 8px; border-radius: 12px; background: var(--bg-panel2); border: 1px solid var(--border); }
-        .rate-limit-indicator.active { border-color: var(--gold); color: var(--gold); }
-
-        /* ===== MOCK USERS IN AVIATOR ===== */
+        /* ===== MOCK USERS BAR ===== */
         .mock-users-bar { display: flex; gap: 6px; padding: 6px 10px; overflow-x: auto; border-top: 1px solid var(--border); background: var(--bg-panel2); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
         .mock-user { display: flex; align-items: center; gap: 4px; background: var(--bg-input); padding: 3px 8px; border-radius: 30px; font-size: 10px; border: 1px solid var(--border); white-space: nowrap; }
         .mock-user .avatar { width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--neon-purple)); display: flex; align-items: center; justify-content: center; font-size: 9px; }
         .mock-user .amount { color: var(--gold); font-weight: 700; }
         .mock-user .target { color: var(--neon-blue); font-weight: 600; }
         .mock-user.cashed { border-color: var(--green); background: rgba(0,200,83,0.1); }
-        .mock-user .status-icon { font-size: 8px; }
 
-        @media(max-width:600px) {
-            .canvasWrap { height: 220px; }
-            .mock-users-bar { padding: 4px 6px; }
-            .mock-user { font-size: 8px; padding: 2px 6px; }
-            .mock-user .avatar { width: 14px; height: 14px; font-size: 7px; }
-        }
-
-        /* ===== OTHER GAMES (minimal) ===== */
+        /* ===== OTHER GAMES ===== */
         .rouletteWheel { width: 200px; height: 200px; max-width: 70vw; max-height: 70vw; border-radius: 50%; background: conic-gradient(#e63946 0 18deg, #8a3ffc 18deg 36deg, #ffb100 36deg 54deg, #00c853 54deg 72deg, #22303f 72deg 90deg, #3a4453 90deg 108deg, #e63946 108deg 126deg, #8a3ffc 126deg 144deg, #ffb100 144deg 162deg, #00c853 162deg 180deg, #22303f 180deg 198deg, #3a4453 198deg 216deg, #e63946 216deg 234deg, #8a3ffc 234deg 252deg, #ffb100 252deg 270deg, #00c853 270deg 288deg, #22303f 288deg 306deg, #3a4453 306deg 324deg, #e63946 324deg 342deg, #8a3ffc 342deg 360deg); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px rgba(0,0,0,0.35); transition: transform 3.6s ease; }
         .rouletteWheel .needle { font-size: 28px; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.5)); }
         .coin { width: 96px; height: 96px; border-radius: 50%; background: linear-gradient(145deg, #fff, #d9d9d9); display: flex; align-items: center; justify-content: center; font-size: 44px; box-shadow: 0 16px 28px rgba(0,0,0,0.25); transition: transform 0.4s ease; }
@@ -392,6 +381,7 @@
         .bet-badge { position: absolute; top: -6px; right: -6px; background: var(--gold); color: #111; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 30px; box-shadow: 0 0 12px var(--gold-glow); }
         .casino-chip { transition: var(--transition); }
         .casino-chip.active-chip { transform: scale(1.1); box-shadow: 0 0 20px rgba(245,166,35,0.5); border-color: var(--gold) !important; }
+
         @media (max-width:600px) {
             .canvasWrap { height: 210px; }
             .wheelBox { width: 200px; height: 200px; }
@@ -412,9 +402,10 @@
             .whoami .av { width: 20px; height: 20px; font-size: 10px; }
         }
 
-        /* ===== BONUS INDICATOR ===== */
-        .bonus-indicator { background: linear-gradient(135deg, var(--gold-dim), rgba(138,63,252,0.15)); border: 1px solid var(--gold); border-radius: 30px; padding: 4px 12px; font-size: 11px; color: var(--gold); display: inline-flex; align-items: center; gap: 6px; }
-        .bonus-indicator i { font-size: 12px; }
+        /* ===== BONUS BADGE ===== */
+        .bonus-badge { display: inline-block; background: linear-gradient(135deg, var(--gold), #b57a00); color: #111; padding: 2px 10px; border-radius: 30px; font-size: 10px; font-weight: 800; margin-left: 6px; }
+        .rate-limit-indicator { font-size: 10px; color: var(--text-muted); padding: 2px 8px; border-radius: 12px; background: var(--bg-panel2); border: 1px solid var(--border); }
+        .rate-limit-indicator.active { border-color: var(--gold); color: var(--gold); }
     </style>
 </head>
 <body>
@@ -498,13 +489,11 @@
                         <div class="sub" id="multSub">Flew Away !</div>
                     </div>
                 </div>
-                <!-- Mock Users Bar -->
                 <div class="mock-users-bar" id="mockUsersBar"></div>
                 <div class="betpanels">
                     <div class="panel" id="panel0"></div>
                     <div class="panel" id="panel1"></div>
                 </div>
-                <!-- Auto Bet Controls -->
                 <div style="padding:0 12px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border);padding-top:10px;">
                     <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);">
                         <i class="fa-solid fa-robot"></i> Auto Bet:
@@ -975,7 +964,6 @@
                 actions: []
             };
 
-            // Load rate limit settings from localStorage
             function loadRateLimitSettings() {
                 try {
                     const saved = localStorage.getItem('rateLimitSettings');
@@ -990,12 +978,10 @@
             function isRateLimited() {
                 if (!rateLimitState.enabled) return false;
                 const now = Date.now();
-                // Clean old actions
                 rateLimitState.actions = rateLimitState.actions.filter(t => now - t < 60000);
                 if (rateLimitState.actions.length >= rateLimitState.perMinute) {
                     return true;
                 }
-                // Check cooldown per action
                 if (rateLimitState.actions.length > 0) {
                     const last = rateLimitState.actions[rateLimitState.actions.length - 1];
                     if (now - last < rateLimitState.cooldown * 1000) {
@@ -1007,7 +993,6 @@
 
             function trackAction() {
                 rateLimitState.actions.push(Date.now());
-                // Save to localStorage for persistence
                 try {
                     localStorage.setItem('rateLimitSettings', JSON.stringify(rateLimitState));
                 } catch (e) {}
@@ -1043,7 +1028,6 @@
                         bonusSettings = { ...bonusSettings, ...parsed };
                     }
                 } catch (e) {}
-                // Render bonus settings in admin panel if open
                 renderBonusSettingsForm();
             }
             loadBonusSettings();
@@ -1086,11 +1070,9 @@
 
             function calculateBonus(depositAmount, isFirstDeposit) {
                 let bonus = 0;
-                // Welcome bonus (first deposit only)
                 if (isFirstDeposit && bonusSettings.welcomeBonusEnabled) {
                     bonus += bonusSettings.welcomeBonusAmount;
                 }
-                // Deposit bonus
                 if (bonusSettings.depositBonusEnabled && depositAmount >= bonusSettings.minDepositForBonus) {
                     let bonusPct = depositAmount * (bonusSettings.depositBonusPercent / 100);
                     if (bonusPct > bonusSettings.maxBonusAmount) bonusPct = bonusSettings.maxBonusAmount;
@@ -1100,7 +1082,7 @@
             }
 
             // ============================================================
-            // ===== FIREBASE INIT =====
+            // ===== FIREBASE INIT (FIXED) =====
             // ============================================================
             let db = null,
                 firebaseReady = false,
@@ -1110,16 +1092,31 @@
                 unsubscribeNotifications = null;
 
             function initFirebase() {
-                if (typeof firebase === 'undefined') { showToast('Firebase not loaded', 'error'); return; }
-                if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-                db = firebase.firestore();
-                firebaseReady = true;
+                if (typeof firebase === 'undefined') {
+                    showToast('Firebase library not loaded. Please check your connection.', 'error');
+                    return;
+                }
+                try {
+                    if (!firebase.apps.length) {
+                        firebase.initializeApp(firebaseConfig);
+                    }
+                    db = firebase.firestore();
+                    firebaseReady = true;
+                    console.log('✅ Firebase initialized successfully');
+                } catch (e) {
+                    console.error('Firebase init error:', e);
+                    showToast('Could not initialize Firebase: ' + e.message, 'error');
+                    return;
+                }
+
                 loadGlobalSettings();
+
                 firebase.auth().onAuthStateChanged((user) => {
                     if (unsubscribeUserDoc) { unsubscribeUserDoc();
                         unsubscribeUserDoc = null; }
                     if (unsubscribeNotifications) { unsubscribeNotifications();
                         unsubscribeNotifications = null; }
+
                     if (!user) {
                         currentUser = null;
                         state.currentProfileId = null;
@@ -1128,16 +1125,23 @@
                         refreshHeader();
                         return;
                     }
+
                     currentUser = user;
                     unsubscribeUserDoc = db.collection('users').doc(user.uid).onSnapshot((snap) => {
-                        if (!snap.exists) { showToast('Profile not found', 'error');
-                            firebase.auth().signOut(); return; }
+                        if (!snap.exists) {
+                            showToast('Profile not found. Please register again.', 'error');
+                            firebase.auth().signOut();
+                            return;
+                        }
                         const profile = snap.data();
-                        if (profile.status?.banned) { showToast('Account banned: ' + (profile.status
-                                .banReason || ''), 'error');
-                            firebase.auth().signOut(); return; }
-                        if (profile.status?.frozen) { showToast('Account frozen: ' + (profile.status
-                                .freezeReason || ''), 'error'); }
+                        if (profile.status?.banned) {
+                            showToast('Account banned: ' + (profile.status.banReason || ''), 'error');
+                            firebase.auth().signOut();
+                            return;
+                        }
+                        if (profile.status?.frozen) {
+                            showToast('Account frozen: ' + (profile.status.freezeReason || ''), 'error');
+                        }
                         state.profiles = [profile];
                         state.currentProfileId = profile.id;
                         renderLobby();
@@ -1157,10 +1161,14 @@
                                 updateNotifBadge();
                             }, (err) => { showToast('Notifications error', 'error'); });
 
-                        if (profile.role === 'admin') { loadAllUsersForAdmin();
+                        if (profile.role === 'admin') {
+                            loadAllUsersForAdmin();
                             loadRequestsForAdmin();
-                            populateUserSelect(); }
-                    }, (err) => { showToast('Error loading account', 'error'); });
+                            populateUserSelect();
+                        }
+                    }, (err) => {
+                        showToast('Error loading account: ' + err.message, 'error');
+                    });
                 });
             }
 
@@ -1176,7 +1184,6 @@
                 } else {
                     indicator.style.display = 'none';
                 }
-                // Lobby bonus info
                 const lobbyInfo = document.getElementById('lobbyBonusInfo');
                 const lobbyAmount = document.getElementById('lobbyBonusAmount');
                 if (!p.hasClaimedWelcomeBonus && bonusSettings.welcomeBonusEnabled) {
@@ -1399,7 +1406,6 @@
                             if (!refSnap.empty && refSnap.docs[0].id !== uid) referredBy = refSnap.docs[0].id;
                         } catch (e) {}
                     }
-                    // Welcome bonus for new users
                     let welcomeBonus = 0;
                     if (bonusSettings.welcomeBonusEnabled) {
                         welcomeBonus = bonusSettings.welcomeBonusAmount;
@@ -1478,10 +1484,8 @@
                 if (p.status?.frozen) { showToast('Account frozen.', 'error'); return false; }
                 const minBet = state.adminSettings.minBet || MIN_BET;
                 if (Number(n) < minBet) { showToast(`Minimum bet is ${minBet} ৳`, 'error'); return false; }
-                // Check balance (main balance + bonus)
                 const totalBalance = (p.balance || 0) + (p.bonusBalance || 0);
                 if (totalBalance < n) { showToast('Insufficient balance.', 'error'); return false; }
-                // Deduct from bonus first, then from main
                 if (p.bonusBalance && p.bonusBalance > 0) {
                     const bonusUsed = Math.min(p.bonusBalance, n);
                     p.bonusBalance -= bonusUsed;
@@ -1490,7 +1494,6 @@
                 } else {
                     p.balance -= n;
                 }
-                // Track bonus wagering
                 if (p.bonusWagered !== undefined) {
                     p.bonusWagered += n;
                 }
@@ -1506,10 +1509,8 @@
                 const p = currentProfile();
                 if (!p) return;
                 p.balance += n;
-                // Check if bonus wagering requirement is met
                 if (p.bonusWagered !== undefined && p.bonusWagered >= bonusSettings.wageringRequirement * (p.bonusBalance ||
                     0)) {
-                    // Bonus is fully earned, transfer to main balance
                     if (p.bonusBalance > 0) {
                         p.balance += p.bonusBalance;
                         p.bonusBalance = 0;
@@ -1709,7 +1710,6 @@
                     `<div class="hostNote">You joined using a referral code — you'll get a 50% bonus on your first deposit.</div>`;
                 else entryEl.innerHTML =
                     `<div class="hostRow" style="margin-top:8px;"><input type="text" id="enterReferralCode" class="smallInput" placeholder="Have a friend's code? Enter it" style="flex:1;"><button onclick="applyReferralCodeNow()">Apply</button></div>`;
-                // Hide resend button if verified
                 const resendBtn = document.getElementById('resendVerifyBtn');
                 if (resendBtn) {
                     resendBtn.style.display = p.emailVerified ? 'none' : 'block';
@@ -2146,7 +2146,6 @@
                     if (r.type === 'deposit') {
                         let totalCredit = r.amount;
                         const isFirstDeposit = !depositor.referralBonusAwarded;
-                        // Apply deposit bonus
                         let bonusCredit = 0;
                         if (depositor.emailVerified && bonusSettings.depositBonusEnabled && r.amount >= bonusSettings
                             .minDepositForBonus) {
@@ -2154,7 +2153,6 @@
                             if (bonusPct > bonusSettings.maxBonusAmount) bonusPct = bonusSettings.maxBonusAmount;
                             bonusCredit = bonusPct;
                         }
-                        // Referral bonus for referrer
                         if (state.adminSettings.referralEnabled && isFirstDeposit && depositor.referredBy) {
                             const referrerRef = db.collection('users').doc(depositor.referredBy);
                             const referrerSnap = await tx.get(referrerRef);
@@ -2166,7 +2164,6 @@
                             }
                             tx.update(userRef, { referralBonusAwarded: true });
                         }
-                        // Add bonus to user's bonus balance
                         if (bonusCredit > 0) {
                             const currentBonus = depositor.bonusBalance || 0;
                             tx.update(userRef, { bonusBalance: currentBonus + bonusCredit });
@@ -2671,7 +2668,6 @@
                 'Lambda', 'Mu', 'Nu', 'Xi', 'Omicron', 'Pi', 'Rho', 'Sigma', 'Tau', 'Upsilon'
             ];
 
-            // Auto bet state
             let autoBetEnabled = false;
             let autoBetTimer = null;
 
@@ -2681,7 +2677,6 @@
                 document.getElementById('autoBetStatus').style.display = autoBetEnabled ? 'inline' : 'none';
                 if (autoBetEnabled) {
                     showToast('Auto Bet enabled. Will place bets automatically on each round.', 'success');
-                    // If game is waiting, place auto bet
                     if (GAME.state === 'waiting') {
                         placeAutoBet();
                     }
@@ -2696,10 +2691,8 @@
                 if (!autoBetEnabled || GAME.state !== 'waiting') return;
                 const amount = parseFloat(document.getElementById('autoBetAmount').value) || 20;
                 const target = parseFloat(document.getElementById('autoCashoutTarget').value) || 2.0;
-                // Place bet on the first available slot
                 for (let i = 0; i < avSlots.length; i++) {
                     if (!avSlots[i].placed) {
-                        // Set amount and place bet
                         avSlots[i].amount = amount;
                         avSlots[i].autoTarget = target;
                         avSlots[i].auto = true;
@@ -2802,7 +2795,6 @@
                 s.cashoutAt = null;
                 playClickSound();
                 renderAvPanelStructure(i);
-                // Update mock users with this bet
                 addMockBet(s.amount, s.autoTarget);
             }
 
@@ -2835,7 +2827,6 @@
             function updateStatusText() { const st = document.getElementById('status'); if (!st) return;
                 st.textContent = GAME.state === 'waiting' ? 'NEXT ROUND STARTING…' : ''; }
 
-            // Mock users generation
             function generateMockPlayers() {
                 mockPlayers = [];
                 const totalBetsCount = Math.floor(Math.random() * 8) + 20;
@@ -2854,7 +2845,6 @@
                     });
                     if (!cashed) calculatedPool += mockAmount;
                 }
-                // Add some real player bets from avSlots
                 avSlots.forEach(s => {
                     if (s.placed && !s.cashedOut && GAME.state === 'flying') {
                         const name = 'You_' + (Math.random() * 100).toFixed(0);
@@ -2914,7 +2904,6 @@
                         startFlying();
                     }
                 }, 100);
-                // Auto bet on waiting
                 if (autoBetEnabled) {
                     setTimeout(() => placeAutoBet(), 500);
                 }
@@ -2950,7 +2939,6 @@
                     if (s.placed && !s.cashedOut && s.auto && GAME.mult >= s.autoTarget) cashOut(i);
                     else updateAvPanelValue(i);
                 });
-                // Update mock users who auto cashout
                 mockPlayers.forEach(p => {
                     if (!p.cashedOut && GAME.mult >= p.target) {
                         p.cashedOut = true;
@@ -2990,10 +2978,6 @@
                     avSlots.forEach(s => { s.placed = false;
                         s.cashedOut = false;
                         s.cashoutAt = null; });
-                    // Auto bet again if enabled
-                    if (autoBetEnabled && !document.getElementById('autoBetSwitch').classList.contains('on')) {
-                        // if switch is off, don't auto bet
-                    }
                     startWaiting();
                     if (autoBetEnabled) {
                         setTimeout(() => placeAutoBet(), 1000);
@@ -3152,64 +3136,8 @@
             renderLimboHistory();
 
             // ============================================================
-            // ===== INIT =====
+            // ===== WHEEL =====
             // ============================================================
-            state.games = createInitialState().games;
-            try {
-                const raw = localStorage.getItem(STORE_KEY);
-                if (raw) { const loaded = JSON.parse(raw); if (loaded.games?.some(g => g.id === 'limbo')) state.games = loaded
-                        .games; }
-            } catch (e) {}
-            initAmountPads();
-            initWheelTargetPad();
-            renderLobby();
-            refreshHeader();
-            initFirebase();
-            initWelcomeBanner();
-
-            // ============================================================
-            // ===== AMOUNT PADS =====
-            // ============================================================
-            function setAmountForGame(key, value) {
-                const minVal = MIN_BET;
-                const amt = Math.max(minVal, parseFloat(value) || minVal);
-                if (key === 'wheel') { wheelAmount = amt;
-                    document.getElementById('wheelAmtLabel').textContent = wheelAmount.toFixed(2);
-                    document.getElementById('wheelCustomAmount').value = wheelAmount; }
-                if (key === 'slots') { slotsAmount = amt;
-                    document.getElementById('slotsAmtLabel').textContent = slotsAmount.toFixed(2);
-                    document.getElementById('slotsCustomAmount').value = slotsAmount; }
-                if (key === 'coin') { coinAmount = amt;
-                    document.getElementById('coinAmtLabel').textContent = coinAmount.toFixed(2);
-                    document.getElementById('coinCustomAmount').value = coinAmount; }
-                if (key === 'vampire') { vampireAmount = amt;
-                    document.getElementById('vampireAmtLabel').textContent = vampireAmount.toFixed(2);
-                    document.getElementById('vampireCustomAmount').value = vampireAmount; }
-                if (key === 'crystal') { crystalAmount = amt;
-                    document.getElementById('crystalAmtLabel').textContent = crystalAmount.toFixed(2);
-                    document.getElementById('crystalCustomAmount').value = crystalAmount; }
-                if (key === 'limbo') { limboAmount = amt;
-                    document.getElementById('limboAmtLabel').textContent = limboAmount.toFixed(2);
-                    document.getElementById('limboCustomAmount').value = limboAmount;
-                    updateLimboPreview(); }
-            }
-
-            function initAmountPads() {
-                const buttons = [20, 50, 100, 200, 500];
-                ['wheel', 'slots', 'coin', 'vampire', 'crystal', 'limbo', 'hilo'].forEach(key => {
-                    const pad = document.getElementById(`${key}AmountPad`);
-                    if (!pad) return;
-                    pad.innerHTML = buttons.map(v =>
-                        `<button class="amountChip" onclick="setAmountForGame('${key}',${v})">${v}</button>`
-                    ).join('');
-                });
-                ['wheel', 'slots', 'coin', 'vampire', 'crystal', 'limbo'].forEach(key => {
-                    const input = document.getElementById(`${key}CustomAmount`);
-                    if (input) input.addEventListener('change', () => setAmountForGame(key, input.value));
-                });
-            }
-
-            // WHEEL
             const wheelSegs = [
                 { label: '0x', mult: 0, color: '#3a4453', prob: 8 },
                 { label: '2x', mult: 2, color: '#22303f', prob: 46 },
@@ -3323,7 +3251,9 @@
                 }, 4100);
             }
 
-            // SLOTS
+            // ============================================================
+            // ===== SLOTS =====
+            // ============================================================
             let slotsAmount = 20;
             const SLOT_SYMBOLS = ['gem', 'cherry', 'clover', 'star', 'diamond', 'bar'];
 
@@ -3359,7 +3289,9 @@
                 }, 600);
             }
 
-            // ROULETTE (simplified)
+            // ============================================================
+            // ===== ROULETTE (simplified) =====
+            // ============================================================
             const ROULETTE_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
             function pocketColor(n) { if (n === 0) return 'green'; return ROULETTE_RED.has(n) ? 'red' : 'black'; }
@@ -3490,7 +3422,9 @@
                 }, 3800);
             }
 
-            // COIN FLIP
+            // ============================================================
+            // ===== COIN FLIP =====
+            // ============================================================
             let coinAmount = 20,
                 coinChoice = 'heads';
             const COIN_PAYOUT = 1.94;
@@ -3531,7 +3465,9 @@
                 }, 700);
             }
 
-            // HI-LO
+            // ============================================================
+            // ===== HI-LO =====
+            // ============================================================
             let hiloBetAmount = 50;
             let hiloCurrentCard = null;
             let hiloPot = 0;
@@ -3600,7 +3536,9 @@
                 document.getElementById('hiloCashout').style.display = 'none';
             }
 
-            // VAMPIRE/CRYSTAL (simplified)
+            // ============================================================
+            // ===== VAMPIRE/CRYSTAL =====
+            // ============================================================
             const VAMPIRE_SVG = {
                 vampire: `<svg viewBox="0 0 24 24" fill="#ff3b4e"><path d="M12 2a10 10 0 0 0-10 10c0 5.52 4.48 10 10 10s10-4.48 10-10A10 10 0 0 0 12 2zm1 15h-2v-2h2v2zm1.5-6.5l-1 2h-3l-1-2h5z"/></svg>`,
                 bat: `<svg viewBox="0 0 24 24" fill="#a29bfe"><path d="M12 4c-1.5 0-2.8 1.2-3 2.7C7.5 5.5 5 6 3 8c1 3 4 5 7 5 1 0 1.8-.2 2.5-.5.7.3 1.5.5 2.5.5 3 0 6-2 7-5-2-2-4.5-2.5-6-1.3C14.8 5.2 13.5 4 12 4z"/></svg>`,
@@ -3770,6 +3708,48 @@
             }
 
             // ============================================================
+            // ===== AMOUNT PADS =====
+            // ============================================================
+            function setAmountForGame(key, value) {
+                const minVal = MIN_BET;
+                const amt = Math.max(minVal, parseFloat(value) || minVal);
+                if (key === 'wheel') { wheelAmount = amt;
+                    document.getElementById('wheelAmtLabel').textContent = wheelAmount.toFixed(2);
+                    document.getElementById('wheelCustomAmount').value = wheelAmount; }
+                if (key === 'slots') { slotsAmount = amt;
+                    document.getElementById('slotsAmtLabel').textContent = slotsAmount.toFixed(2);
+                    document.getElementById('slotsCustomAmount').value = slotsAmount; }
+                if (key === 'coin') { coinAmount = amt;
+                    document.getElementById('coinAmtLabel').textContent = coinAmount.toFixed(2);
+                    document.getElementById('coinCustomAmount').value = coinAmount; }
+                if (key === 'vampire') { vampireAmount = amt;
+                    document.getElementById('vampireAmtLabel').textContent = vampireAmount.toFixed(2);
+                    document.getElementById('vampireCustomAmount').value = vampireAmount; }
+                if (key === 'crystal') { crystalAmount = amt;
+                    document.getElementById('crystalAmtLabel').textContent = crystalAmount.toFixed(2);
+                    document.getElementById('crystalCustomAmount').value = crystalAmount; }
+                if (key === 'limbo') { limboAmount = amt;
+                    document.getElementById('limboAmtLabel').textContent = limboAmount.toFixed(2);
+                    document.getElementById('limboCustomAmount').value = limboAmount;
+                    updateLimboPreview(); }
+            }
+
+            function initAmountPads() {
+                const buttons = [20, 50, 100, 200, 500];
+                ['wheel', 'slots', 'coin', 'vampire', 'crystal', 'limbo', 'hilo'].forEach(key => {
+                    const pad = document.getElementById(`${key}AmountPad`);
+                    if (!pad) return;
+                    pad.innerHTML = buttons.map(v =>
+                        `<button class="amountChip" onclick="setAmountForGame('${key}',${v})">${v}</button>`
+                    ).join('');
+                });
+                ['wheel', 'slots', 'coin', 'vampire', 'crystal', 'limbo'].forEach(key => {
+                    const input = document.getElementById(`${key}CustomAmount`);
+                    if (input) input.addEventListener('change', () => setAmountForGame(key, input.value));
+                });
+            }
+
+            // ============================================================
             // ===== WELCOME BANNER =====
             // ============================================================
             function initWelcomeBanner() {
@@ -3783,6 +3763,22 @@
                 if (el) el.style.display = 'none';
                 try { sessionStorage.setItem('welcomeBannerDismissed', '1'); } catch (e) {}
             }
+
+            // ============================================================
+            // ===== INIT =====
+            // ============================================================
+            state.games = createInitialState().games;
+            try {
+                const raw = localStorage.getItem(STORE_KEY);
+                if (raw) { const loaded = JSON.parse(raw); if (loaded.games?.some(g => g.id === 'limbo')) state.games = loaded
+                        .games; }
+            } catch (e) {}
+            initAmountPads();
+            initWheelTargetPad();
+            renderLobby();
+            refreshHeader();
+            initFirebase();
+            initWelcomeBanner();
 
             console.log('✅ BD win777 loaded successfully!');
             console.log('💡 Features: Welcome Bonus, Deposit Bonus, Rate Limiting, Auto Bet, Mock Users');
