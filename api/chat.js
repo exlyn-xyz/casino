@@ -34,7 +34,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
-  const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+  const GEMINI_API_KEY = AIzaSyA08UIa8C4v-iWKhXkZDfD5zCbON0_9RNs;
   if (!GEMINI_API_KEY) {
     return res.status(500).json({
       error: 'GEMINI_API_KEY is not configured on the server. Add a real key (starts with "AIza") in your hosting provider\'s environment variables and redeploy.'
