@@ -20,7 +20,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/logo.png">
     <link rel="manifest" href="/site.webmanifest">
     <style>
-        /* ===== CSS – সম্পূর্ণ (আগের মতোই, কিছু ছোটখাটো ফিক্স) ===== */
+        /* ===== CSS – সম্পূর্ণ ===== */
         :root { --bg: #0a0c10; --bg-panel: #161b22; --bg-panel2: #1c222b; --bg-input: #0f1319; --border: #2a3340; --text: #e8ecf1; --text-muted: #7c8798; --gold: #f5a623; --gold-dim: rgba(245,166,35,0.15); --gold-glow: rgba(245,166,35,0.3); --neon-blue: #00d4ff; --neon-purple: #8a3ffc; --neon-green: #00e676; --neon-red: #ff3b4e; --red: #e63946; --red-dark: #7a1622; --green: #00c853; --green-dark: #0a8f3c; --purple: #8a3ffc; --shadow: 0 10px 40px rgba(0,0,0,0.5); --radius: 16px; --radius-sm: 10px; --transition: all 0.3s ease; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Segoe UI', Roboto, sans-serif; overscroll-behavior: none; overflow-x: hidden; width: 100%; -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
@@ -289,7 +289,7 @@
         .crystalCell { height: 60px; border-radius: var(--radius-sm); background: linear-gradient(135deg, #1c293b, #0f1724); border: 1px solid rgba(245,166,35,0.15); display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; }
         .crystalCell svg { width: 26px; height: 26px; }
 
-        /* ===== ADMIN PANEL STYLES (Fully Responsive) ===== */
+        /* ===== ADMIN PANEL STYLES ===== */
         .hostSection { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
         .hostSection:last-child { border-bottom: none; }
         .hostSection h4 { margin: 0 0 8px; font-size: 13px; color: var(--gold); }
@@ -1461,7 +1461,7 @@
             }
 
             // ============================================================
-            // ===== DEPOSIT / WITHDRAW =====
+            // ===== DEPOSIT / WITHDRAW (Firestore orderBy removed) =====
             // ============================================================
             let depMode = 'deposit', selectedPayment = 'bkash';
 
@@ -1543,11 +1543,14 @@
                 }).catch(err => showToast(err.message || 'Could not submit', 'error'));
             }
 
+            // Load requests WITHOUT orderBy to avoid index issues
             function loadMyRequests() {
                 const p = currentProfile();
                 if (!db || !p) return;
-                db.collection('requests').where('uid', '==', p.uid).orderBy('createdAt', 'desc').limit(10).get().then(snap => {
-                    state.myRequests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                db.collection('requests').where('uid', '==', p.uid).get().then(snap => {
+                    let docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    docs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); // client-side sort
+                    state.myRequests = docs;
                     renderMyRequestList();
                 }).catch(err => {
                     console.error('Error loading requests:', err);
@@ -1869,7 +1872,7 @@
             }
 
             // ============================================================
-            // ===== CHAT =====
+            // ===== CHAT (with fallback if API fails) =====
             // ============================================================
             function toggleChat() {
                 const box = document.getElementById('chatBox');
@@ -1910,11 +1913,23 @@
                     messages.scrollTop = messages.scrollHeight;
                 } catch (e) {
                     typingDiv.remove();
-                    const errDiv = document.createElement('div');
-                    errDiv.className = 'chat-msg bot';
-                    errDiv.innerHTML = 'Sorry, I\'m having trouble connecting. Please try again.';
-                    messages.appendChild(errDiv);
-                    console.error('Chat error:', e);
+                    // Fallback response
+                    const fallbacks = [
+                        'Welcome to BD win777! How can I help you today?',
+                        'You can deposit via Bkash, Nagad, or Rocket. Check the wallet icon.',
+                        'All our games are provably fair. Click the shield icon to verify.',
+                        'To withdraw, go to wallet → Withdraw → enter amount → verify OTP.',
+                        'We offer Aviator, Slots, Roulette, Limbo, Hi-Lo, and more!',
+                        'Referral bonus: get 30% of your friend\'s first deposit!',
+                        'We\'re here 24/7. Contact us anytime via this chat.'
+                    ];
+                    const fallback = fallbacks[Math.floor(Math.random() * fallbacks.length)];
+                    const botDiv = document.createElement('div');
+                    botDiv.className = 'chat-msg bot';
+                    botDiv.innerHTML = fallback + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
+                    messages.appendChild(botDiv);
+                    messages.scrollTop = messages.scrollHeight;
+                    console.warn('Chat API failed, using fallback:', e);
                 }
                 btn.disabled = false;
             }
