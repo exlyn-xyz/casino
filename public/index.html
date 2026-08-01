@@ -1116,6 +1116,39 @@
                 unsubscribeSettingsDoc = null,
                 unsubscribeNotifications = null;
 
+            // ===== LOAD GLOBAL SETTINGS =====
+            function loadGlobalSettings() {
+                if (!db) return;
+                if (unsubscribeSettingsDoc) unsubscribeSettingsDoc();
+                unsubscribeSettingsDoc = db.collection('settings').doc('global').onSnapshot((snap) => {
+                    if (snap.exists) {
+                        const data = snap.data();
+                        if (data.allowDeposits !== undefined) state.adminSettings.allowDeposits = data.allowDeposits;
+                        if (data.allowWithdraws !== undefined) state.adminSettings.allowWithdraws = data.allowWithdraws;
+                        if (data.referralEnabled !== undefined) state.adminSettings.referralEnabled = data.referralEnabled;
+                        if (data.referralBonusPercent !== undefined) state.adminSettings.referralBonusPercent = data.referralBonusPercent;
+                        if (data.minBet !== undefined) state.adminSettings.minBet = data.minBet;
+                        if (data.supportNote !== undefined) state.adminSettings.supportNote = data.supportNote;
+                        if (data.welcomeBonusEnabled !== undefined) bonusSettings.welcomeBonusEnabled = data.welcomeBonusEnabled;
+                        if (data.welcomeBonusAmount !== undefined) bonusSettings.welcomeBonusAmount = data.welcomeBonusAmount;
+                        if (data.depositBonusEnabled !== undefined) bonusSettings.depositBonusEnabled = data.depositBonusEnabled;
+                        if (data.depositBonusPercent !== undefined) bonusSettings.depositBonusPercent = data.depositBonusPercent;
+                        if (data.minDepositForBonus !== undefined) bonusSettings.minDepositForBonus = data.minDepositForBonus;
+                        if (data.maxBonusAmount !== undefined) bonusSettings.maxBonusAmount = data.maxBonusAmount;
+                        if (data.wageringRequirement !== undefined) bonusSettings.wageringRequirement = data.wageringRequirement;
+                        if (data.rateLimitEnabled !== undefined) rateLimitState.enabled = data.rateLimitEnabled;
+                        if (data.rateLimitPerMinute !== undefined) rateLimitState.perMinute = data.rateLimitPerMinute;
+                        if (data.rateLimitCooldown !== undefined) rateLimitState.cooldown = data.rateLimitCooldown;
+                        if (document.getElementById('hostModal')?.classList.contains('show')) {
+                            renderSiteSettingsForm();
+                            renderBonusSettingsForm();
+                            renderRateLimitForm();
+                        }
+                        updateBonusUI();
+                    }
+                }, (err) => console.warn('Settings listener error:', err));
+            }
+
             function initFirebase() {
                 if (typeof firebase === 'undefined') {
                     showToast('Firebase library not loaded. Please check your connection.', 'error');
@@ -1196,6 +1229,8 @@
                     });
                 });
             }
+
+            // ===== REST OF THE CODE (all functions) =====
 
             function updateBonusUI() {
                 const p = currentProfile();
@@ -2266,15 +2301,6 @@
                     document.getElementById('settingsSaveStatus').textContent = 'Saved ✓';
                     showToast('Site settings saved', 'success');
                 }).catch(err => showToast('Could not save settings', 'error'));
-            }
-
-            function loadGlobalSettings() {
-                if (!db) return;
-                if (unsubscribeSettingsDoc) unsubscribeSettingsDoc();
-                unsubscribeSettingsDoc = db.collection('settings').doc('global').onSnapshot((snap) => {
-                    if (snap.exists) { state.adminSettings = { ...state.adminSettings, ...snap.data() }; }
-                    if (document.getElementById('hostModal')?.classList.contains('show')) renderSiteSettingsForm();
-                }, () => {});
             }
 
             // ============================================================
