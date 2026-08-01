@@ -45,8 +45,6 @@
             --radius: 16px;
             --radius-sm: 10px;
             --transition: all 0.3s ease;
-            --crimson: #e50914;
-            --crimson-dark: #b00710;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Segoe UI', Roboto, sans-serif; overscroll-behavior: none; overflow-x: hidden; width: 100%; -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
@@ -55,7 +53,7 @@
         ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 10px; }
         .wrap { width: 100%; max-width: 1400px; margin: 0 auto; padding: 12px; }
 
-        /* ---- topbar ---- */
+        /* ===== TOPBAR ===== */
         .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--bg-panel); border-radius: var(--radius); margin-bottom: 12px; flex-wrap: wrap; gap: 8px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 70; border: 1px solid var(--border); }
         .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; cursor: pointer; color: var(--gold); text-shadow: 0 0 20px var(--gold-glow); letter-spacing: 0.5px; }
         .brandLogo { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; border: 1px solid var(--gold); background: #10151b; flex-shrink: 0; }
@@ -69,12 +67,12 @@
         .iconBtn:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-2px); }
         .iconBtn .badge { position: absolute; top: -4px; right: -4px; background: var(--neon-red); color: #fff; border-radius: 50%; font-size: 9px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-weight: 700; box-shadow: 0 0 12px var(--neon-red); }
 
-        /* ----- screens ----- */
+        /* ===== SCREENS ===== */
         .screen { display: none; animation: fadeUp 0.4s ease; }
         .screen.active { display: block; }
         @keyframes fadeUp { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
 
-        /* ----- lobby cards ----- */
+        /* ===== LOBBY CARDS ===== */
         .lobbyCard { background: var(--bg-panel); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; box-shadow: var(--shadow); border: 1px solid var(--border); transition: var(--transition); }
         .lobbyCard:hover { border-color: rgba(245,166,35,0.2); }
         .lobbyCard h3 { margin: 0 0 12px; font-size: 14px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; }
@@ -83,7 +81,7 @@
         .promoCopy h4 { margin: 0 0 8px; font-size: 26px; background: linear-gradient(135deg, var(--gold), var(--neon-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .promoCopy p { margin: 0; color: var(--text-muted); line-height: 1.6; font-size: 14px; }
 
-        /* ----- auth ----- */
+        /* ===== AUTH ===== */
         .authCard { background: linear-gradient(145deg, #171d27, #11151c); border: 1px solid var(--border); border-radius: var(--radius); padding: 0; overflow: hidden; }
         .authHead { padding: 24px 24px 0; text-align: center; }
         .authHead .logoCircle { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), #a86a00); display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; font-size: 30px; box-shadow: 0 0 40px var(--gold-glow); }
@@ -108,7 +106,7 @@
         .authSubmitBtn:active { transform: translateY(2px); }
         .authFootNote { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 14px; line-height: 1.6; }
 
-        /* ----- game grid ----- */
+        /* ===== GAME GRID ===== */
         .gameGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
         .gameCard { background: var(--bg-panel2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 10px; text-align: center; cursor: pointer; transition: var(--transition); position: relative; overflow: hidden; }
         .gameCard::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--gold-dim), transparent); opacity: 0; transition: var(--transition); }
@@ -120,11 +118,11 @@
         .gameCard .pill { display: inline-block; margin-top: 8px; padding: 2px 10px; border-radius: 30px; background: var(--gold-dim); color: var(--gold); font-size: 9px; font-weight: 700; position: relative; z-index: 1; }
         .gameCard.disabled { opacity: 0.4; filter: grayscale(0.5); cursor: not-allowed; transform: none !important; }
 
-        /* ----- responsive ----- */
+        /* ===== RESPONSIVE ===== */
         @media(max-width:768px) { .promoBanner { grid-template-columns: 1fr; text-align: center; } .promoBanner img { max-height: 160px; } .promoCopy h4 { font-size: 20px; } .topbar { padding: 8px 12px; } .brand { font-size: 14px; } .brandLogo { width: 32px; height: 32px; } .bdtBadge { font-size: 11px; padding: 4px 10px; } .iconBtn { width: 34px; height: 34px; font-size: 13px; } .lobbyCard { padding: 14px; } .gameGrid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; } .gameCard { padding: 12px 8px; } .gameCard .icon { font-size: 26px; } .modalBox { padding: 16px; max-width: 95vw; } }
         @media(max-width:480px) { .wrap { padding: 8px; } .topRight { gap: 4px; } .whoami { max-width: 80px; font-size: 10px; padding: 3px 6px 3px 3px; } .whoami .av { width: 22px; height: 22px; font-size: 11px; } .bdtBadge { font-size: 10px; padding: 3px 8px; } .iconBtn { width: 30px; height: 30px; font-size: 11px; } .authHead { padding: 16px 16px 0; } .authHead .logoCircle { width: 48px; height: 48px; font-size: 22px; } .authHead h2 { font-size: 17px; } .authBody { padding: 16px; } .gameGrid { grid-template-columns: repeat(2, 1fr); } }
 
-        /* ----- footer ----- */
+        /* ===== FOOTER ===== */
         .footer { margin-top: 30px; padding: 30px 20px 16px; border-top: 1px solid var(--border); background: var(--bg-panel); border-radius: var(--radius); }
         .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 24px; margin-bottom: 20px; }
         .footer-col h4 { color: var(--gold); font-size: 13px; margin-bottom: 10px; letter-spacing: 0.5px; }
@@ -134,7 +132,7 @@
         .footer-bottom .badge-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
         .footer-bottom .badge-row span { background: var(--bg-panel2); padding: 4px 12px; border-radius: 30px; font-size: 10px; border: 1px solid var(--border); }
 
-        /* ----- chat widget ----- */
+        /* ===== CHAT WIDGET ===== */
         .chat-widget { position: fixed; bottom: 24px; right: 24px; z-index: 100; }
         .chat-toggle { width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), #b57a00); border: none; color: #111; font-size: 28px; cursor: pointer; box-shadow: 0 4px 25px var(--gold-glow); transition: var(--transition); display: flex; align-items: center; justify-content: center; position: relative; }
         .chat-toggle:hover { transform: scale(1.05); box-shadow: 0 6px 35px var(--gold-glow); }
@@ -159,7 +157,7 @@
         .chat-input-row button:disabled { opacity: 0.5; cursor: not-allowed; }
         @media(max-width:480px) { .chat-box { width: calc(100vw - 32px); right: 0; bottom: 68px; max-height: 420px; } .chat-toggle { width: 50px; height: 50px; font-size: 22px; } }
 
-        /* ----- modals ----- */
+        /* ===== MODALS ===== */
         .modalOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 90; padding: 16px; }
         .modalOverlay.show { display: flex; animation: fadeUp 0.3s ease; }
         .modalBox { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow); }
@@ -167,13 +165,13 @@
         .modalBox .closeModal { width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: var(--radius-sm); background: var(--bg-panel2); color: var(--text); font-weight: 700; cursor: pointer; transition: var(--transition); border: 1px solid var(--border); }
         .modalBox .closeModal:hover { border-color: var(--gold); color: var(--gold); }
 
-        /* ----- toast ----- */
+        /* ===== TOAST ===== */
         .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--bg-panel2); border: 1px solid var(--gold); color: #fff; padding: 12px 24px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; z-index: 200; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; max-width: 92vw; text-align: center; box-shadow: var(--shadow); }
         .toast.show { opacity: 1; }
         .toast.success { border-color: var(--green); background: #16261d; }
         .toast.error { border-color: var(--neon-red); background: #29161a; }
 
-        /* ----- shared components ----- */
+        /* ===== REUSE ===== */
         .profileRow { display: flex; gap: 10px; flex-wrap: wrap; }
         .profileChip { background: var(--bg-panel2); border: 2px solid var(--border); border-radius: var(--radius-sm); padding: 12px 16px; display: flex; align-items: center; gap: 10px; min-width: 140px; }
         .profileChip.active { border-color: var(--gold); box-shadow: 0 0 20px var(--gold-glow); }
@@ -204,27 +202,25 @@
         .fairBadge { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; color: var(--neon-green); cursor: pointer; background: rgba(0,0,0,0.35); padding: 4px 12px; border-radius: 30px; border: 1px solid rgba(0,230,118,0.2); }
         .fairBadge:hover { border-color: var(--neon-green); }
 
-        /* ========== AVIATOR (Spribe style) ========== */
+        /* ===== AVIATOR (Spribe-style) ===== */
         .aviator-container { background: var(--bg-panel); border-radius: var(--radius); position: relative; border: 1px solid var(--border); overflow: hidden; }
-
-        /* history pills */
         .history { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; scrollbar-width: thin; border-bottom: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
         .hchip { flex: 0 0 auto; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
         .c-low { background: #22303f; color: #8fb6d9; }
         .c-mid { background: #3a2557; color: #c9a2ff; }
         .c-high { background: #4a2a12; color: #ffb85c; }
-
         .canvasWrap { position: relative; width: 100%; height: 300px; background: radial-gradient(ellipse at 50% 100%, #1a0c10 0%, #0c0d10 70%); border-radius: var(--radius-sm) var(--radius-sm) 0 0; overflow: hidden; border-bottom: 1px solid var(--border); }
         canvas { width: 100%; height: 100%; display: block; }
         .status { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; color: var(--neon-blue); letter-spacing: 0.5px; pointer-events: none; text-transform: uppercase; }
         .multOverlay { position: absolute; top: 45%; left: 0; right: 0; text-align: center; transform: translateY(-50%); pointer-events: none; }
         .multOverlay .num { font-size: clamp(36px, 10vw, 56px); font-weight: 900; color: #fff; text-shadow: 0 0 40px rgba(230,57,70,0.5); }
-        .multOverlay .num.crashed { color: var(--crimson); }
-        .multOverlay .sub { font-size: 14px; color: var(--crimson); font-weight: 700; margin-top: 2px; display: none; }
+        .multOverlay .num.crashed { color: var(--neon-red); }
+        .multOverlay .sub { font-size: 14px; color: var(--neon-red); font-weight: 700; margin-top: 2px; display: none; }
         .multOverlay.crashedState .sub { display: block; }
-        .flash { position: absolute; inset: 0; background: var(--crimson); opacity: 0; pointer-events: none; }
+        .flash { position: absolute; inset: 0; background: var(--neon-red); opacity: 0; pointer-events: none; }
         .roundBadge { position: absolute; top: 10px; right: 12px; font-size: 10px; font-weight: 700; color: var(--text-muted); pointer-events: none; }
 
+        .aviator-panels { display: flex; flex-direction: column; gap: 0; }
         .betpanels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; background: var(--bg-panel2); }
         @media(max-width:560px) { .betpanels { grid-template-columns: 1fr; } }
         .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; }
@@ -245,25 +241,25 @@
         .switch.on .knob { left: 18px; }
         .autoAmt { width: 52px; background: var(--bg-input); border: 1px solid var(--border); color: #fff; border-radius: 6px; padding: 3px 4px; text-align: center; font-size: 11px; }
 
-        /* live stats tabs */
-        .live-stats { padding: 8px 12px 12px; background: var(--bg-panel2); border-top: 1px solid var(--border); }
-        .live-stats .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
-        .live-stats .tabs button { background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-muted); padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; transition: var(--transition); }
-        .live-stats .tabs button.active { background: var(--gold); color: #111; border-color: var(--gold); }
-        .live-stats .feed { max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-        .live-stats .feed .entry { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); padding: 2px 4px; border-radius: 4px; background: var(--bg-input); }
-        .live-stats .feed .entry .name { font-weight: 600; }
-        .live-stats .feed .entry .amt { color: var(--gold); }
-        .live-stats .feed .entry .cash { color: var(--green); }
+        /* Mock Users under betting panel */
+        .mock-users-section { padding: 8px 12px 12px; background: var(--bg-panel2); border-top: 1px solid var(--border); }
+        .mock-users-section .mock-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+        .mock-users-bar { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+        .mock-user { display: flex; align-items: center; gap: 4px; background: var(--bg-input); padding: 3px 8px; border-radius: 30px; font-size: 10px; border: 1px solid var(--border); white-space: nowrap; flex-shrink: 0; }
+        .mock-user .avatar { width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--neon-purple)); display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 700; color: #111; }
+        .mock-user .amount { color: var(--gold); font-weight: 700; }
+        .mock-user .target { color: var(--neon-blue); font-weight: 600; }
+        .mock-user.cashed { border-color: var(--green); background: rgba(0,200,83,0.1); }
+        .mock-user.cashed .amount { color: var(--green); }
 
-        /* auto controls */
+        /* Auto Bet Controls */
         .auto-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 8px 12px 12px; border-top: 1px solid var(--border); background: var(--bg-panel2); }
         .auto-controls .control-group { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
         .auto-controls .control-group input { width: 60px; background: var(--bg-input); border: 1px solid var(--border); color: #fff; border-radius: 6px; padding: 4px 6px; font-size: 12px; text-align: center; }
         .auto-controls .control-group input:focus { outline: none; border-color: var(--gold); }
         .auto-status { font-size: 11px; color: var(--neon-green); font-weight: 700; }
 
-        /* ========== OTHER GAMES ========== */
+        /* ===== OTHER GAMES ===== */
         .rouletteWheel { width: 200px; height: 200px; max-width: 70vw; max-height: 70vw; border-radius: 50%; background: conic-gradient(#e63946 0 18deg, #8a3ffc 18deg 36deg, #ffb100 36deg 54deg, #00c853 54deg 72deg, #22303f 72deg 90deg, #3a4453 90deg 108deg, #e63946 108deg 126deg, #8a3ffc 126deg 144deg, #ffb100 144deg 162deg, #00c853 162deg 180deg, #22303f 180deg 198deg, #3a4453 198deg 216deg, #e63946 216deg 234deg, #8a3ffc 234deg 252deg, #ffb100 252deg 270deg, #00c853 270deg 288deg, #22303f 288deg 306deg, #3a4453 306deg 324deg, #e63946 324deg 342deg, #8a3ffc 342deg 360deg); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px rgba(0,0,0,0.35); transition: transform 3.6s ease; }
         .rouletteWheel .needle { font-size: 28px; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.5)); }
         .coin { width: 96px; height: 96px; border-radius: 50%; background: linear-gradient(145deg, #fff, #d9d9d9); display: flex; align-items: center; justify-content: center; font-size: 44px; box-shadow: 0 16px 28px rgba(0,0,0,0.25); transition: transform 0.4s ease; }
@@ -296,12 +292,6 @@
         .limboNum { font-size: clamp(30px, 9vw, 52px); font-weight: 800; color: #fff; }
         .limboNum.win { color: var(--green); }
         .limboNum.lose { color: var(--red); }
-        .limboTargetRow { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-        .limboTargetRow input { width: 80px; background: var(--bg-input); border: 1px solid var(--border); color: #fff; border-radius: var(--radius-sm); padding: 6px 8px; text-align: center; }
-        .limboInfoGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; max-width: 400px; background: var(--bg-panel2); border-radius: var(--radius-sm); padding: 10px; margin: 4px 0; font-size: 13px; }
-        .limboInfoGrid div { display: flex; justify-content: space-between; }
-        .limboInfoGrid b { color: var(--gold); }
-
         .vampireBoard { display: grid; grid-template-columns: repeat(3, minmax(60px,1fr)); gap: 8px; max-width: 250px; }
         .vampireCell { height: 60px; border-radius: var(--radius-sm); border: 1px solid rgba(245,166,35,0.2); background: linear-gradient(135deg, #2b1022, #0f1014); display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: inset 0 0 20px rgba(255,255,255,0.03); }
         .vampireCell svg { width: 28px; height: 28px; }
@@ -319,7 +309,7 @@
         .casino-chip { transition: var(--transition); }
         .casino-chip.active-chip { transform: scale(1.1); box-shadow: 0 0 20px rgba(245,166,35,0.5); border-color: var(--gold) !important; }
 
-        /* ----- admin panel ----- */
+        /* ===== ADMIN PANEL STYLES ===== */
         .hostSection { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
         .hostSection:last-child { border-bottom: none; }
         .hostSection h4 { margin: 0 0 8px; font-size: 13px; color: var(--gold); }
@@ -359,7 +349,7 @@
         .plyRow .customAdj { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
         .plyRow .customAdj input { width: 64px; background: var(--bg-input); border: 1px solid var(--border); color: #fff; border-radius: 8px; padding: 8px 6px; font-size: 12px; text-align: center; }
 
-        /* ----- deposit/withdraw ----- */
+        /* ===== DEPOSIT/WITHDRAW ===== */
         .payMethodGrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 10px; }
         .methodCard { background: var(--bg-panel2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; color: var(--text-muted); cursor: pointer; font-size: 11px; transition: var(--transition); }
         .methodCard.active { border-color: var(--gold); color: #fff; box-shadow: inset 0 0 0 1px rgba(245,166,35,0.2); }
@@ -374,7 +364,7 @@
         .field input, .field select { background: var(--bg-input); border: 1px solid var(--border); color: #fff; border-radius: 8px; padding: 9px 10px; font-size: 13px; width: 100%; }
         .splitStack { display: grid; gap: 10px; }
 
-        /* ----- notifications ----- */
+        /* ===== NOTIFICATIONS ===== */
         .notifActions { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
         .notifActions button { background: var(--bg-panel2); border: 1px solid var(--border); color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; flex: 1; transition: var(--transition); }
         .notifActions button:hover { background: #2a3340; }
@@ -394,27 +384,24 @@
         .rigTag { display: inline-block; background: #3a2557; color: #c9a2ff; font-size: 10px; padding: 2px 6px; border-radius: 5px; margin-left: 6px; }
         .adminBadge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(0,200,83,0.12); color: var(--green); font-size: 11px; font-weight: 800; border: 1px solid rgba(0,200,83,0.2); margin-bottom: 8px; }
 
+        /* ===== BONUS INDICATOR ===== */
         .bonus-indicator { background: linear-gradient(135deg, var(--gold-dim), rgba(138,63,252,0.15)); border: 1px solid var(--gold); border-radius: 30px; padding: 4px 12px; font-size: 11px; color: var(--gold); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: var(--transition); }
         .bonus-indicator:hover { border-color: var(--gold); box-shadow: 0 0 20px var(--gold-glow); }
         .bonus-indicator i { font-size: 12px; }
 
-        .balance-switch { display: flex; align-items: center; gap: 8px; background: var(--bg-panel2); border: 1px solid var(--border); border-radius: 30px; padding: 2px; }
-        .balance-switch button { background: transparent; border: none; color: var(--text-muted); padding: 4px 12px; border-radius: 30px; font-size: 11px; font-weight: 700; cursor: pointer; transition: var(--transition); }
-        .balance-switch button.active { background: var(--gold); color: #111; box-shadow: 0 0 15px var(--gold-glow); }
-        .balance-switch button:hover:not(.active) { color: var(--text); }
-
+        /* ===== FOOTER PAGE MODALS ===== */
         .footer-page-content { font-size: 14px; color: var(--text-muted); line-height: 1.8; }
         .footer-page-content h4 { color: var(--gold); margin: 16px 0 8px; font-size: 16px; }
         .footer-page-content p { margin-bottom: 10px; }
         .footer-page-content .coming-soon { text-align: center; padding: 30px 0; color: var(--text-muted); font-size: 16px; }
         .footer-page-content .coming-soon i { font-size: 48px; color: var(--gold); display: block; margin-bottom: 16px; }
 
-        /* ----- Fair log styles ----- */
-        .fairLogItem { background: var(--bg-panel2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; margin-bottom: 6px; font-size: 11px; word-break: break-all; }
-        .fairLogItem .row { display: flex; justify-content: space-between; margin-bottom: 2px; }
-        .fairLogItem .row span { color: var(--text-muted); }
+        /* ===== BALANCE SWITCH ===== */
+        .balance-switch { display: flex; align-items: center; gap: 8px; background: var(--bg-panel2); border: 1px solid var(--border); border-radius: 30px; padding: 2px; }
+        .balance-switch button { background: transparent; border: none; color: var(--text-muted); padding: 4px 12px; border-radius: 30px; font-size: 11px; font-weight: 700; cursor: pointer; transition: var(--transition); }
+        .balance-switch button.active { background: var(--gold); color: #111; box-shadow: 0 0 15px var(--gold-glow); }
+        .balance-switch button:hover:not(.active) { color: var(--text); }
 
-        /* responsive overrides */
         @media (max-width:600px) {
             .canvasWrap { height: 210px; }
             .wheelBox { width: 200px; height: 200px; }
@@ -428,7 +415,6 @@
             .modalBox { padding: 16px; max-width: 95vw; }
             .auto-controls .control-group input { width: 50px; font-size: 10px; }
             .balance-switch button { font-size: 10px; padding: 3px 8px; }
-            .limboInfoGrid { grid-template-columns: 1fr; }
         }
         @media (max-width:380px) {
             .topRight { gap: 3px; }
@@ -441,797 +427,775 @@
     </style>
 </head>
 <body>
-<div class="wrap">
+    <div class="wrap">
 
-<!-- ===== TOPBAR ===== -->
-<div class="topbar">
-    <div class="brand" onclick="goHome()">
-        <img class="brandLogo" src="/logo.png" alt="bdwin777" />BD win777
-    </div>
-    <div class="topRight">
-        <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')">
-            <div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div>
-            <span id="whoName">Guest</span>
-        </div>
-        <div class="balance-switch" id="balanceSwitch">
-            <button class="active" id="mainBalBtn" onclick="setActiveBalance('main')">Main</button>
-            <button id="bonusBalBtn" onclick="setActiveBalance('bonus')">Bonus</button>
-        </div>
-        <div class="bdtBadge" id="balance">0.00 ৳</div>
-        <div id="bonusIndicator" class="bonus-indicator" style="display:none;" onclick="openModal('depModal')"><i class="fa-solid fa-gift"></i> <span id="bonusAmount">0</span> ৳</div>
-        <button class="iconBtn" id="fairBtn" title="Provably fair"><i class="fa-solid fa-shield-halved"></i></button>
-        <button class="iconBtn" id="depBtn" title="Deposit / Withdraw"><i class="fa-solid fa-wallet"></i></button>
-        <button class="iconBtn" id="hostBtn" title="Host panel" style="display:none;"><i class="fa-solid fa-gear"></i></button>
-        <button class="iconBtn" id="notifBtn" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notificationBadge" id="notifBadge" style="display:none;">0</span></button>
-    </div>
-</div>
-
-<!-- ===== LOBBY ===== -->
-<div class="screen active" id="screen-lobby">
-    <div class="lobbyCard promoBanner">
-        <img src="/bnr.png" alt="Promotion banner" />
-        <div class="promoCopy">
-            <h4>Welcome to BD win777</h4>
-            <p>Register in seconds, fund your account, and play live sportsbook plus casino games with provably fair RNG.</p>
-            <div id="lobbyBonusInfo" style="margin-top:10px;font-size:13px;color:var(--gold);display:none;"><i class="fa-solid fa-gift"></i> You have a <span id="lobbyBonusAmount">0</span> ৳ welcome bonus waiting! Make your first deposit to claim it.</div>
-        </div>
-    </div>
-
-    <div class="lobbyCard authCard" id="onboardCard" style="padding:0;">
-        <div class="authHead">
-            <div class="logoCircle"><i class="fa-solid fa-dice"></i></div>
-            <h2 id="authHeadTitle">Welcome back</h2>
-            <p id="authHeadSub">Log in to keep playing, or create a new account below.</p>
-        </div>
-        <div class="authTabs">
-            <button class="active" id="authModeLoginBtn" onclick="setAuthMode('login')">Login</button>
-            <button id="authModeRegisterBtn" onclick="setAuthMode('register')">Register</button>
-        </div>
-        <div class="authBody" id="authForm"></div>
-    </div>
-
-    <div class="lobbyCard" id="profilesCard" style="display:none;">
-        <h3>Your account</h3>
-        <div id="verifyBannerSlot"></div>
-        <div class="userPanel" id="userPanel"></div>
-        <div class="profileRow" id="profileRow"></div>
-    </div>
-
-    <div class="lobbyCard" id="gamesCard" style="display:none;">
-        <h3>🎮 Choose a game</h3>
-        <div class="gameGrid" id="gameGrid"></div>
-        <div class="adminHint" style="font-size:12px;color:var(--text-muted);margin-top:12px;">Every game on this site uses a shared provably-fair RNG engine (shield icon top-right). Admin controls can add/hide games and moderate accounts — no admin action can change a game's outcome.</div>
-        <div class="sportsGrid" id="sportsGrid"></div>
-    </div>
-</div>
-
-<!-- ===== AVIATOR (Spribe-style) ===== -->
-<div class="screen" id="screen-aviator">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div class="aviator-container">
-        <div class="fairBadge" style="position:absolute;top:10px;left:10px;z-index:5;background:rgba(0,0,0,0.7);" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
-        <div style="display:flex;gap:8px;padding:8px 10px 0;flex-wrap:wrap;justify-content:space-between;align-items:center;background:var(--bg-panel);">
-            <div class="history" id="history" style="border-bottom:none;padding:0;"></div>
-            <div style="font-size:11px;color:var(--text-muted);">Pool: <span id="totalRoundBet" style="color:var(--gold);font-weight:700;">0.00 ৳</span></div>
-        </div>
-        <div class="canvasWrap">
-            <canvas id="cv"></canvas>
-            <div class="roundBadge" id="roundBadge">Game ID #925471</div>
-            <div class="flash" id="flash"></div>
-            <div class="status" id="status">Waiting for next Round</div>
-            <div class="multOverlay" id="multOverlay">
-                <div class="num" id="multNum">1.00x</div>
-                <div class="sub" id="multSub">Flew Away !</div>
+        <!-- ===== TOPBAR ===== -->
+        <div class="topbar">
+            <div class="brand" onclick="goHome()">
+                <img class="brandLogo" src="/logo.png" alt="bdwin777" />BD win777
+            </div>
+            <div class="topRight">
+                <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')">
+                    <div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div>
+                    <span id="whoName">Guest</span>
+                </div>
+                <div class="balance-switch" id="balanceSwitch">
+                    <button class="active" id="mainBalBtn" onclick="setActiveBalance('main')">Main</button>
+                    <button id="bonusBalBtn" onclick="setActiveBalance('bonus')">Bonus</button>
+                </div>
+                <div class="bdtBadge" id="balance">0.00 ৳</div>
+                <div id="bonusIndicator" class="bonus-indicator" style="display:none;" onclick="openModal('depModal')"><i class="fa-solid fa-gift"></i> <span id="bonusAmount">0</span> ৳</div>
+                <button class="iconBtn" id="fairBtn" title="Provably fair"><i class="fa-solid fa-shield-halved"></i></button>
+                <button class="iconBtn" id="depBtn" title="Deposit / Withdraw"><i class="fa-solid fa-wallet"></i></button>
+                <button class="iconBtn" id="hostBtn" title="Host panel" style="display:none;"><i class="fa-solid fa-gear"></i></button>
+                <button class="iconBtn" id="notifBtn" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notificationBadge" id="notifBadge" style="display:none;">0</span></button>
             </div>
         </div>
 
-        <!-- Dual Bet Panels -->
-        <div class="betpanels">
-            <div class="panel" id="panel0"></div>
-            <div class="panel" id="panel1"></div>
-        </div>
+        <!-- ===== LOBBY ===== -->
+        <div class="screen active" id="screen-lobby">
+            <div class="lobbyCard promoBanner">
+                <img src="/bnr.png" alt="Promotion banner" />
+                <div class="promoCopy">
+                    <h4>Welcome to BD win777</h4>
+                    <p>Register in seconds, fund your account, and play live sportsbook plus casino games with provably fair RNG.</p>
+                    <div id="lobbyBonusInfo" style="margin-top:10px;font-size:13px;color:var(--gold);display:none;"><i class="fa-solid fa-gift"></i> You have a <span id="lobbyBonusAmount">0</span> ৳ welcome bonus waiting! Make your first deposit to claim it.</div>
+                </div>
+            </div>
 
-        <!-- Auto Bet Controls -->
-        <div class="auto-controls">
-            <div class="control-group">
-                <i class="fa-solid fa-robot"></i> Auto:
-                <div class="switch" id="autoBetSwitch" onclick="toggleAutoBet()"><div class="knob"></div></div>
+            <div class="lobbyCard authCard" id="onboardCard" style="padding:0;">
+                <div class="authHead">
+                    <div class="logoCircle"><i class="fa-solid fa-dice"></i></div>
+                    <h2 id="authHeadTitle">Welcome back</h2>
+                    <p id="authHeadSub">Log in to keep playing, or create a new account below.</p>
+                </div>
+                <div class="authTabs">
+                    <button class="active" id="authModeLoginBtn" onclick="setAuthMode('login')">Login</button>
+                    <button id="authModeRegisterBtn" onclick="setAuthMode('register')">Register</button>
+                </div>
+                <div class="authBody" id="authForm"></div>
             </div>
-            <div class="control-group">
-                <span>Cashout:</span>
-                <input type="number" id="autoCashoutTarget" value="2.00" step="0.1" min="1.01" />
-                <span>x</span>
-            </div>
-            <div class="control-group">
-                <span>Bet:</span>
-                <input type="number" id="autoBetAmount" value="20" step="5" min="5" />
-            </div>
-            <span class="auto-status" id="autoBetStatus" style="display:none;">▶ Active</span>
-        </div>
 
-        <!-- Live Stats (Spribe social feed) -->
-        <div class="live-stats">
-            <div class="tabs">
-                <button class="active" data-tab="all" onclick="switchAviatorTab('all')">All Bets</button>
-                <button data-tab="my" onclick="switchAviatorTab('my')">My Bets</button>
+            <div class="lobbyCard" id="profilesCard" style="display:none;">
+                <h3>Your account</h3>
+                <div id="verifyBannerSlot"></div>
+                <div class="userPanel" id="userPanel"></div>
+                <div class="profileRow" id="profileRow"></div>
             </div>
-            <div class="feed" id="aviatorFeed"></div>
-        </div>
-    </div>
-</div>
 
-<!-- ===== OTHER GAMES (Limbo, Wheel, Slots, Hi-Lo, Roulette, Coinflip, Vampire, Crystal) ===== -->
-<div class="screen" id="screen-limbo">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
-        <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
-        <div style="padding:0 10px;"><div class="limboHistory" id="limboHistory"></div></div>
-        <div class="limboStage">
-            <div class="limboDisplay"><div class="limboNum" id="limboNum">1.00x</div></div>
-            <div class="limboTargetRow">
-                <span style="font-size:12px;color:var(--text-muted);">Target</span>
-                <input type="number" id="limboTarget" value="2.00" min="1.01" step="0.01" />
-                <span style="font-size:12px;color:var(--text-muted);">x</span>
-            </div>
-            <div class="amountPad" id="limboAmountPad"></div>
-            <input type="number" id="limboCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
-            <div class="limboInfoGrid">
-                <div>Bet: <b id="limboAmtLabel">50.00</b> ৳</div>
-                <div>Win chance: <b id="limboChance">48.50%</b></div>
-                <div>Payout on win: <b id="limboPayoutPreview">100.00</b> ৳</div>
-                <div>House edge: <b>3%</b></div>
-            </div>
-            <button class="betBtn" style="max-width:280px;" id="limboBtn" onclick="playLimbo()">ROLL</button>
-            <div class="hostNote">Pick a target multiplier. A provably-fair number is generated for the round. You win <b>bet × target</b> if the generated number lands at or above your target.</div>
-        </div>
-    </div>
-</div>
-
-<div class="screen" id="screen-wheel">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
-        <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
-        <div class="wheelStage">
-            <div class="wheelBox"><div class="wheelPointer">🔻</div><svg id="wheelSvg" viewBox="0 0 200 200"></svg></div>
-            <div class="wheelResult" id="wheelResult">Pick a multiplier, then spin!</div>
-            <div class="hostNote">Choose exactly one target multiplier. You win only if the wheel lands on that value.</div>
-            <div class="amountPad" id="wheelTargetPad"></div>
-            <div class="amountPad" id="wheelAmountPad"></div>
-            <input type="number" id="wheelCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
-            <div class="hostNote" style="background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:30px;">Bet: <b id="wheelAmtLabel" style="color:#fff;">50.00</b> ৳ on <b id="wheelTargetLabel" style="color:var(--gold);">2x</b></div>
-            <button class="betBtn" style="max-width:280px;" id="wheelSpinBtn" onclick="spinWheel()">SPIN</button>
-        </div>
-    </div>
-</div>
-
-<div class="screen" id="screen-slots">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
-        <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
-        <div class="slotsStage">
-            <div class="reels">
-                <div class="reel" id="reel0"><svg viewBox="0 0 24 24" fill="#00d4ff"><path d="M12 2L2 9l10 13L22 9 12 2zm0 3.8L18.4 9 12 18.2 5.6 9 12 5.8z"/></svg></div>
-                <div class="reel" id="reel1"><svg viewBox="0 0 24 24" fill="#ff3b8a"><path d="M6 3h12v3l-5 15H8.5l4.5-13.5H6V3z"/></svg></div>
-                <div class="reel" id="reel2"><svg viewBox="0 0 24 24" fill="#f5a623"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
-            </div>
-            <div class="slotsResult" id="slotsResult">Spin to win!</div>
-            <div class="amountPad" id="slotsAmountPad"></div>
-            <input type="number" id="slotsCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
-            <div class="hostNote" style="background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:30px;">Bet: <b id="slotsAmtLabel" style="color:#fff;">50.00</b> ৳</div>
-            <button class="betBtn" style="max-width:280px;" id="slotsSpinBtn" onclick="spinSlots()">SPIN</button>
-            <div class="payTable"><div class="payItem">Pair = <span>1.4x</span></div><div class="payItem">3 heart = <span>2.2x</span></div><div class="payItem">3 sun = <span>4x</span></div><div class="payItem">3 star = <span>20x</span></div></div>
-        </div>
-    </div>
-</div>
-
-<div class="screen" id="screen-hilo">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
-        <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
-        <div class="hiloStage">
-            <div class="cardBox" id="hiloCard">?</div>
-            <div class="potInfo">Pot: <b id="hiloPot">0.00</b> ৳ &nbsp;·&nbsp; Streak: <b id="hiloStreak">0</b></div>
-            <div class="amountPad" id="hiloAmountPad"></div>
-            <div class="hiloRow" id="hiloBetRow">
-                <input type="number" id="hiloAmt" value="50" min="1" step="1" style="width:90px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;padding:8px 4px;font-weight:700;" />
-                <button class="betBtn" style="width:auto;padding:12px 24px;" onclick="hiloStart()">DEAL</button>
-            </div>
-            <div class="hiloRow" id="hiloPlayRow" style="display:none;">
-                <button class="btnHigher" onclick="hiloGuess('higher')">▲ HIGHER</button>
-                <button class="btnLower" onclick="hiloGuess('lower')">▼ LOWER</button>
-            </div>
-            <button class="betBtn cashout" style="max-width:200px;display:none;" id="hiloCashout" onclick="hiloCashOut()">CASH OUT POT</button>
-        </div>
-    </div>
-</div>
-
-<div class="screen" id="screen-roulette">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
-        <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
-        <div style="padding:0 8px 10px;overflow-x:auto;">
-            <div style="text-align:center;color:var(--text-muted);font-size:12px;margin-bottom:5px;">Select a chip &amp; tap the board</div>
-            <div class="chip-container" id="chipSelector" style="display:flex;justify-content:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-                <div class="casino-chip chip-10 active-chip" data-val="10" onclick="selectChip(10, this)" style="width:38px;height:38px;border-radius:50%;background:#3498db;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #2980b9;cursor:pointer;">10</div>
-                <div class="casino-chip chip-50" data-val="50" onclick="selectChip(50, this)" style="width:38px;height:38px;border-radius:50%;background:#e74c3c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #c0392b;cursor:pointer;">50</div>
-                <div class="casino-chip chip-100" data-val="100" onclick="selectChip(100, this)" style="width:38px;height:38px;border-radius:50%;background:#2ecc71;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #27ae60;cursor:pointer;">100</div>
-                <div class="casino-chip chip-500" data-val="500" onclick="selectChip(500, this)" style="width:38px;height:38px;border-radius:50%;background:#9b59b6;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #8e44ad;cursor:pointer;">500</div>
-            </div>
-            <div class="roulette-board" id="rouletteBoard">
-                <div class="bet-btn bg-green zero" style="grid-column:1;grid-row:1/4;border-radius:50% 0 0 50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="straight_0" onclick="placeBetClick('straight_0')">0</div>
-                <div class="bet-btn column-bet" style="grid-column:14;grid-row:1;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="col_3" onclick="placeBetClick('col_3')">2:1</div>
-                <div class="bet-btn column-bet" style="grid-column:14;grid-row:2;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="col_2" onclick="placeBetClick('col_2')">2:1</div>
-                <div class="bet-btn column-bet" style="grid-column:14;grid-row:3;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="col_1" onclick="placeBetClick('col_1')">2:1</div>
-                <div class="bet-btn" style="grid-column:2/6;grid-row:4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="dozen_1" onclick="placeBetClick('dozen_1')">1st 12</div>
-                <div class="bet-btn" style="grid-column:6/10;grid-row:4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="dozen_2" onclick="placeBetClick('dozen_2')">2nd 12</div>
-                <div class="bet-btn" style="grid-column:10/14;grid-row:4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="dozen_3" onclick="placeBetClick('dozen_3')">3rd 12</div>
-                <div class="bet-btn" style="grid-column:2/4;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="low" onclick="placeBetClick('low')">1-18</div>
-                <div class="bet-btn" style="grid-column:4/6;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="even" onclick="placeBetClick('even')">Even</div>
-                <div class="bet-btn" style="grid-column:6/8;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#E0080B;" data-zone="red" onclick="placeBetClick('red')"><i class="fas fa-square" style="color:#900"></i></div>
-                <div class="bet-btn" style="grid-column:8/10;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#222;" data-zone="black" onclick="placeBetClick('black')"><i class="fas fa-square" style="color:#000"></i></div>
-                <div class="bet-btn" style="grid-column:10/12;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="odd" onclick="placeBetClick('odd')">Odd</div>
-                <div class="bet-btn" style="grid-column:12/14;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="high" onclick="placeBetClick('high')">19-36</div>
-            </div>
-            <div class="control-row" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-                <button class="coinBtn" style="background:#e74c3c;color:#fff;flex:none;" onclick="clearAllBets()"><i class="fas fa-trash"></i> Clear</button>
-                <div style="font-size:14px;font-weight:bold;">Total: <span id="rouletteTotalBetAmount" style="color:var(--gold);">0</span> ৳</div>
-            </div>
-            <div class="rouletteStage">
-                <div class="rouletteWheel" id="rouletteWheel"><div class="needle"><i class="fas fa-caret-down" style="color:red;font-size:22px;"></i></div></div>
-                <div class="slotsResult" id="rouletteResult">European roulette · 37 pockets</div>
-                <button class="betBtn" style="max-width:260px;margin-top:10px;" id="rouletteSpinBtn" onclick="spinRoulette()">SPIN <i class="fas fa-sync"></i></button>
-                <div class="hostNote" id="rouletteLastResult"></div>
+            <div class="lobbyCard" id="gamesCard" style="display:none;">
+                <h3>🎮 Choose a game</h3>
+                <div class="gameGrid" id="gameGrid"></div>
+                <div class="adminHint" style="font-size:12px;color:var(--text-muted);margin-top:12px;">Every game on this site uses a shared provably-fair RNG engine (shield icon top-right). Admin controls can add/hide games and moderate accounts — no admin action can change a game's outcome.</div>
+                <div class="sportsGrid" id="sportsGrid"></div>
             </div>
         </div>
-    </div>
-</div>
 
-<div class="screen" id="screen-coinflip">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
-        <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
-        <div class="coinStage">
-            <div class="coin" id="coinFace">🪙</div>
-            <div class="coinFlipRow">
-                <button class="coinBtn active" id="coinHeadsBtn" onclick="setCoinChoice('heads')">Heads</button>
-                <button class="coinBtn" id="coinTailsBtn" onclick="setCoinChoice('tails')">Tails</button>
-            </div>
-            <div class="amountPad" id="coinAmountPad"></div>
-            <input type="number" id="coinCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
-            <div class="hostNote" style="background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:30px;">Bet: <b id="coinAmtLabel" style="color:#fff;">50.00</b> ৳</div>
-            <button class="betBtn" style="max-width:260px;" id="coinFlipBtn" onclick="flipCoin()">FLIP</button>
-            <div class="slotsResult" id="coinResult">Call it right and win 1.94x.</div>
-        </div>
-    </div>
-</div>
+        <!-- ===== AVIATOR (Spribe-style) ===== -->
+        <div class="screen" id="screen-aviator">
+            <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
+            <div class="aviator-container">
+                <div class="fairBadge" style="position:absolute;top:10px;left:10px;z-index:5;background:rgba(0,0,0,0.7);" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
+                <div style="display:flex;gap:8px;padding:8px 10px 0;flex-wrap:wrap;justify-content:space-between;align-items:center;background:var(--bg-panel);">
+                    <div class="history" id="history" style="border-bottom:none;padding:0;"></div>
+                    <div style="font-size:11px;color:var(--text-muted);">Pool: <span id="totalRoundBet" style="color:var(--gold);font-weight:700;">0.00 ৳</span></div>
+                </div>
+                <div class="canvasWrap">
+                    <canvas id="cv"></canvas>
+                    <div class="roundBadge" id="roundBadge">Game ID #925471</div>
+                    <div class="flash" id="flash"></div>
+                    <div class="status" id="status">Waiting for next Round</div>
+                    <div class="multOverlay" id="multOverlay">
+                        <div class="num" id="multNum">1.00x</div>
+                        <div class="sub" id="multSub">Flew Away !</div>
+                    </div>
+                </div>
 
-<div class="screen" id="screen-vampire">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
-        <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
-        <div class="slotsStage">
-            <div class="vampireBoard" id="vampireBoard"></div>
-            <div class="slotsResult" id="vampireResult">Find matching symbols for a payout.</div>
-            <div class="amountPad" id="vampireAmountPad"></div>
-            <input type="number" id="vampireCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
-            <div style="font-size:13px;color:var(--text-muted);">Bet: <b id="vampireAmtLabel" style="color:#fff;">50.00</b> ৳</div>
-            <button class="betBtn" style="max-width:260px;" onclick="spinVampire()">CAST</button>
-        </div>
-    </div>
-</div>
+                <!-- Betting Panels -->
+                <div class="betpanels">
+                    <div class="panel" id="panel0"></div>
+                    <div class="panel" id="panel1"></div>
+                </div>
 
-<div class="screen" id="screen-crystal">
-    <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-    <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
-        <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
-        <div class="slotsStage">
-            <div class="crystalGrid" id="crystalGrid"></div>
-            <div class="slotsResult" id="crystalResult">Reveal a glowing crystal combo.</div>
-            <div class="amountPad" id="crystalAmountPad"></div>
-            <input type="number" id="crystalCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
-            <div style="font-size:13px;color:var(--text-muted);">Bet: <b id="crystalAmtLabel" style="color:#fff;">50.00</b> ৳</div>
-            <button class="betBtn" style="max-width:260px;" onclick="spinCrystal()">SHATTER</button>
-        </div>
-    </div>
-</div>
+                <!-- Auto Bet Controls -->
+                <div class="auto-controls">
+                    <div class="control-group">
+                        <i class="fa-solid fa-robot"></i> Auto:
+                        <div class="switch" id="autoBetSwitch" onclick="toggleAutoBet()"><div class="knob"></div></div>
+                    </div>
+                    <div class="control-group">
+                        <span>Cashout:</span>
+                        <input type="number" id="autoCashoutTarget" value="2.00" step="0.1" min="1.01" />
+                        <span>x</span>
+                    </div>
+                    <div class="control-group">
+                        <span>Bet:</span>
+                        <input type="number" id="autoBetAmount" value="20" step="5" min="5" />
+                    </div>
+                    <span class="auto-status" id="autoBetStatus" style="display:none;">▶ Active</span>
+                </div>
 
-<!-- ===== FOOTER ===== -->
-<div class="footer">
-    <div class="footer-grid">
-        <div class="footer-col"><h4>Quick Links</h4><a onclick="openFooterPage('terms')">Terms of Service</a><a onclick="openFooterPage('faq')">FAQ</a><a onclick="openFooterPage('responsible')">Responsible Gaming</a><a onclick="openFooterPage('licence')">Licence</a></div>
-        <div class="footer-col"><h4>Games</h4><a onclick="enterGame('aviator')">Aviator</a><a onclick="enterGame('slots')">Slots</a><a onclick="enterGame('roulette')">Roulette</a><a onclick="enterGame('limbo')">Limbo</a></div>
-        <div class="footer-col"><h4>Support</h4><a onclick="toggleChat()">💬 Live Chat</a><a href="mailto:support@bdwin777.site">support@bdwin777.site</a></div>
-        <div class="footer-col"><h4>Follow Us</h4><a href="#"><i class="fab fa-facebook"></i> Facebook</a><a href="#"><i class="fab fa-twitter"></i> Twitter</a><a href="#"><i class="fab fa-instagram"></i> Instagram</a><a href="#"><i class="fab fa-telegram"></i> Telegram</a></div>
-    </div>
-    <div class="footer-bottom">
-        <div class="badge-row"><span>🔒 SSL Secure</span><span>🎰 18+ Only</span><span>⚡ Provably Fair</span><span>🏆 Licensed</span></div>
-        <p>&copy; 2026 BD win777. All rights reserved. Play responsibly.</p>
-    </div>
-</div>
-
-<!-- ===== FOOTER PAGE MODALS (Placeholder) ===== -->
-<div class="modalOverlay" id="footerPageModal">
-    <div class="modalBox">
-        <h3 id="footerPageTitle">Page</h3>
-        <div class="footer-page-content" id="footerPageContent">
-            <div class="coming-soon">
-                <i class="fa-solid fa-file-lines"></i>
-                <p>This page is coming soon.</p>
-                <p style="font-size:12px;color:var(--text-muted);">Please check back later.</p>
+                <!-- Mock Users Section (under betting panel) -->
+                <div class="mock-users-section">
+                    <div class="mock-label"><i class="fa-solid fa-users"></i> Live Players <span id="mockCount" style="color:var(--gold);font-weight:700;"></span></div>
+                    <div class="mock-users-bar" id="mockUsersBar"></div>
+                </div>
             </div>
         </div>
-        <button class="closeModal" onclick="closeModal('footerPageModal')">Close</button>
-    </div>
-</div>
 
-<!-- ===== CHAT WIDGET ===== -->
-<div class="chat-widget">
-    <div class="chat-box" id="chatBox">
-        <div class="chat-header"><h4><i class="fa-solid fa-robot" style="color:var(--gold);"></i> BD win777 Support</h4><button class="close-chat" onclick="toggleChat()">✕</button></div>
-        <div class="chat-messages" id="chatMessages"><div class="chat-msg bot">👋 Hi! I'm your AI assistant. Ask me anything about BD win777, games, or support.</div></div>
-        <div class="chat-input-row">
-            <input type="text" id="chatInput" placeholder="Type your message..." />
-            <button id="chatSendBtn" onclick="sendChatMessage()"><i class="fas fa-paper-plane"></i></button>
-        </div>
-    </div>
-    <button class="chat-toggle" id="chatToggle" onclick="toggleChat()">
-        <i class="fa-solid fa-comment-dots"></i>
-        <span class="badge-dot"></span>
-    </button>
-</div>
-
-<!-- ===== MODALS ===== -->
-<div class="modalOverlay" id="switchModal">
-    <div class="modalBox"><h3>Account</h3><div class="profileRow" id="switchProfileRow" style="margin-bottom:10px;"></div><button class="closeModal" style="background:var(--purple);margin-top:0;" onclick="closeModal('switchModal');openModal('settingsModal');renderSettingsModal();">👤 Profile &amp; Security Settings</button><button class="closeModal" onclick="closeModal('switchModal')">Close</button></div>
-</div>
-
-<div class="modalOverlay" id="settingsModal">
-    <div class="modalBox">
-        <h3>👤 Profile &amp; Settings</h3>
-        <div class="splitStack">
-            <div class="field"><label>Display name</label><input type="text" id="settingsName" /></div>
-            <div class="field"><label>Avatar</label><div class="amountPad" id="settingsAvatarPad"></div></div>
-            <div class="field"><label>Currency</label><select id="settingsCurrency"><option value="BDT">BDT</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div>
-            <button class="betBtn" style="padding:10px 0;" onclick="saveProfileSettings()">Save profile</button>
-        </div>
-        <div class="hostSection" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
-            <h4>📧 Email verification</h4><div class="hostNote" id="emailVerifyStatusNote">Checking status…</div>
-            <button class="betBtn cancel" style="padding:9px 0;margin-top:8px;" id="resendVerifyBtn" onclick="resendVerificationEmail()">Resend verification email</button>
-        </div>
-        <div class="hostSection" style="padding-top:14px;border-top:1px solid var(--border);">
-            <h4>🎁 Your referral code</h4>
-            <div class="hostRow"><input type="text" id="settingsReferralCode" class="smallInput" style="flex:1;" readonly /><button onclick="copyReferralCode()">Copy</button></div>
-            <div id="settingsReferralEntry"></div>
-        </div>
-        <div class="hostSection" style="border-bottom:none;padding-top:14px;border-top:1px solid var(--border);">
-            <h4>🔒 Password</h4>
-            <div class="hostRow"><input type="password" id="settingsNewPassword" class="smallInput" placeholder="New password (6+ characters)" style="flex:1;" /><button onclick="changeAccountPassword()">Update</button></div>
-            <div class="hostNote">You may be asked to log in again after changing your password.</div>
-        </div>
-        <button class="closeModal" onclick="closeModal('settingsModal')">Close</button>
-    </div>
-</div>
-
-<div class="modalOverlay" id="emailVerifyModal">
-    <div class="modalBox">
-        <h3><i class="fa-solid fa-envelope-circle-check"></i> Verify your email</h3>
-        <div class="hostNote" style="margin-bottom:10px;">We sent a verification link to <b id="verifyEmailAddr" style="color:#fff;"></b>. Click the link in that email, then tap "I've verified" below.</div>
-        <button class="betBtn" style="padding:10px 0;margin-bottom:8px;" onclick="checkEmailVerifiedNow()">I've verified — check now</button>
-        <button class="betBtn cancel" style="padding:10px 0;" onclick="resendVerificationEmail()">Resend verification email</button>
-        <button class="closeModal" onclick="closeModal('emailVerifyModal')">Close for now</button>
-    </div>
-</div>
-
-<div class="modalOverlay" id="fairModal">
-    <div class="modalBox">
-        <h3><i class="fa-solid fa-shield-halved"></i> Provably Fair Engine</h3>
-        <div class="hostNote" style="margin-bottom:10px;line-height:1.6;color:var(--text);">
-            Every round: (1) a secret server seed is created and its SHA-256 hash is shown up front (commitment); (2) your client seed + round nonce combine with the server seed via HMAC-SHA256 to produce the random value; (3) the server seed is then revealed so you can re-hash and verify it matches the hash shown earlier. Payout tables are fixed at ~97% RTP (3% house edge).
-        </div>
-        <div class="field" style="margin-bottom:10px;">
-            <label>Your client seed (change any time)</label>
-            <div class="hostRow"><input type="text" id="clientSeedInput" class="smallInput" style="flex:1;" /><button onclick="updateClientSeed()">Save</button></div>
-        </div>
-        <h4 style="font-size:13px;color:var(--gold);margin:12px 0 6px;">Recent rounds</h4>
-        <div id="fairLog"><div class="emptyNote">No rounds played yet this session.</div></div>
-        <button class="closeModal" onclick="closeModal('fairModal')">Close</button>
-    </div>
-</div>
-
-<div class="modalOverlay" id="depModal">
-    <div class="modalBox">
-        <h3><i class="fa-solid fa-wallet"></i> Deposit / Withdraw <span class="rigTag">Secure</span></h3>
-        <div class="depTabs">
-            <button class="active" id="depTabD" onclick="switchDepTab('deposit')">Deposit</button>
-            <button id="depTabW" onclick="switchDepTab('withdraw')">Withdraw</button>
-        </div>
-        <div class="payMethodGrid" id="payMethodGrid">
-            <div class="methodCard active" onclick="selectPaymentMethod('bkash')"><i class="fa-solid fa-money-bill-wave"></i> Bkash</div>
-            <div class="methodCard" onclick="selectPaymentMethod('nagad')"><i class="fa-solid fa-money-bill-wave"></i> Nagad</div>
-            <div class="methodCard" onclick="selectPaymentMethod('rocket')"><i class="fa-solid fa-money-bill-wave"></i> Rocket</div>
-        </div>
-        <div class="guideBox" id="paymentGuide"></div>
-        <div class="splitStack">
-            <div class="field"><label id="amountLabel">Amount (৳)</label><input type="number" id="depAmt" placeholder="Enter amount" /></div>
-            <div class="field" id="withdrawField" style="display:none;"><label>Withdraw number</label><input type="text" id="withdrawNumber" placeholder="Bkash/Nagad/Rocket number" /></div>
-            <div class="field" id="withdrawOtpField" style="display:none;">
-                <label>Email verification code</label>
-                <div class="hostRow"><input type="text" id="withdrawOtpInput" class="smallInput" maxlength="6" placeholder="6-digit code" style="flex:1;" /><button onclick="sendWithdrawOtp()" id="withdrawOtpSendBtn">Send code</button></div>
-                <div class="hostNote">We'll email a 6-digit code to your account address — required for every withdrawal.</div>
-            </div>
-            <div class="field" id="trxField"><label>Transaction ID / Reference</label><input type="text" id="trxId" placeholder="Enter transaction ID" /></div>
-            <button onclick="submitDepositRequest()" class="betBtn" style="padding:10px 0;">Submit request</button>
-        </div>
-        <div class="hostSection" style="border-bottom:none;margin-top:16px;padding-bottom:0;">
-            <h4><i class="fa-solid fa-file-invoice"></i> Your recent requests</h4>
-            <div id="myRequestList"></div>
-            <button onclick="loadMyRequests()" style="margin-top:8px;padding:6px 12px;background:var(--bg-panel2);border:1px solid var(--border);color:#fff;border-radius:6px;cursor:pointer;font-size:12px;">🔄 Refresh</button>
-        </div>
-        <button class="closeModal" onclick="closeModal('depModal')">Close</button>
-    </div>
-</div>
-
-<!-- ===== HOST PANEL ===== -->
-<div class="modalOverlay" id="hostModal">
-    <div class="modalBox" style="max-width:640px;">
-        <h3><i class="fa-solid fa-gear"></i> Host Panel <span class="rigTag">admin only</span></h3>
-        <div class="adminOverview" id="adminOverview"></div>
-        <div class="hostSection">
-            <h4>⚡ Site controls</h4>
-            <div class="settingsGrid">
-                <div class="toggleRow"><span>Deposits enabled</span><div class="bigSwitch" id="toggleDeposits" onclick="toggleSiteSetting('allowDeposits')"><div class="knob"></div></div></div>
-                <div class="toggleRow"><span>Withdrawals enabled</span><div class="bigSwitch" id="toggleWithdraws" onclick="toggleSiteSetting('allowWithdraws')"><div class="knob"></div></div></div>
-                <div class="toggleRow"><span>Referral bonus enabled</span><div class="bigSwitch" id="toggleReferral" onclick="toggleSiteSetting('referralEnabled')"><div class="knob"></div></div></div>
-                <div class="field"><label>Referral bonus % (referrer)</label><input type="number" id="settingReferralPct" min="0" max="100" step="1" /></div>
-                <div class="field"><label>Minimum bet (৳)</label><input type="number" id="settingMinBet" min="1" step="1" /></div>
-                <div class="field"><label>Support contact note</label><input type="text" id="settingSupportNote" placeholder="e.g. WhatsApp +880..." /></div>
-            </div>
-            <button class="saveSettingsBtn" onclick="saveGlobalSettings()">Save site settings</button>
-            <div class="hostNote" id="settingsSaveStatus"></div>
-        </div>
-        <!-- Bonus Controls -->
-        <div class="hostSection">
-            <h4>🎁 Welcome & Deposit Bonus Controls</h4>
-            <div class="settingsGrid">
-                <div class="toggleRow"><span>Welcome Bonus enabled</span><div class="bigSwitch" id="toggleWelcomeBonus" onclick="toggleBonusSetting('welcomeBonusEnabled')"><div class="knob"></div></div></div>
-                <div class="field"><label>Welcome Bonus Amount (৳)</label><input type="number" id="welcomeBonusAmount" min="0" step="10" value="100" /></div>
-                <div class="toggleRow"><span>Deposit Bonus enabled</span><div class="bigSwitch" id="toggleDepositBonus" onclick="toggleBonusSetting('depositBonusEnabled')"><div class="knob"></div></div></div>
-                <div class="field"><label>Deposit Bonus %</label><input type="number" id="depositBonusPercent" min="0" max="200" step="5" value="50" /></div>
-                <div class="field"><label>Min Deposit for Bonus (৳)</label><input type="number" id="minDepositForBonus" min="0" step="50" value="200" /></div>
-                <div class="field"><label>Max Bonus Amount (৳)</label><input type="number" id="maxBonusAmount" min="0" step="50" value="2000" /></div>
-                <div class="field"><label>Wagering Requirement (x)</label><input type="number" id="wageringRequirement" min="0" step="1" value="5" /></div>
-            </div>
-            <button class="saveSettingsBtn" onclick="saveBonusSettings()">Save Bonus Settings</button>
-            <div class="hostNote" id="bonusSaveStatus"></div>
-        </div>
-        <!-- Rate Limiting Controls -->
-        <div class="hostSection">
-            <h4>⏱ Rate Limiting Controls</h4>
-            <div class="settingsGrid">
-                <div class="toggleRow"><span>Rate Limiting enabled</span><div class="bigSwitch" id="toggleRateLimit" onclick="toggleRateLimit()"><div class="knob"></div></div></div>
-                <div class="field"><label>Max Actions per Minute</label><input type="number" id="rateLimitPerMinute" min="1" max="60" value="10" /></div>
-                <div class="field"><label>Cooldown (seconds)</label><input type="number" id="rateLimitCooldown" min="1" max="60" value="3" /></div>
-            </div>
-            <button class="saveSettingsBtn" onclick="saveRateLimitSettings()">Save Rate Limit Settings</button>
-            <div class="hostNote" id="rateLimitSaveStatus"></div>
-        </div>
-        <div class="hostSection">
-            <h4><i class="fa-solid fa-bullhorn"></i> Broadcast</h4>
-            <div class="hostRow" style="flex-direction:column;align-items:stretch;gap:8px;">
-                <select id="broadcastTargetSelect" style="background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;padding:8px;font-size:13px;"><option value="all">All players</option></select>
-                <textarea id="broadcastMessageBox" placeholder="Type your message here..." style="width:100%;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:10px;font-size:13px;min-height:70px;resize:vertical;"></textarea>
-                <button class="betBtn" style="padding:10px 0;background:linear-gradient(180deg,var(--purple) 0%,#6a2be0 100%);box-shadow:0 4px 0 #4a1ca0;" onclick="sendBroadcast()"><i class="fas fa-paper-plane"></i> Send</button>
+        <!-- ===== OTHER GAMES (Shortened) ===== -->
+        <div class="screen" id="screen-limbo">
+            <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
+            <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
+                <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
+                <div style="padding:0 10px;"><div class="limboHistory" id="limboHistory"></div></div>
+                <div class="limboStage">
+                    <div class="limboDisplay"><div class="limboNum" id="limboNum">1.00x</div></div>
+                    <div class="limboTargetRow">
+                        <span style="font-size:12px;color:var(--text-muted);">Target</span>
+                        <input type="number" id="limboTarget" value="2.00" min="1.01" step="0.01" />
+                        <span style="font-size:12px;color:var(--text-muted);">x</span>
+                    </div>
+                    <div class="amountPad" id="limboAmountPad"></div>
+                    <input type="number" id="limboCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
+                    <div class="limboInfoGrid">
+                        <div>Bet: <b id="limboAmtLabel">50.00</b> ৳</div>
+                        <div>Win chance: <b id="limboChance">48.50%</b></div>
+                        <div>Payout on win: <b id="limboPayoutPreview">100.00</b> ৳</div>
+                        <div>House edge: <b>3%</b></div>
+                    </div>
+                    <button class="betBtn" style="max-width:280px;" id="limboBtn" onclick="playLimbo()">ROLL</button>
+                    <div class="hostNote">Pick a target multiplier. A provably-fair number is generated for the round. You win <b>bet × target</b> if the generated number lands at or above your target.</div>
+                </div>
             </div>
         </div>
-        <div class="hostSection">
-            <h4>👥 Players &amp; balances</h4>
-            <input type="text" class="adminSearch" id="playerSearch" placeholder="Search by name or email…" oninput="renderHostPlayerList()" />
-            <div id="hostPlayerList"></div>
-        </div>
-        <div class="hostSection">
-            <h4><i class="fa-solid fa-file-invoice"></i> Pending deposit/withdraw requests</h4>
-            <div id="hostRequestList"></div>
-        </div>
-        <div class="hostSection">
-            <h4>🧩 Manage games</h4>
-            <div class="hostRow">
-                <input type="text" id="adminGameName" placeholder="Game name" class="smallInput" style="flex:1;" />
-                <input type="text" id="adminGameIcon" placeholder="Icon" class="smallInput" style="width:70px;" />
-                <input type="text" id="adminGameDesc" placeholder="Description" class="smallInput" style="flex:1;" />
-                <button onclick="addAdminGame()">Add</button>
+
+        <div class="screen" id="screen-wheel">
+            <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
+            <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
+                <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
+                <div class="wheelStage">
+                    <div class="wheelBox"><div class="wheelPointer">🔻</div><svg id="wheelSvg" viewBox="0 0 200 200"></svg></div>
+                    <div class="wheelResult" id="wheelResult">Pick a multiplier, then spin!</div>
+                    <div class="hostNote">Choose exactly one target multiplier. You win only if the wheel lands on that value.</div>
+                    <div class="amountPad" id="wheelTargetPad"></div>
+                    <div class="amountPad" id="wheelAmountPad"></div>
+                    <input type="number" id="wheelCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
+                    <div class="hostNote" style="background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:30px;">Bet: <b id="wheelAmtLabel" style="color:#fff;">50.00</b> ৳ on <b id="wheelTargetLabel" style="color:var(--gold);">2x</b></div>
+                    <button class="betBtn" style="max-width:280px;" id="wheelSpinBtn" onclick="spinWheel()">SPIN</button>
+                </div>
             </div>
-            <div id="hostGameList"></div>
         </div>
-        <button class="closeModal" onclick="closeModal('hostModal')">Close</button>
-    </div>
-</div>
 
-<div class="modalOverlay" id="notifModal">
-    <div class="modalBox">
-        <h3><i class="fa-solid fa-bell"></i> Notifications</h3>
-        <div class="notifActions">
-            <button class="markAllRead" onclick="markAllRead()"><i class="fas fa-check-double"></i> Mark all read</button>
-            <button class="deleteAll" onclick="deleteAllNotifications()"><i class="fas fa-trash"></i> Delete all</button>
+        <div class="screen" id="screen-slots">
+            <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
+            <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
+                <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
+                <div class="slotsStage">
+                    <div class="reels">
+                        <div class="reel" id="reel0"><svg viewBox="0 0 24 24" fill="#00d4ff"><path d="M12 2L2 9l10 13L22 9 12 2zm0 3.8L18.4 9 12 18.2 5.6 9 12 5.8z"/></svg></div>
+                        <div class="reel" id="reel1"><svg viewBox="0 0 24 24" fill="#ff3b8a"><path d="M6 3h12v3l-5 15H8.5l4.5-13.5H6V3z"/></svg></div>
+                        <div class="reel" id="reel2"><svg viewBox="0 0 24 24" fill="#f5a623"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+                    </div>
+                    <div class="slotsResult" id="slotsResult">Spin to win!</div>
+                    <div class="amountPad" id="slotsAmountPad"></div>
+                    <input type="number" id="slotsCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
+                    <div class="hostNote" style="background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:30px;">Bet: <b id="slotsAmtLabel" style="color:#fff;">50.00</b> ৳</div>
+                    <button class="betBtn" style="max-width:280px;" id="slotsSpinBtn" onclick="spinSlots()">SPIN</button>
+                    <div class="payTable"><div class="payItem">Pair = <span>1.4x</span></div><div class="payItem">3 heart = <span>2.2x</span></div><div class="payItem">3 sun = <span>4x</span></div><div class="payItem">3 star = <span>20x</span></div></div>
+                </div>
+            </div>
         </div>
-        <div id="notifList"><div class="emptyNote">No notifications yet.</div></div>
-        <button class="closeModal" onclick="closeModal('notifModal')">Close</button>
-    </div>
-</div>
 
-<div class="toast" id="toast"></div>
+        <div class="screen" id="screen-hilo">
+            <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
+            <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
+                <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
+                <div class="hiloStage">
+                    <div class="cardBox" id="hiloCard">?</div>
+                    <div class="potInfo">Pot: <b id="hiloPot">0.00</b> ৳ &nbsp;·&nbsp; Streak: <b id="hiloStreak">0</b></div>
+                    <div class="amountPad" id="hiloAmountPad"></div>
+                    <div class="hiloRow" id="hiloBetRow">
+                        <input type="number" id="hiloAmt" value="50" min="1" step="1" style="width:90px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;padding:8px 4px;font-weight:700;" />
+                        <button class="betBtn" style="width:auto;padding:12px 24px;" onclick="hiloStart()">DEAL</button>
+                    </div>
+                    <div class="hiloRow" id="hiloPlayRow" style="display:none;">
+                        <button class="btnHigher" onclick="hiloGuess('higher')">▲ HIGHER</button>
+                        <button class="btnLower" onclick="hiloGuess('lower')">▼ LOWER</button>
+                    </div>
+                    <button class="betBtn cashout" style="max-width:200px;display:none;" id="hiloCashout" onclick="hiloCashOut()">CASH OUT POT</button>
+                </div>
+            </div>
+        </div>
 
-<!-- ===== WELCOME BANNER ===== -->
-<div id="welcomeBanner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;max-width:520px;width:calc(100% - 28px);background:linear-gradient(135deg, rgba(245,166,35,0.12), rgba(138,63,252,0.12));border:1px solid rgba(245,166,35,0.3);border-radius:var(--radius);padding:14px 40px 14px 16px;box-shadow:var(--shadow);backdrop-filter:blur(8px);">
-    <div style="font-weight:800;font-size:14px;margin-bottom:4px;">👋 Welcome to BD win777</div>
-    <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">Play responsibly. Every game outcome comes from a single provably-fair RNG engine.</div>
-    <button onclick="dismissWelcomeBanner()" title="Close" style="position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:none;background:var(--bg-input);color:#fff;font-size:14px;cursor:pointer;line-height:1;">✕</button>
-</div>
+        <div class="screen" id="screen-roulette">
+            <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
+            <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
+                <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
+                <div style="padding:0 8px 10px;overflow-x:auto;">
+                    <div style="text-align:center;color:var(--text-muted);font-size:12px;margin-bottom:5px;">Select a chip &amp; tap the board</div>
+                    <div class="chip-container" id="chipSelector" style="display:flex;justify-content:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+                        <div class="casino-chip chip-10 active-chip" data-val="10" onclick="selectChip(10, this)" style="width:38px;height:38px;border-radius:50%;background:#3498db;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #2980b9;cursor:pointer;">10</div>
+                        <div class="casino-chip chip-50" data-val="50" onclick="selectChip(50, this)" style="width:38px;height:38px;border-radius:50%;background:#e74c3c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #c0392b;cursor:pointer;">50</div>
+                        <div class="casino-chip chip-100" data-val="100" onclick="selectChip(100, this)" style="width:38px;height:38px;border-radius:50%;background:#2ecc71;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #27ae60;cursor:pointer;">100</div>
+                        <div class="casino-chip chip-500" data-val="500" onclick="selectChip(500, this)" style="width:38px;height:38px;border-radius:50%;background:#9b59b6;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:3px dashed #8e44ad;cursor:pointer;">500</div>
+                    </div>
+                    <div class="roulette-board" id="rouletteBoard">
+                        <div class="bet-btn bg-green zero" style="grid-column:1;grid-row:1/4;border-radius:50% 0 0 50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="straight_0" onclick="placeBetClick('straight_0')">0</div>
+                        <div class="bet-btn column-bet" style="grid-column:14;grid-row:1;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="col_3" onclick="placeBetClick('col_3')">2:1</div>
+                        <div class="bet-btn column-bet" style="grid-column:14;grid-row:2;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="col_2" onclick="placeBetClick('col_2')">2:1</div>
+                        <div class="bet-btn column-bet" style="grid-column:14;grid-row:3;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="col_1" onclick="placeBetClick('col_1')">2:1</div>
+                        <div class="bet-btn" style="grid-column:2/6;grid-row:4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="dozen_1" onclick="placeBetClick('dozen_1')">1st 12</div>
+                        <div class="bet-btn" style="grid-column:6/10;grid-row:4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="dozen_2" onclick="placeBetClick('dozen_2')">2nd 12</div>
+                        <div class="bet-btn" style="grid-column:10/14;grid-row:4;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="dozen_3" onclick="placeBetClick('dozen_3')">3rd 12</div>
+                        <div class="bet-btn" style="grid-column:2/4;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="low" onclick="placeBetClick('low')">1-18</div>
+                        <div class="bet-btn" style="grid-column:4/6;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="even" onclick="placeBetClick('even')">Even</div>
+                        <div class="bet-btn" style="grid-column:6/8;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#E0080B;" data-zone="red" onclick="placeBetClick('red')"><i class="fas fa-square" style="color:#900"></i></div>
+                        <div class="bet-btn" style="grid-column:8/10;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#222;" data-zone="black" onclick="placeBetClick('black')"><i class="fas fa-square" style="color:#000"></i></div>
+                        <div class="bet-btn" style="grid-column:10/12;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="odd" onclick="placeBetClick('odd')">Odd</div>
+                        <div class="bet-btn" style="grid-column:12/14;grid-row:5;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.2);position:relative;background:#016D29;" data-zone="high" onclick="placeBetClick('high')">19-36</div>
+                    </div>
+                    <div class="control-row" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                        <button class="coinBtn" style="background:#e74c3c;color:#fff;flex:none;" onclick="clearAllBets()"><i class="fas fa-trash"></i> Clear</button>
+                        <div style="font-size:14px;font-weight:bold;">Total: <span id="rouletteTotalBetAmount" style="color:var(--gold);">0</span> ৳</div>
+                    </div>
+                    <div class="rouletteStage">
+                        <div class="rouletteWheel" id="rouletteWheel"><div class="needle"><i class="fas fa-caret-down" style="color:red;font-size:22px;"></i></div></div>
+                        <div class="slotsResult" id="rouletteResult">European roulette · 37 pockets</div>
+                        <button class="betBtn" style="max-width:260px;margin-top:10px;" id="rouletteSpinBtn" onclick="spinRoulette()">SPIN <i class="fas fa-sync"></i></button>
+                        <div class="hostNote" id="rouletteLastResult"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-<!-- ============================================================ -->
-<!-- ===== COMPLETE JAVASCRIPT ===== -->
-<!-- ============================================================ -->
+        <div class="screen" id="screen-coinflip">
+            <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
+            <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
+                <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
+                <div class="coinStage">
+                    <div class="coin" id="coinFace">🪙</div>
+                    <div class="coinFlipRow">
+                        <button class="coinBtn active" id="coinHeadsBtn" onclick="setCoinChoice('heads')">Heads</button>
+                        <button class="coinBtn" id="coinTailsBtn" onclick="setCoinChoice('tails')">Tails</button>
+                    </div>
+                    <div class="amountPad" id="coinAmountPad"></div>
+                    <input type="number" id="coinCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
+                    <div class="hostNote" style="background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:30px;">Bet: <b id="coinAmtLabel" style="color:#fff;">50.00</b> ৳</div>
+                    <button class="betBtn" style="max-width:260px;" id="coinFlipBtn" onclick="flipCoin()">FLIP</button>
+                    <div class="slotsResult" id="coinResult">Call it right and win 1.94x.</div>
+                </div>
+            </div>
+        </div>
 
-<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+        <div class="screen" id="screen-vampire">
+            <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
+            <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
+                <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
+                <div class="slotsStage">
+                    <div class="vampireBoard" id="vampireBoard"></div>
+                    <div class="slotsResult" id="vampireResult">Find matching symbols for a payout.</div>
+                    <div class="amountPad" id="vampireAmountPad"></div>
+                    <input type="number" id="vampireCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
+                    <div style="font-size:13px;color:var(--text-muted);">Bet: <b id="vampireAmtLabel" style="color:#fff;">50.00</b> ৳</div>
+                    <button class="betBtn" style="max-width:260px;" onclick="spinVampire()">CAST</button>
+                </div>
+            </div>
+        </div>
 
-<script>
-    // ============================================================
-    // ===== CONFIGURATION =====
-    // ============================================================
-    const RESEND_API_URL = '/api/email';
-    const CHAT_API_URL = '/api/chat';
+        <div class="screen" id="screen-crystal">
+            <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
+            <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
+                <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
+                <div class="slotsStage">
+                    <div class="crystalGrid" id="crystalGrid"></div>
+                    <div class="slotsResult" id="crystalResult">Reveal a glowing crystal combo.</div>
+                    <div class="amountPad" id="crystalAmountPad"></div>
+                    <input type="number" id="crystalCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
+                    <div style="font-size:13px;color:var(--text-muted);">Bet: <b id="crystalAmtLabel" style="color:#fff;">50.00</b> ৳</div>
+                    <button class="betBtn" style="max-width:260px;" onclick="spinCrystal()">SHATTER</button>
+                </div>
+            </div>
+        </div>
 
-    const firebaseConfig = {
-        apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
-        authDomain: 'kmhiu-2693c.firebaseapp.com',
-        projectId: 'kmhiu-2693c',
-        storageBucket: 'kmhiu-2693c.firebasestorage.app',
-        messagingSenderId: '642375941060',
-        appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
-    };
+        <!-- ===== FOOTER ===== -->
+        <div class="footer">
+            <div class="footer-grid">
+                <div class="footer-col"><h4>Quick Links</h4><a onclick="openFooterPage('terms')">Terms of Service</a><a onclick="openFooterPage('faq')">FAQ</a><a onclick="openFooterPage('responsible')">Responsible Gaming</a><a onclick="openFooterPage('licence')">Licence</a></div>
+                <div class="footer-col"><h4>Games</h4><a onclick="enterGame('aviator')">Aviator</a><a onclick="enterGame('slots')">Slots</a><a onclick="enterGame('roulette')">Roulette</a><a onclick="enterGame('limbo')">Limbo</a></div>
+                <div class="footer-col"><h4>Support</h4><a onclick="toggleChat()">💬 Live Chat</a><a href="mailto:support@bdwin777.site">support@bdwin777.site</a></div>
+                <div class="footer-col"><h4>Follow Us</h4><a href="#"><i class="fab fa-facebook"></i> Facebook</a><a href="#"><i class="fab fa-twitter"></i> Twitter</a><a href="#"><i class="fab fa-instagram"></i> Instagram</a><a href="#"><i class="fab fa-telegram"></i> Telegram</a></div>
+            </div>
+            <div class="footer-bottom">
+                <div class="badge-row"><span>🔒 SSL Secure</span><span>🎰 18+ Only</span><span>⚡ Provably Fair</span><span>🏆 Licensed</span></div>
+                <p>&copy; 2026 BD win777. All rights reserved. Play responsibly.</p>
+            </div>
+        </div>
 
-    const HOUSE_EDGE_PERCENT = 3;
-    const RTP = 1 - HOUSE_EDGE_PERCENT / 100;
-    const MIN_BET = 20;
-    const MIN_BET_MESSAGE = 'Minimum bet is 20 ৳';
+        <!-- ===== FOOTER PAGE MODALS (Placeholder) ===== -->
+        <div class="modalOverlay" id="footerPageModal">
+            <div class="modalBox">
+                <h3 id="footerPageTitle">Page</h3>
+                <div class="footer-page-content" id="footerPageContent">
+                    <div class="coming-soon">
+                        <i class="fa-solid fa-file-lines"></i>
+                        <p>This page is coming soon.</p>
+                        <p style="font-size:12px;color:var(--text-muted);">Please check back later.</p>
+                    </div>
+                </div>
+                <button class="closeModal" onclick="closeModal('footerPageModal')">Close</button>
+            </div>
+        </div>
 
-    // ============================================================
-    // ===== BALANCE MANAGEMENT =====
-    // ============================================================
-    let activeBalance = 'main';
+        <!-- ===== CHAT WIDGET ===== -->
+        <div class="chat-widget">
+            <div class="chat-box" id="chatBox">
+                <div class="chat-header"><h4><i class="fa-solid fa-robot" style="color:var(--gold);"></i> BD win777 Support</h4><button class="close-chat" onclick="toggleChat()">✕</button></div>
+                <div class="chat-messages" id="chatMessages"><div class="chat-msg bot">👋 Hi! I'm your AI assistant. Ask me anything about BD win777, games, or support.</div></div>
+                <div class="chat-input-row">
+                    <input type="text" id="chatInput" placeholder="Type your message..." />
+                    <button id="chatSendBtn" onclick="sendChatMessage()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+            <button class="chat-toggle" id="chatToggle" onclick="toggleChat()">
+                <i class="fa-solid fa-comment-dots"></i>
+                <span class="badge-dot"></span>
+            </button>
+        </div>
 
-    function setActiveBalance(type) {
-        activeBalance = type;
-        document.getElementById('mainBalBtn').classList.toggle('active', type === 'main');
-        document.getElementById('bonusBalBtn').classList.toggle('active', type === 'bonus');
-        refreshHeader();
-    }
+        <!-- ===== MODALS ===== -->
+        <div class="modalOverlay" id="switchModal">
+            <div class="modalBox"><h3>Account</h3><div class="profileRow" id="switchProfileRow" style="margin-bottom:10px;"></div><button class="closeModal" style="background:var(--purple);margin-top:0;" onclick="closeModal('switchModal');openModal('settingsModal');renderSettingsModal();">👤 Profile &amp; Security Settings</button><button class="closeModal" onclick="closeModal('switchModal')">Close</button></div>
+        </div>
 
-    function getDisplayBalance() {
-        const p = currentProfile();
-        if (!p) return 0;
-        return activeBalance === 'main' ? (p.balance || 0) : (p.bonusBalance || 0);
-    }
+        <div class="modalOverlay" id="settingsModal">
+            <div class="modalBox">
+                <h3>👤 Profile &amp; Settings</h3>
+                <div class="splitStack">
+                    <div class="field"><label>Display name</label><input type="text" id="settingsName" /></div>
+                    <div class="field"><label>Avatar</label><div class="amountPad" id="settingsAvatarPad"></div></div>
+                    <div class="field"><label>Currency</label><select id="settingsCurrency"><option value="BDT">BDT</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div>
+                    <button class="betBtn" style="padding:10px 0;" onclick="saveProfileSettings()">Save profile</button>
+                </div>
+                <div class="hostSection" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+                    <h4>📧 Email verification</h4><div class="hostNote" id="emailVerifyStatusNote">Checking status…</div>
+                    <button class="betBtn cancel" style="padding:9px 0;margin-top:8px;" id="resendVerifyBtn" onclick="resendVerificationEmail()">Resend verification email</button>
+                </div>
+                <div class="hostSection" style="padding-top:14px;border-top:1px solid var(--border);">
+                    <h4>🎁 Your referral code</h4>
+                    <div class="hostRow"><input type="text" id="settingsReferralCode" class="smallInput" style="flex:1;" readonly /><button onclick="copyReferralCode()">Copy</button></div>
+                    <div id="settingsReferralEntry"></div>
+                </div>
+                <div class="hostSection" style="border-bottom:none;padding-top:14px;border-top:1px solid var(--border);">
+                    <h4>🔒 Password</h4>
+                    <div class="hostRow"><input type="password" id="settingsNewPassword" class="smallInput" placeholder="New password (6+ characters)" style="flex:1;" /><button onclick="changeAccountPassword()">Update</button></div>
+                    <div class="hostNote">You may be asked to log in again after changing your password.</div>
+                </div>
+                <button class="closeModal" onclick="closeModal('settingsModal')">Close</button>
+            </div>
+        </div>
 
-    // ============================================================
-    // ===== RATE LIMITING (frontend – backend must enforce) =====
-    // ============================================================
-    let rateLimitState = {
-        enabled: true,
-        perMinute: 10,
-        cooldown: 3,
-        actions: []
-    };
+        <div class="modalOverlay" id="emailVerifyModal">
+            <div class="modalBox">
+                <h3><i class="fa-solid fa-envelope-circle-check"></i> Verify your email</h3>
+                <div class="hostNote" style="margin-bottom:10px;">We sent a verification link to <b id="verifyEmailAddr" style="color:#fff;"></b>. Click the link in that email, then tap "I've verified" below.</div>
+                <button class="betBtn" style="padding:10px 0;margin-bottom:8px;" onclick="checkEmailVerifiedNow()">I've verified — check now</button>
+                <button class="betBtn cancel" style="padding:10px 0;" onclick="resendVerificationEmail()">Resend verification email</button>
+                <button class="closeModal" onclick="closeModal('emailVerifyModal')">Close for now</button>
+            </div>
+        </div>
 
-    function loadRateLimitSettings() {
-        // Will be overridden by Firestore listener
-    }
+        <div class="modalOverlay" id="fairModal">
+            <div class="modalBox">
+                <h3><i class="fa-solid fa-shield-halved"></i> Provably Fair Engine</h3>
+                <div class="hostNote" style="margin-bottom:10px;line-height:1.6;color:var(--text);">
+                    Every round: (1) a secret server seed is created and its SHA-256 hash is shown up front (commitment); (2) your client seed + round nonce combine with the server seed via HMAC-SHA256 to produce the random value; (3) the server seed is then revealed so you can re-hash and verify it matches the hash shown earlier. Payout tables are fixed at ~97% RTP (3% house edge).
+                </div>
+                <div class="field" style="margin-bottom:10px;">
+                    <label>Your client seed (change any time)</label>
+                    <div class="hostRow"><input type="text" id="clientSeedInput" class="smallInput" style="flex:1;" /><button onclick="updateClientSeed()">Save</button></div>
+                </div>
+                <h4 style="font-size:13px;color:var(--gold);margin:12px 0 6px;">Recent rounds</h4>
+                <div id="fairLog"><div class="emptyNote">No rounds played yet this session.</div></div>
+                <button class="closeModal" onclick="closeModal('fairModal')">Close</button>
+            </div>
+        </div>
 
-    function isRateLimited() {
-        if (!rateLimitState.enabled) return false;
-        const now = Date.now();
-        rateLimitState.actions = rateLimitState.actions.filter(t => now - t < 60000);
-        if (rateLimitState.actions.length >= rateLimitState.perMinute) return true;
-        if (rateLimitState.actions.length > 0) {
-            const last = rateLimitState.actions[rateLimitState.actions.length - 1];
-            if (now - last < rateLimitState.cooldown * 1000) return true;
-        }
-        return false;
-    }
+        <div class="modalOverlay" id="depModal">
+            <div class="modalBox">
+                <h3><i class="fa-solid fa-wallet"></i> Deposit / Withdraw <span class="rigTag">Secure</span></h3>
+                <div class="depTabs">
+                    <button class="active" id="depTabD" onclick="switchDepTab('deposit')">Deposit</button>
+                    <button id="depTabW" onclick="switchDepTab('withdraw')">Withdraw</button>
+                </div>
+                <div class="payMethodGrid" id="payMethodGrid">
+                    <div class="methodCard active" onclick="selectPaymentMethod('bkash')"><i class="fa-solid fa-money-bill-wave"></i> Bkash</div>
+                    <div class="methodCard" onclick="selectPaymentMethod('nagad')"><i class="fa-solid fa-money-bill-wave"></i> Nagad</div>
+                    <div class="methodCard" onclick="selectPaymentMethod('rocket')"><i class="fa-solid fa-money-bill-wave"></i> Rocket</div>
+                </div>
+                <div class="guideBox" id="paymentGuide"></div>
+                <div class="splitStack">
+                    <div class="field"><label id="amountLabel">Amount (৳)</label><input type="number" id="depAmt" placeholder="Enter amount" /></div>
+                    <div class="field" id="withdrawField" style="display:none;"><label>Withdraw number</label><input type="text" id="withdrawNumber" placeholder="Bkash/Nagad/Rocket number" /></div>
+                    <div class="field" id="withdrawOtpField" style="display:none;">
+                        <label>Email verification code</label>
+                        <div class="hostRow"><input type="text" id="withdrawOtpInput" class="smallInput" maxlength="6" placeholder="6-digit code" style="flex:1;" /><button onclick="sendWithdrawOtp()" id="withdrawOtpSendBtn">Send code</button></div>
+                        <div class="hostNote">We'll email a 6-digit code to your account address — required for every withdrawal.</div>
+                    </div>
+                    <div class="field" id="trxField"><label>Transaction ID / Reference</label><input type="text" id="trxId" placeholder="Enter transaction ID" /></div>
+                    <button onclick="submitDepositRequest()" class="betBtn" style="padding:10px 0;">Submit request</button>
+                </div>
+                <div class="hostSection" style="border-bottom:none;margin-top:16px;padding-bottom:0;">
+                    <h4><i class="fa-solid fa-file-invoice"></i> Your recent requests</h4>
+                    <div id="myRequestList"></div>
+                    <button onclick="loadMyRequests()" style="margin-top:8px;padding:6px 12px;background:var(--bg-panel2);border:1px solid var(--border);color:#fff;border-radius:6px;cursor:pointer;font-size:12px;">🔄 Refresh</button>
+                </div>
+                <button class="closeModal" onclick="closeModal('depModal')">Close</button>
+            </div>
+        </div>
 
-    function trackAction() {
-        rateLimitState.actions.push(Date.now());
-        try { localStorage.setItem('rateLimitSettings', JSON.stringify(rateLimitState)); } catch (e) {}
-    }
+        <!-- ===== HOST PANEL ===== -->
+        <div class="modalOverlay" id="hostModal">
+            <div class="modalBox" style="max-width:640px;">
+                <h3><i class="fa-solid fa-gear"></i> Host Panel <span class="rigTag">admin only</span></h3>
+                <div class="adminOverview" id="adminOverview"></div>
+                <div class="hostSection">
+                    <h4>⚡ Site controls</h4>
+                    <div class="settingsGrid">
+                        <div class="toggleRow"><span>Deposits enabled</span><div class="bigSwitch" id="toggleDeposits" onclick="toggleSiteSetting('allowDeposits')"><div class="knob"></div></div></div>
+                        <div class="toggleRow"><span>Withdrawals enabled</span><div class="bigSwitch" id="toggleWithdraws" onclick="toggleSiteSetting('allowWithdraws')"><div class="knob"></div></div></div>
+                        <div class="toggleRow"><span>Referral bonus enabled</span><div class="bigSwitch" id="toggleReferral" onclick="toggleSiteSetting('referralEnabled')"><div class="knob"></div></div></div>
+                        <div class="field"><label>Referral bonus % (referrer)</label><input type="number" id="settingReferralPct" min="0" max="100" step="1" /></div>
+                        <div class="field"><label>Minimum bet (৳)</label><input type="number" id="settingMinBet" min="1" step="1" /></div>
+                        <div class="field"><label>Support contact note</label><input type="text" id="settingSupportNote" placeholder="e.g. WhatsApp +880..." /></div>
+                    </div>
+                    <button class="saveSettingsBtn" onclick="saveGlobalSettings()">Save site settings</button>
+                    <div class="hostNote" id="settingsSaveStatus"></div>
+                </div>
+                <!-- Bonus Controls -->
+                <div class="hostSection">
+                    <h4>🎁 Welcome & Deposit Bonus Controls</h4>
+                    <div class="settingsGrid">
+                        <div class="toggleRow"><span>Welcome Bonus enabled</span><div class="bigSwitch" id="toggleWelcomeBonus" onclick="toggleBonusSetting('welcomeBonusEnabled')"><div class="knob"></div></div></div>
+                        <div class="field"><label>Welcome Bonus Amount (৳)</label><input type="number" id="welcomeBonusAmount" min="0" step="10" value="100" /></div>
+                        <div class="toggleRow"><span>Deposit Bonus enabled</span><div class="bigSwitch" id="toggleDepositBonus" onclick="toggleBonusSetting('depositBonusEnabled')"><div class="knob"></div></div></div>
+                        <div class="field"><label>Deposit Bonus %</label><input type="number" id="depositBonusPercent" min="0" max="200" step="5" value="50" /></div>
+                        <div class="field"><label>Min Deposit for Bonus (৳)</label><input type="number" id="minDepositForBonus" min="0" step="50" value="200" /></div>
+                        <div class="field"><label>Max Bonus Amount (৳)</label><input type="number" id="maxBonusAmount" min="0" step="50" value="2000" /></div>
+                        <div class="field"><label>Wagering Requirement (x)</label><input type="number" id="wageringRequirement" min="0" step="1" value="5" /></div>
+                    </div>
+                    <button class="saveSettingsBtn" onclick="saveBonusSettings()">Save Bonus Settings</button>
+                    <div class="hostNote" id="bonusSaveStatus"></div>
+                </div>
+                <!-- Rate Limiting Controls -->
+                <div class="hostSection">
+                    <h4>⏱ Rate Limiting Controls</h4>
+                    <div class="settingsGrid">
+                        <div class="toggleRow"><span>Rate Limiting enabled</span><div class="bigSwitch" id="toggleRateLimit" onclick="toggleRateLimit()"><div class="knob"></div></div></div>
+                        <div class="field"><label>Max Actions per Minute</label><input type="number" id="rateLimitPerMinute" min="1" max="60" value="10" /></div>
+                        <div class="field"><label>Cooldown (seconds)</label><input type="number" id="rateLimitCooldown" min="1" max="60" value="3" /></div>
+                    </div>
+                    <button class="saveSettingsBtn" onclick="saveRateLimitSettings()">Save Rate Limit Settings</button>
+                    <div class="hostNote" id="rateLimitSaveStatus"></div>
+                </div>
+                <div class="hostSection">
+                    <h4><i class="fa-solid fa-bullhorn"></i> Broadcast</h4>
+                    <div class="hostRow" style="flex-direction:column;align-items:stretch;gap:8px;">
+                        <select id="broadcastTargetSelect" style="background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;padding:8px;font-size:13px;"><option value="all">All players</option></select>
+                        <textarea id="broadcastMessageBox" placeholder="Type your message here..." style="width:100%;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:10px;font-size:13px;min-height:70px;resize:vertical;"></textarea>
+                        <button class="betBtn" style="padding:10px 0;background:linear-gradient(180deg,var(--purple) 0%,#6a2be0 100%);box-shadow:0 4px 0 #4a1ca0;" onclick="sendBroadcast()"><i class="fas fa-paper-plane"></i> Send</button>
+                    </div>
+                </div>
+                <div class="hostSection">
+                    <h4>👥 Players &amp; balances</h4>
+                    <input type="text" class="adminSearch" id="playerSearch" placeholder="Search by name or email…" oninput="renderHostPlayerList()" />
+                    <div id="hostPlayerList"></div>
+                </div>
+                <div class="hostSection">
+                    <h4><i class="fa-solid fa-file-invoice"></i> Pending deposit/withdraw requests</h4>
+                    <div id="hostRequestList"></div>
+                </div>
+                <div class="hostSection">
+                    <h4>🧩 Manage games</h4>
+                    <div class="hostRow">
+                        <input type="text" id="adminGameName" placeholder="Game name" class="smallInput" style="flex:1;" />
+                        <input type="text" id="adminGameIcon" placeholder="Icon" class="smallInput" style="width:70px;" />
+                        <input type="text" id="adminGameDesc" placeholder="Description" class="smallInput" style="flex:1;" />
+                        <button onclick="addAdminGame()">Add</button>
+                    </div>
+                    <div id="hostGameList"></div>
+                </div>
+                <button class="closeModal" onclick="closeModal('hostModal')">Close</button>
+            </div>
+        </div>
 
-    function checkRateLimit() {
-        if (isRateLimited()) {
-            showToast('⏱ Action limit reached. Please wait.', 'error');
-            return false;
-        }
-        trackAction();
-        return true;
-    }
+        <div class="modalOverlay" id="notifModal">
+            <div class="modalBox">
+                <h3><i class="fa-solid fa-bell"></i> Notifications</h3>
+                <div class="notifActions">
+                    <button class="markAllRead" onclick="markAllRead()"><i class="fas fa-check-double"></i> Mark all read</button>
+                    <button class="deleteAll" onclick="deleteAllNotifications()"><i class="fas fa-trash"></i> Delete all</button>
+                </div>
+                <div id="notifList"><div class="emptyNote">No notifications yet.</div></div>
+                <button class="closeModal" onclick="closeModal('notifModal')">Close</button>
+            </div>
+        </div>
 
-    // ============================================================
-    // ===== BONUS SYSTEM (stored in Firestore) =====
-    // ============================================================
-    let bonusSettings = {
-        welcomeBonusEnabled: true,
-        welcomeBonusAmount: 100,
-        depositBonusEnabled: true,
-        depositBonusPercent: 50,
-        minDepositForBonus: 200,
-        maxBonusAmount: 2000,
-        wageringRequirement: 5
-    };
+        <div class="toast" id="toast"></div>
 
-    function loadBonusSettings() {
-        // Overridden by Firestore listener
-    }
+        <!-- ===== WELCOME BANNER ===== -->
+        <div id="welcomeBanner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;max-width:520px;width:calc(100% - 28px);background:linear-gradient(135deg, rgba(245,166,35,0.12), rgba(138,63,252,0.12));border:1px solid rgba(245,166,35,0.3);border-radius:var(--radius);padding:14px 40px 14px 16px;box-shadow:var(--shadow);backdrop-filter:blur(8px);">
+            <div style="font-weight:800;font-size:14px;margin-bottom:4px;">👋 Welcome to BD win777</div>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">Play responsibly. Every game outcome comes from a single provably-fair RNG engine.</div>
+            <button onclick="dismissWelcomeBanner()" title="Close" style="position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:none;background:var(--bg-input);color:#fff;font-size:14px;cursor:pointer;line-height:1;">✕</button>
+        </div>
 
-    function renderBonusSettingsForm() {
-        const toggleWelcome = document.getElementById('toggleWelcomeBonus');
-        const toggleDeposit = document.getElementById('toggleDepositBonus');
-        if (toggleWelcome) toggleWelcome.classList.toggle('on', bonusSettings.welcomeBonusEnabled);
-        if (toggleDeposit) toggleDeposit.classList.toggle('on', bonusSettings.depositBonusEnabled);
-        document.getElementById('welcomeBonusAmount').value = bonusSettings.welcomeBonusAmount;
-        document.getElementById('depositBonusPercent').value = bonusSettings.depositBonusPercent;
-        document.getElementById('minDepositForBonus').value = bonusSettings.minDepositForBonus;
-        document.getElementById('maxBonusAmount').value = bonusSettings.maxBonusAmount;
-        document.getElementById('wageringRequirement').value = bonusSettings.wageringRequirement;
-    }
+        <!-- ============================================================ -->
+        <!-- ===== COMPLETE JAVASCRIPT ===== -->
+        <!-- ============================================================ -->
 
-    function toggleBonusSetting(key) {
-        bonusSettings[key] = !bonusSettings[key];
-        renderBonusSettingsForm();
-        // Save to Firestore is done in saveBonusSettings()
-    }
+        <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
 
-    function saveBonusSettings() {
-        const payload = {
-            welcomeBonusEnabled: document.getElementById('toggleWelcomeBonus').classList.contains('on'),
-            welcomeBonusAmount: parseFloat(document.getElementById('welcomeBonusAmount').value) || 0,
-            depositBonusEnabled: document.getElementById('toggleDepositBonus').classList.contains('on'),
-            depositBonusPercent: parseFloat(document.getElementById('depositBonusPercent').value) || 0,
-            minDepositForBonus: parseFloat(document.getElementById('minDepositForBonus').value) || 0,
-            maxBonusAmount: parseFloat(document.getElementById('maxBonusAmount').value) || 0,
-            wageringRequirement: parseFloat(document.getElementById('wageringRequirement').value) || 0
-        };
-        db.collection('settings').doc('global').set(payload, { merge: true })
-            .then(() => {
+        <script>
+            // ============================================================
+            // ===== CONFIGURATION =====
+            // ============================================================
+            const RESEND_API_URL = '/api/email';
+            const CHAT_API_URL = '/api/chat';
+
+            const firebaseConfig = {
+                apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
+                authDomain: 'kmhiu-2693c.firebaseapp.com',
+                projectId: 'kmhiu-2693c',
+                storageBucket: 'kmhiu-2693c.firebasestorage.app',
+                messagingSenderId: '642375941060',
+                appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
+            };
+
+            const HOUSE_EDGE_PERCENT = 3;
+            const RTP = 1 - HOUSE_EDGE_PERCENT / 100;
+            const MIN_BET = 20;
+            const MIN_BET_MESSAGE = 'Minimum bet is 20 ৳';
+
+            // ============================================================
+            // ===== BALANCE MANAGEMENT =====
+            // ============================================================
+            let activeBalance = 'main'; // 'main' or 'bonus'
+
+            function setActiveBalance(type) {
+                activeBalance = type;
+                document.getElementById('mainBalBtn').classList.toggle('active', type === 'main');
+                document.getElementById('bonusBalBtn').classList.toggle('active', type === 'bonus');
+                refreshHeader();
+            }
+
+            function getDisplayBalance() {
+                const p = currentProfile();
+                if (!p) return 0;
+                if (activeBalance === 'main') return p.balance || 0;
+                return p.bonusBalance || 0;
+            }
+
+            // ============================================================
+            // ===== RATE LIMITING =====
+            // ============================================================
+            let rateLimitState = {
+                enabled: true,
+                perMinute: 10,
+                cooldown: 3,
+                actions: []
+            };
+
+            function loadRateLimitSettings() {
+                try {
+                    const saved = localStorage.getItem('rateLimitSettings');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        rateLimitState = { ...rateLimitState, ...parsed };
+                    }
+                } catch (e) {}
+            }
+            loadRateLimitSettings();
+
+            function isRateLimited() {
+                if (!rateLimitState.enabled) return false;
+                const now = Date.now();
+                rateLimitState.actions = rateLimitState.actions.filter(t => now - t < 60000);
+                if (rateLimitState.actions.length >= rateLimitState.perMinute) return true;
+                if (rateLimitState.actions.length > 0) {
+                    const last = rateLimitState.actions[rateLimitState.actions.length - 1];
+                    if (now - last < rateLimitState.cooldown * 1000) return true;
+                }
+                return false;
+            }
+
+            function trackAction() {
+                rateLimitState.actions.push(Date.now());
+                try { localStorage.setItem('rateLimitSettings', JSON.stringify(rateLimitState)); } catch (e) {}
+            }
+
+            function checkRateLimit() {
+                if (isRateLimited()) {
+                    showToast('⏱ Action limit reached. Please wait a moment.', 'error');
+                    return false;
+                }
+                trackAction();
+                return true;
+            }
+
+            // ============================================================
+            // ===== BONUS SYSTEM =====
+            // ============================================================
+            let bonusSettings = {
+                welcomeBonusEnabled: true,
+                welcomeBonusAmount: 100,
+                depositBonusEnabled: true,
+                depositBonusPercent: 50,
+                minDepositForBonus: 200,
+                maxBonusAmount: 2000,
+                wageringRequirement: 5
+            };
+
+            function loadBonusSettings() {
+                try {
+                    const saved = localStorage.getItem('bonusSettings');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        bonusSettings = { ...bonusSettings, ...parsed };
+                    }
+                } catch (e) {}
+                renderBonusSettingsForm();
+            }
+            loadBonusSettings();
+
+            function renderBonusSettingsForm() {
+                const toggleWelcome = document.getElementById('toggleWelcomeBonus');
+                const toggleDeposit = document.getElementById('toggleDepositBonus');
+                if (toggleWelcome) toggleWelcome.classList.toggle('on', bonusSettings.welcomeBonusEnabled);
+                if (toggleDeposit) toggleDeposit.classList.toggle('on', bonusSettings.depositBonusEnabled);
+                const amt = document.getElementById('welcomeBonusAmount');
+                if (amt) amt.value = bonusSettings.welcomeBonusAmount;
+                const pct = document.getElementById('depositBonusPercent');
+                if (pct) pct.value = bonusSettings.depositBonusPercent;
+                const minDep = document.getElementById('minDepositForBonus');
+                if (minDep) minDep.value = bonusSettings.minDepositForBonus;
+                const maxAmt = document.getElementById('maxBonusAmount');
+                if (maxAmt) maxAmt.value = bonusSettings.maxBonusAmount;
+                const wagReq = document.getElementById('wageringRequirement');
+                if (wagReq) wagReq.value = bonusSettings.wageringRequirement;
+            }
+
+            function toggleBonusSetting(key) {
+                bonusSettings[key] = !bonusSettings[key];
+                renderBonusSettingsForm();
+                try { localStorage.setItem('bonusSettings', JSON.stringify(bonusSettings)); } catch (e) {}
+            }
+
+            function saveBonusSettings() {
+                bonusSettings.welcomeBonusAmount = parseFloat(document.getElementById('welcomeBonusAmount').value) || 0;
+                bonusSettings.depositBonusPercent = parseFloat(document.getElementById('depositBonusPercent').value) || 0;
+                bonusSettings.minDepositForBonus = parseFloat(document.getElementById('minDepositForBonus').value) || 0;
+                bonusSettings.maxBonusAmount = parseFloat(document.getElementById('maxBonusAmount').value) || 0;
+                bonusSettings.wageringRequirement = parseFloat(document.getElementById('wageringRequirement').value) || 0;
+                bonusSettings.welcomeBonusEnabled = document.getElementById('toggleWelcomeBonus').classList.contains('on');
+                bonusSettings.depositBonusEnabled = document.getElementById('toggleDepositBonus').classList.contains('on');
+                try { localStorage.setItem('bonusSettings', JSON.stringify(bonusSettings)); } catch (e) {}
                 document.getElementById('bonusSaveStatus').textContent = '✅ Bonus settings saved!';
                 showToast('Bonus settings saved', 'success');
-            })
-            .catch(err => {
-                document.getElementById('bonusSaveStatus').textContent = '❌ Error: ' + err.message;
-                showToast('Could not save bonus settings', 'error');
-            });
-    }
-
-    // ============================================================
-    // ===== FIREBASE INIT =====
-    // ============================================================
-    let db = null,
-        firebaseReady = false,
-        currentUser = null,
-        unsubscribeUserDoc = null,
-        unsubscribeSettingsDoc = null,
-        unsubscribeNotifications = null;
-
-    function initFirebase() {
-        if (typeof firebase === 'undefined') {
-            showToast('Firebase library not loaded.', 'error');
-            return;
-        }
-        try {
-            if (!firebase.apps.length) {
-                firebase.initializeApp(firebaseConfig);
-            }
-            db = firebase.firestore();
-            firebaseReady = true;
-            console.log('✅ Firebase initialized');
-        } catch (e) {
-            console.error('Firebase init error:', e);
-            showToast('Could not initialize Firebase: ' + e.message, 'error');
-            return;
-        }
-
-        // Listen to global settings (site, bonus, rate limits)
-        if (unsubscribeSettingsDoc) unsubscribeSettingsDoc();
-        unsubscribeSettingsDoc = db.collection('settings').doc('global').onSnapshot((snap) => {
-            if (snap.exists) {
-                const data = snap.data();
-                // Merge site settings (adminSettings)
-                if (data.allowDeposits !== undefined) state.adminSettings.allowDeposits = data.allowDeposits;
-                if (data.allowWithdraws !== undefined) state.adminSettings.allowWithdraws = data.allowWithdraws;
-                if (data.referralEnabled !== undefined) state.adminSettings.referralEnabled = data.referralEnabled;
-                if (data.referralBonusPercent !== undefined) state.adminSettings.referralBonusPercent = data.referralBonusPercent;
-                if (data.minBet !== undefined) state.adminSettings.minBet = data.minBet;
-                if (data.supportNote !== undefined) state.adminSettings.supportNote = data.supportNote;
-                // Merge bonus settings
-                if (data.welcomeBonusEnabled !== undefined) bonusSettings.welcomeBonusEnabled = data.welcomeBonusEnabled;
-                if (data.welcomeBonusAmount !== undefined) bonusSettings.welcomeBonusAmount = data.welcomeBonusAmount;
-                if (data.depositBonusEnabled !== undefined) bonusSettings.depositBonusEnabled = data.depositBonusEnabled;
-                if (data.depositBonusPercent !== undefined) bonusSettings.depositBonusPercent = data.depositBonusPercent;
-                if (data.minDepositForBonus !== undefined) bonusSettings.minDepositForBonus = data.minDepositForBonus;
-                if (data.maxBonusAmount !== undefined) bonusSettings.maxBonusAmount = data.maxBonusAmount;
-                if (data.wageringRequirement !== undefined) bonusSettings.wageringRequirement = data.wageringRequirement;
-                // Merge rate limit settings
-                if (data.rateLimitEnabled !== undefined) rateLimitState.enabled = data.rateLimitEnabled;
-                if (data.rateLimitPerMinute !== undefined) rateLimitState.perMinute = data.rateLimitPerMinute;
-                if (data.rateLimitCooldown !== undefined) rateLimitState.cooldown = data.rateLimitCooldown;
-                // Update UI if admin panel open
-                if (document.getElementById('hostModal')?.classList.contains('show')) {
-                    renderSiteSettingsForm();
-                    renderBonusSettingsForm();
-                    renderRateLimitForm();
-                }
-                // Update lobby bonus info
-                updateBonusUI();
-            }
-        }, (err) => console.warn('Settings listener error:', err));
-
-        // Auth listener
-        firebase.auth().onAuthStateChanged((user) => {
-            if (unsubscribeUserDoc) { unsubscribeUserDoc();
-                unsubscribeUserDoc = null; }
-            if (unsubscribeNotifications) { unsubscribeNotifications();
-                unsubscribeNotifications = null; }
-
-            if (!user) {
-                currentUser = null;
-                state.currentProfileId = null;
-                state.profiles = [];
-                renderLobby();
-                refreshHeader();
-                return;
             }
 
-            currentUser = user;
-            unsubscribeUserDoc = db.collection('users').doc(user.uid).onSnapshot((snap) => {
-                if (!snap.exists) {
-                    showToast('Profile not found.', 'error');
-                    firebase.auth().signOut();
+            // ============================================================
+            // ===== FIREBASE INIT =====
+            // ============================================================
+            let db = null,
+                firebaseReady = false,
+                currentUser = null,
+                unsubscribeUserDoc = null,
+                unsubscribeSettingsDoc = null,
+                unsubscribeNotifications = null;
+
+            function initFirebase() {
+                if (typeof firebase === 'undefined') {
+                    showToast('Firebase library not loaded. Please check your connection.', 'error');
                     return;
                 }
-                const profile = snap.data();
-                if (profile.status?.banned) {
-                    showToast('Account banned: ' + (profile.status.banReason || ''), 'error');
-                    firebase.auth().signOut();
+                try {
+                    if (!firebase.apps.length) {
+                        firebase.initializeApp(firebaseConfig);
+                    }
+                    db = firebase.firestore();
+                    firebaseReady = true;
+                    console.log('✅ Firebase initialized successfully');
+                } catch (e) {
+                    console.error('Firebase init error:', e);
+                    showToast('Could not initialize Firebase: ' + e.message, 'error');
                     return;
                 }
-                if (profile.status?.frozen) {
-                    showToast('Account frozen: ' + (profile.status.freezeReason || ''), 'error');
-                }
-                state.profiles = [profile];
-                state.currentProfileId = profile.id;
-                renderLobby();
-                refreshHeader();
-                loadMyRequests();
-                maybeShowVerifyBanner();
-                updateBonusUI();
 
-                if (unsubscribeNotifications) unsubscribeNotifications();
-                unsubscribeNotifications = db.collection('notifications').where('uid', '==', profile.uid)
-                    .limit(20)
-                    .onSnapshot((snap2) => {
-                        let raw = snap2.docs.map(d => ({ id: d.id, ...d.data() }));
-                        raw.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-                        userNotifications = raw;
-                        renderNotifications();
-                        updateNotifBadge();
-                    }, () => { showToast('Notifications error', 'error'); });
+                loadGlobalSettings();
 
-                if (profile.role === 'admin') {
-                    loadAllUsersForAdmin();
-                    loadRequestsForAdmin();
-                    populateUserSelect();
-                }
-            }, (err) => showToast('Error loading account: ' + err.message, 'error'));
-        });
-    }
+                firebase.auth().onAuthStateChanged((user) => {
+                    if (unsubscribeUserDoc) { unsubscribeUserDoc();
+                        unsubscribeUserDoc = null; }
+                    if (unsubscribeNotifications) { unsubscribeNotifications();
+                        unsubscribeNotifications = null; }
+
+                    if (!user) {
+                        currentUser = null;
+                        state.currentProfileId = null;
+                        state.profiles = [];
+                        renderLobby();
+                        refreshHeader();
+                        return;
+                    }
+
+                    currentUser = user;
+                    unsubscribeUserDoc = db.collection('users').doc(user.uid).onSnapshot((snap) => {
+                        if (!snap.exists) {
+                            showToast('Profile not found. Please register again.', 'error');
+                            firebase.auth().signOut();
+                            return;
+                        }
+                        const profile = snap.data();
+                        if (profile.status?.banned) {
+                            showToast('Account banned: ' + (profile.status.banReason || ''), 'error');
+                            firebase.auth().signOut();
+                            return;
+                        }
+                        if (profile.status?.frozen) {
+                            showToast('Account frozen: ' + (profile.status.freezeReason || ''), 'error');
+                        }
+                        state.profiles = [profile];
+                        state.currentProfileId = profile.id;
+                        renderLobby();
+                        refreshHeader();
+                        loadMyRequests();
+                        maybeShowVerifyBanner();
+                        updateBonusUI();
+
+                        if (unsubscribeNotifications) unsubscribeNotifications();
+                        unsubscribeNotifications = db.collection('notifications').where('uid', '==', profile.uid)
+                            .limit(20)
+                            .onSnapshot((snap2) => {
+                                let raw = snap2.docs.map(d => ({ id: d.id, ...d.data() }));
+                                raw.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                                userNotifications = raw;
+                                renderNotifications();
+                                updateNotifBadge();
+                            }, (err) => { showToast('Notifications error', 'error'); });
+
+                        if (profile.role === 'admin') {
+                            loadAllUsersForAdmin();
+                            loadRequestsForAdmin();
+                            populateUserSelect();
+                        }
+                    }, (err) => {
+                        showToast('Error loading account: ' + err.message, 'error');
+                    });
+                });
+            }
 
             function updateBonusUI() {
                 const p = currentProfile();
