@@ -254,11 +254,29 @@
     <!-- Toast -->
     <div class="toast" id="toast"></div>
 
-    <!-- ===== SCRIPTS ===== -->
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
-    <script src="/js/main.js"></script>
-    <script src="/js/admin.js"></script>
-</body>
-</html>
+  <!-- ===== SCRIPTS ===== -->
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+
+<script>
+    // ===== FIREBASE CONFIG (same as main.js) =====
+    const firebaseConfig = {
+        apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
+        authDomain: 'kmhiu-2693c.firebaseapp.com',
+        projectId: 'kmhiu-2693c',
+        storageBucket: 'kmhiu-2693c.firebasestorage.app',
+        messagingSenderId: '642375941060',
+        appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
+    };
+
+    // Initialize Firebase if not already done
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+        console.log('✅ Firebase initialized from admin page');
+    }
+</script>
+
+<!-- Now load the shared scripts -->
+<script src="/js/main.js"></script>
+<script src="/js/admin.js"></script>
