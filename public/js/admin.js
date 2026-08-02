@@ -46,11 +46,24 @@ function adminLogout() {
     });
 }
 
+// ===== WAIT FOR FIREBASE READY =====
+function waitForFirebase(callback) {
+    if (typeof firebaseReady !== 'undefined' && firebaseReady) {
+        callback();
+        return;
+    }
+    const checkInterval = setInterval(() => {
+        if (typeof firebaseReady !== 'undefined' && firebaseReady) {
+            clearInterval(checkInterval);
+            callback();
+        }
+    }, 200);
+}
+
 // ===== INIT ADMIN PANEL =====
 function initAdminPanel() {
     if (adminInitialized) return;
 
-    // Check if user is admin
     const user = firebase.auth().currentUser;
     if (!user) {
         document.getElementById('adminLoginScreen').style.display = 'flex';
@@ -61,14 +74,10 @@ function initAdminPanel() {
     // Check user role
     db.collection('users').doc(user.uid).get().then(doc => {
         if (doc.exists && doc.data().role === 'admin') {
-            // Admin confirmed - show panel
             document.getElementById('adminLoginScreen').style.display = 'none';
             document.getElementById('adminMainPanel').style.display = 'block';
-
-            // Set admin name
             document.getElementById('adminName').textContent = doc.data().name || 'Admin';
 
-            // Load all admin data
             loadAllUsersForAdmin();
             loadRequestsForAdmin();
             renderAdminGames();
@@ -80,7 +89,6 @@ function initAdminPanel() {
 
             adminInitialized = true;
         } else {
-            // Not admin - show login
             document.getElementById('adminLoginScreen').style.display = 'flex';
             document.getElementById('adminMainPanel').style.display = 'none';
             firebase.auth().signOut();
@@ -93,26 +101,13 @@ function initAdminPanel() {
     });
 }
 
-// ===== FIREBASE AUTH STATE =====
-// Override the main.js listener for admin page
-// We'll use our own listener
-if (typeof firebase !== 'undefined') {
-    firebase.auth().onAuthStateChanged((user) => {
+// ===== AUTH STATE LISTENER =====
+firebase.auth().onAuthStateChanged((user) => {
+    // Wait for Firebase to be ready (db initialized)
+    waitForFirebase(() => {
         if (user) {
-            // User is logged in, check if admin
-            if (db) {
-                initAdminPanel();
-            } else {
-                // Wait for db to be ready
-                const waitForDb = setInterval(() => {
-                    if (db) {
-                        clearInterval(waitForDb);
-                        initAdminPanel();
-                    }
-                }, 200);
-            }
+            initAdminPanel();
         } else {
-            // Show login screen
             document.getElementById('adminLoginScreen').style.display = 'flex';
             document.getElementById('adminMainPanel').style.display = 'none';
             document.getElementById('loginForm').style.display = 'block';
@@ -120,9 +115,9 @@ if (typeof firebase !== 'undefined') {
             adminInitialized = false;
         }
     });
-}
+});
 
-// ===== TOAST (override for admin) =====
+// ===== TOAST =====
 function showToast(msg, type = 'info') {
     const t = document.getElementById('toast');
     if (!t) return;
@@ -367,6 +362,46 @@ function saveGlobalSettings() {
         document.getElementById('settingsSaveStatus').textContent = '✅ Saved!';
         showToast('Site settings saved', 'success');
     }).catch(err => showToast('Could not save settings', 'error'));
+}
+
+// ===== BONUS SETTINGS =====
+
+function renderBonusSettingsForm() {
+    const toggleWelcome = document.getElementById('toggleWelcomeBonus');
+    const toggleDeposit = document.getElementById('toggleDepositBonus');
+    if (toggleWelcome) toggleWelcome.classList.toggle('on', bonusSettings.welcomeBonusEnabled);
+    if (toggleDeposit) toggleDeposit.classList.toggle('on', bonusSettings.depositBonusEnabled);
+    document.getElementById('welcomeBonusAmount').value = bonusSettings.welcomeBonusAmount;
+    document.getElementById('depositBonusPercent').value = bonusSettings.depositBonusPercent;
+    document.getElementById('minDepositForBonus').value = bonusSettings.minDepositForBonus;
+    document.getElementById('maxBonusAmount').value = bonusSettings.maxBonusAmount;
+    document.getElementById('wageringRequirement').value = bonusSettings.wageringRequirement;
+}
+
+function toggleBonusSetting(key) {
+    bonusSettings[key] = !bonusSettings[key];
+    renderBonusSettingsForm();
+}
+
+function saveBonusSettings() {
+    const payload = {
+        welcomeBonusEnabled: document.getElementById('toggleWelcomeBonus').classList.contains('on'),
+        welcomeBonusAmount: parseFloat(document.getElementById('welcomeBonusAmount').value) || 0,
+        depositBonusEnabled: document.getElementById('toggleDepositBonus').classList.contains('on'),
+        depositBonusPercent: parseFloat(document.getElementById('depositBonusPercent').value) || 0,
+        minDepositForBonus: parseFloat(document.getElementById('minDepositForBonus').value) || 0,
+        maxBonusAmount: parseFloat(document.getElementById('maxBonusAmount').value) || 0,
+        wageringRequirement: parseFloat(document.getElementById('wageringRequirement').value) || 0
+    };
+    db.collection('settings').doc('global').set(payload, { merge: true })
+        .then(() => {
+            document.getElementById('bonusSaveStatus').textContent = '✅ Bonus settings saved!';
+            showToast('Bonus settings saved', 'success');
+        })
+        .catch(err => {
+            document.getElementById('bonusSaveStatus').textContent = '❌ Error: ' + err.message;
+            showToast('Could not save bonus settings', 'error');
+        });
 }
 
 // ===== RATE LIMIT ADMIN =====
