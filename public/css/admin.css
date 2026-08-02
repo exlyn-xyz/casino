@@ -1,8 +1,8 @@
 /* ============================================================
-   ADMIN PANEL - Premium Dark Theme
+   admin.css - Fully Responsive Admin Panel Styles
    ============================================================ */
 
-/* ----- Admin Container ----- */
+/* ----- Base ----- */
 .admin-container {
     min-height: 100vh;
     background: var(--bg);
@@ -16,8 +16,8 @@
     justify-content: center;
     min-height: 100vh;
     background: radial-gradient(ellipse at 50% 0%, #1a1f2a 0%, #0a0c10 70%);
+    padding: 20px;
 }
-
 .admin-login-box {
     background: var(--bg-panel);
     border: 1px solid var(--border);
@@ -27,12 +27,10 @@
     max-width: 400px;
     box-shadow: var(--shadow);
 }
-
 .admin-login-logo {
     text-align: center;
     margin-bottom: 32px;
 }
-
 .admin-login-logo img {
     width: 64px;
     height: 64px;
@@ -40,24 +38,20 @@
     border: 1px solid var(--gold);
     margin-bottom: 8px;
 }
-
 .admin-login-logo h1 {
     font-size: 24px;
     color: var(--gold);
     margin: 0;
 }
-
 .admin-login-logo span {
     font-size: 12px;
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 2px;
 }
-
 .admin-login-box .field {
     margin-bottom: 16px;
 }
-
 .admin-login-box .field label {
     display: block;
     font-size: 12px;
@@ -65,12 +59,10 @@
     font-weight: 600;
     margin-bottom: 4px;
 }
-
 .admin-login-box .field label i {
     width: 16px;
     color: var(--gold);
 }
-
 .admin-login-box .field input {
     width: 100%;
     padding: 10px 14px;
@@ -81,13 +73,11 @@
     font-size: 14px;
     transition: var(--transition);
 }
-
 .admin-login-box .field input:focus {
     outline: none;
     border-color: var(--gold);
     box-shadow: 0 0 20px var(--gold-glow);
 }
-
 .admin-login-btn {
     width: 100%;
     padding: 12px;
@@ -101,12 +91,10 @@
     transition: var(--transition);
     margin-top: 8px;
 }
-
 .admin-login-btn:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 25px var(--gold-glow);
 }
-
 .admin-login-error {
     color: var(--neon-red);
     font-size: 13px;
@@ -114,14 +102,12 @@
     text-align: center;
     min-height: 20px;
 }
-
 .admin-login-hint {
     text-align: center;
     font-size: 12px;
     color: var(--text-muted);
     margin-top: 14px;
 }
-
 .admin-loader {
     width: 40px;
     height: 40px;
@@ -131,7 +117,6 @@
     animation: spin 0.8s linear infinite;
     margin: 20px auto;
 }
-
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
@@ -147,30 +132,28 @@
     position: sticky;
     top: 0;
     z-index: 100;
+    flex-wrap: wrap;
+    gap: 10px;
 }
-
 .admin-topbar-left h1 {
     font-size: 18px;
     color: var(--text);
     margin: 0;
 }
-
 .admin-topbar-right {
     display: flex;
     align-items: center;
     gap: 16px;
+    flex-wrap: wrap;
 }
-
 .admin-topbar-right #adminUserDisplay {
     color: var(--text-muted);
     font-size: 14px;
 }
-
 .admin-topbar-right #adminUserDisplay i {
     color: var(--gold);
     margin-right: 6px;
 }
-
 .admin-logout-btn {
     background: var(--red-dark);
     border: none;
@@ -182,7 +165,6 @@
     font-size: 13px;
     transition: var(--transition);
 }
-
 .admin-logout-btn:hover {
     background: #8c1a29;
 }
@@ -202,13 +184,11 @@
     flex-shrink: 0;
     overflow-y: auto;
 }
-
 .admin-sidebar ul {
     list-style: none;
     padding: 0;
     margin: 0;
 }
-
 .admin-sidebar li {
     padding: 12px 20px;
     cursor: pointer;
@@ -220,18 +200,15 @@
     transition: var(--transition);
     font-size: 14px;
 }
-
 .admin-sidebar li:hover {
     background: var(--bg-panel2);
     color: var(--text);
 }
-
 .admin-sidebar li.active {
     background: var(--bg-panel2);
     color: var(--gold);
     border-left-color: var(--gold);
 }
-
 .admin-sidebar li i {
     width: 20px;
     text-align: center;
@@ -243,7 +220,6 @@
     padding: 24px;
     overflow-y: auto;
 }
-
 .admin-section {
     background: var(--bg-panel);
     border: 1px solid var(--border);
@@ -251,7 +227,6 @@
     padding: 20px;
     margin-bottom: 20px;
 }
-
 .admin-section h2 {
     font-size: 16px;
     color: var(--gold);
@@ -260,7 +235,6 @@
     align-items: center;
     gap: 10px;
 }
-
 .admin-section h2 i {
     color: var(--gold);
 }
@@ -271,7 +245,6 @@
     grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
     gap: 12px;
 }
-
 .admin-stats-grid .stat-card {
     background: var(--bg-panel2);
     border: 1px solid var(--border);
@@ -279,13 +252,11 @@
     padding: 14px 16px;
     text-align: center;
 }
-
 .admin-stats-grid .stat-card .number {
     font-size: 24px;
     font-weight: 800;
     color: var(--gold);
 }
-
 .admin-stats-grid .stat-card .label {
     font-size: 11px;
     color: var(--text-muted);
@@ -300,20 +271,12 @@
     grid-template-columns: 1fr 1fr;
     gap: 12px;
 }
-
-@media(max-width:768px) {
-    .admin-settings-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
 .setting-card {
     background: var(--bg-panel2);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     padding: 12px 14px;
 }
-
 .setting-card label {
     font-size: 12px;
     color: var(--text-muted);
@@ -321,7 +284,6 @@
     display: block;
     margin-bottom: 4px;
 }
-
 .setting-card input {
     width: 100%;
     background: var(--bg-input);
@@ -331,18 +293,15 @@
     padding: 6px 10px;
     font-size: 13px;
 }
-
 .setting-card input:focus {
     outline: none;
     border-color: var(--gold);
 }
-
 .setting-toggle {
     display: flex;
     justify-content: space-between;
     align-items: center;
 }
-
 .setting-toggle span {
     font-size: 13px;
     font-weight: 600;
@@ -359,11 +318,9 @@
     flex-shrink: 0;
     transition: var(--transition);
 }
-
 .bigSwitch.on {
     background: var(--green-dark);
 }
-
 .bigSwitch .knob {
     position: absolute;
     top: 3px;
@@ -374,7 +331,6 @@
     border-radius: 50%;
     transition: left 0.15s;
 }
-
 .bigSwitch.on .knob {
     left: 23px;
 }
@@ -393,7 +349,6 @@
     cursor: pointer;
     transition: var(--transition);
 }
-
 .admin-save-btn:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 20px var(--gold-glow);
@@ -404,7 +359,6 @@
     position: relative;
     margin-bottom: 12px;
 }
-
 .admin-search-box i {
     position: absolute;
     left: 12px;
@@ -412,7 +366,6 @@
     transform: translateY(-50%);
     color: var(--text-muted);
 }
-
 .admin-search-box input {
     width: 100%;
     padding: 10px 12px 10px 36px;
@@ -422,7 +375,6 @@
     color: #fff;
     font-size: 13px;
 }
-
 .admin-search-box input:focus {
     outline: none;
     border-color: var(--gold);
@@ -436,7 +388,6 @@
     padding: 12px;
     margin-bottom: 8px;
 }
-
 .plyRow .ply-header {
     display: flex;
     justify-content: space-between;
@@ -445,31 +396,26 @@
     gap: 6px;
     margin-bottom: 4px;
 }
-
 .plyRow .ply-name {
     font-weight: 700;
     font-size: 14px;
 }
-
 .plyRow .ply-balance {
     color: var(--gold);
     font-weight: 800;
     font-size: 14px;
 }
-
 .plyRow .ply-email {
     font-size: 12px;
     color: var(--text-muted);
     margin-bottom: 6px;
 }
-
 .plyRow .ply-actions {
     display: flex;
     gap: 4px;
     flex-wrap: wrap;
     margin-top: 6px;
 }
-
 .plyRow .ply-actions button {
     background: #26303c;
     border: 1px solid var(--border);
@@ -481,27 +427,21 @@
     cursor: pointer;
     transition: var(--transition);
 }
-
 .plyRow .ply-actions button:hover {
     background: #2f3b49;
 }
-
 .plyRow .ply-actions button.danger {
     background: var(--red-dark);
 }
-
 .plyRow .ply-actions button.danger:hover {
     background: #8c1a29;
 }
-
 .plyRow .ply-actions button.ok {
     background: var(--green-dark);
 }
-
 .plyRow .ply-actions button.ok:hover {
     background: #0c9e42;
 }
-
 .plyRow .ply-adjust {
     display: flex;
     gap: 6px;
@@ -509,7 +449,6 @@
     flex-wrap: wrap;
     margin: 6px 0;
 }
-
 .plyRow .ply-adjust input {
     width: 70px;
     background: var(--bg-input);
@@ -520,7 +459,6 @@
     text-align: center;
     font-size: 13px;
 }
-
 .plyRow .ply-adjust button {
     background: var(--bg-panel);
     border: 1px solid var(--border);
@@ -538,7 +476,6 @@
     padding: 10px 12px;
     margin-bottom: 6px;
 }
-
 .reqRow .req-header {
     display: flex;
     justify-content: space-between;
@@ -546,18 +483,15 @@
     gap: 4px;
     margin-bottom: 4px;
 }
-
 .reqRow .req-meta {
     font-size: 12px;
     color: var(--text-muted);
 }
-
 .reqRow .req-actions {
     display: flex;
     gap: 6px;
     margin-top: 6px;
 }
-
 .reqRow .req-actions button {
     flex: 1;
     border: none;
@@ -568,11 +502,9 @@
     cursor: pointer;
     color: #fff;
 }
-
 .reqRow .approve {
     background: var(--green-dark);
 }
-
 .reqRow .deny {
     background: var(--red-dark);
 }
@@ -587,18 +519,21 @@
     border-radius: var(--radius-sm);
     padding: 8px 12px;
     margin-bottom: 4px;
+    flex-wrap: wrap;
+    gap: 8px;
 }
-
 .game-item .game-info {
     display: flex;
     align-items: center;
     gap: 10px;
 }
-
 .game-item .game-info .icon {
     font-size: 20px;
 }
-
+.game-item .game-actions {
+    display: flex;
+    gap: 4px;
+}
 .game-item .game-actions button {
     background: #26303c;
     border: 1px solid var(--border);
@@ -608,11 +543,9 @@
     font-size: 11px;
     cursor: pointer;
 }
-
 .game-item .game-actions button.enable {
     background: var(--green-dark);
 }
-
 .game-item .game-actions button.disable {
     background: var(--red-dark);
 }
@@ -628,7 +561,6 @@
     font-size: 13px;
     margin-bottom: 8px;
 }
-
 .admin-broadcast textarea {
     width: 100%;
     min-height: 100px;
@@ -640,7 +572,6 @@
     font-size: 13px;
     resize: vertical;
 }
-
 .admin-broadcast textarea:focus {
     outline: none;
     border-color: var(--gold);
@@ -653,7 +584,6 @@
     flex-wrap: wrap;
     margin-top: 10px;
 }
-
 .admin-add-game input {
     flex: 1;
     min-width: 100px;
@@ -664,12 +594,10 @@
     padding: 6px 10px;
     font-size: 13px;
 }
-
 .admin-add-game input:focus {
     outline: none;
     border-color: var(--gold);
 }
-
 .admin-add-game button {
     background: var(--green-dark);
     border: none;
@@ -680,44 +608,13 @@
     cursor: pointer;
 }
 
-/* ----- Toast ----- */
-.toast {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--bg-panel2);
-    border: 1px solid var(--gold);
-    color: #fff;
-    padding: 12px 24px;
-    border-radius: var(--radius-sm);
-    font-size: 13px;
-    font-weight: 600;
-    z-index: 999;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-    max-width: 92vw;
-    text-align: center;
-    box-shadow: var(--shadow);
+/* ===== Responsive ===== */
+@media (max-width: 1024px) {
+    .admin-settings-grid {
+        grid-template-columns: 1fr 1fr;
+    }
 }
-
-.toast.show {
-    opacity: 1;
-}
-
-.toast.success {
-    border-color: var(--green);
-    background: #16261d;
-}
-
-.toast.error {
-    border-color: var(--neon-red);
-    background: #29161a;
-}
-
-/* ----- Responsive ----- */
-@media(max-width:768px) {
+@media (max-width: 768px) {
     .admin-sidebar {
         width: 60px;
     }
@@ -738,9 +635,11 @@
         padding: 24px 20px;
         margin: 12px;
     }
+    .admin-settings-grid {
+        grid-template-columns: 1fr;
+    }
 }
-
-@media(max-width:480px) {
+@media (max-width: 480px) {
     .admin-sidebar {
         width: 50px;
     }
@@ -753,5 +652,43 @@
     }
     .admin-stats-grid {
         grid-template-columns: repeat(2, 1fr);
+    }
+    .plyRow .ply-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .plyRow .ply-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+    .plyRow .ply-actions button {
+        width: 100%;
+        text-align: center;
+    }
+    .plyRow .ply-adjust {
+        flex-direction: column;
+        width: 100%;
+    }
+    .plyRow .ply-adjust input {
+        width: 100%;
+    }
+    .admin-add-game input {
+        min-width: 100%;
+    }
+    .reqRow .req-header {
+        flex-direction: column;
+    }
+    .reqRow .req-actions {
+        flex-direction: column;
+    }
+    .reqRow .req-actions button {
+        width: 100%;
+    }
+    .game-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .game-item .game-actions {
+        justify-content: flex-end;
     }
 }
