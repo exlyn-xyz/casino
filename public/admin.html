@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Panel - BD win777</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+    <div class="admin-topbar">
+        <h1>👑 BD win777 Admin</h1>
+        <div class="admin-user">
+            <span id="adminName">Loading...</span>
+            <button onclick="logoutAdmin()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+        </div>
+    </div>
+
+    <div class="admin-wrapper">
+        <!-- Sidebar -->
+        <div class="admin-sidebar">
+            <div class="brand">
+                <h2>⚡ Menu</h2>
+            </div>
+            <ul>
+                <li data-tab="overview" class="active" onclick="showTab('overview')"><i class="fa fa-dashboard"></i> Overview</li>
+                <li data-tab="users" onclick="showTab('users')"><i class="fa fa-users"></i> Users</li>
+                <li data-tab="requests" onclick="showTab('requests')"><i class="fa fa-file-invoice"></i> Requests</li>
+                <li data-tab="settings" onclick="showTab('settings')"><i class="fa fa-cogs"></i> Settings</li>
+                <li data-tab="games" onclick="showTab('games')"><i class="fa fa-gamepad"></i> Games</li>
+                <li data-tab="broadcast" onclick="showTab('broadcast')"><i class="fa fa-bullhorn"></i> Broadcast</li>
+            </ul>
+        </div>
+
+        <!-- Content -->
+        <div class="admin-content">
+            <!-- Overview -->
+            <div id="tab-overview" class="tab-pane active">
+                <div class="hostSection">
+                    <h4>📊 Quick Stats</h4>
+                    <div id="adminOverview" class="adminOverview"></div>
+                </div>
+                <div class="hostSection">
+                    <h4>📈 Recent Activity</h4>
+                    <div id="recentActivity" class="hostNote">Coming soon...</div>
+                </div>
+            </div>
+
+            <!-- Users -->
+            <div id="tab-users" class="tab-pane">
+                <div class="hostSection">
+                    <h4>👥 Player Management</h4>
+                    <input type="text" class="adminSearch" id="playerSearch" placeholder="Search by name or email..." oninput="renderHostPlayerList()" />
+                    <div id="hostPlayerList"></div>
+                </div>
+            </div>
+
+            <!-- Requests -->
+            <div id="tab-requests" class="tab-pane">
+                <div class="hostSection">
+                    <h4>📋 Pending Requests</h4>
+                    <div id="hostRequestList"></div>
+                </div>
+            </div>
+
+            <!-- Settings -->
+            <div id="tab-settings" class="tab-pane">
+                <div class="hostSection">
+                    <h4>⚡ Site Controls</h4>
+                    <div class="settingsGrid">
+                        <div class="toggleRow"><span>Deposits enabled</span><div class="bigSwitch" id="toggleDeposits" onclick="toggleSiteSetting('allowDeposits')"><div class="knob"></div></div></div>
+                        <div class="toggleRow"><span>Withdrawals enabled</span><div class="bigSwitch" id="toggleWithdraws" onclick="toggleSiteSetting('allowWithdraws')"><div class="knob"></div></div></div>
+                        <div class="toggleRow"><span>Referral bonus enabled</span><div class="bigSwitch" id="toggleReferral" onclick="toggleSiteSetting('referralEnabled')"><div class="knob"></div></div></div>
+                        <div class="field"><label>Referral bonus % (referrer)</label><input type="number" id="settingReferralPct" min="0" max="100" step="1" /></div>
+                        <div class="field"><label>Minimum bet (৳)</label><input type="number" id="settingMinBet" min="1" step="1" /></div>
+                        <div class="field"><label>Support contact note</label><input type="text" id="settingSupportNote" placeholder="e.g. WhatsApp +880..." /></div>
+                    </div>
+                    <button class="saveSettingsBtn" onclick="saveGlobalSettings()">💾 Save Site Settings</button>
+                    <div class="hostNote" id="settingsSaveStatus"></div>
+                </div>
+
+                <div class="hostSection">
+                    <h4>🎁 Bonus Controls</h4>
+                    <div class="settingsGrid">
+                        <div class="toggleRow"><span>Welcome Bonus enabled</span><div class="bigSwitch" id="toggleWelcomeBonus" onclick="toggleBonusSetting('welcomeBonusEnabled')"><div class="knob"></div></div></div>
+                        <div class="field"><label>Welcome Bonus Amount (৳)</label><input type="number" id="welcomeBonusAmount" min="0" step="10" value="100" /></div>
+                        <div class="toggleRow"><span>Deposit Bonus enabled</span><div class="bigSwitch" id="toggleDepositBonus" onclick="toggleBonusSetting('depositBonusEnabled')"><div class="knob"></div></div></div>
+                        <div class="field"><label>Deposit Bonus %</label><input type="number" id="depositBonusPercent" min="0" max="200" step="5" value="50" /></div>
+                        <div class="field"><label>Min Deposit for Bonus (৳)</label><input type="number" id="minDepositForBonus" min="0" step="50" value="200" /></div>
+                        <div class="field"><label>Max Bonus Amount (৳)</label><input type="number" id="maxBonusAmount" min="0" step="50" value="2000" /></div>
+                        <div class="field"><label>Wagering Requirement (x)</label><input type="number" id="wageringRequirement" min="0" step="1" value="5" /></div>
+                    </div>
+                    <button class="saveSettingsBtn" onclick="saveBonusSettings()">💾 Save Bonus Settings</button>
+                    <div class="hostNote" id="bonusSaveStatus"></div>
+                </div>
+
+                <div class="hostSection">
+                    <h4>⏱ Rate Limiting</h4>
+                    <div class="settingsGrid">
+                        <div class="toggleRow"><span>Rate Limiting enabled</span><div class="bigSwitch" id="toggleRateLimit" onclick="toggleRateLimit()"><div class="knob"></div></div></div>
+                        <div class="field"><label>Max Actions per Minute</label><input type="number" id="rateLimitPerMinute" min="1" max="60" value="10" /></div>
+                        <div class="field"><label>Cooldown (seconds)</label><input type="number" id="rateLimitCooldown" min="1" max="60" value="3" /></div>
+                    </div>
+                    <button class="saveSettingsBtn" onclick="saveRateLimitSettings()">💾 Save Rate Limit Settings</button>
+                    <div class="hostNote" id="rateLimitSaveStatus"></div>
+                </div>
+            </div>
+
+            <!-- Games -->
+            <div id="tab-games" class="tab-pane">
+                <div class="hostSection">
+                    <h4>🎮 Game Management</h4>
+                    <div id="hostGameList"></div>
+                    <div class="admin-add-game">
+                        <input type="text" id="adminGameName" placeholder="Game name" />
+                        <input type="text" id="adminGameIcon" placeholder="Icon (emoji or HTML)" />
+                        <input type="text" id="adminGameDesc" placeholder="Description" />
+                        <button onclick="addAdminGame()"><i class="fas fa-plus"></i> Add</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Broadcast -->
+            <div id="tab-broadcast" class="tab-pane">
+                <div class="hostSection">
+                    <h4>📢 Broadcast Message</h4>
+                    <div class="hostRow">
+                        <select id="broadcastTargetSelect" style="background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;padding:8px;font-size:13px;width:100%;">
+                            <option value="all">All players</option>
+                        </select>
+                    </div>
+                    <textarea id="broadcastMessageBox" placeholder="Type your message here..." style="width:100%;min-height:100px;"></textarea>
+                    <button class="saveSettingsBtn" onclick="sendBroadcast()" style="background:linear-gradient(180deg,var(--purple) 0%,#6a2be0 100%);box-shadow:0 4px 0 #4a1ca0;">
+                        <i class="fas fa-paper-plane"></i> Send Broadcast
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/admin.js"></script>
+    <script>
+        // Admin page auto-init (already inside admin.js, but just to be safe)
+        document.addEventListener('DOMContentLoaded', function() {
+            // Ensure the admin scripts run
+            if (typeof loadAllUsersForAdmin === 'function') {
+                // Already loaded via admin.js
+            }
+        });
+    </script>
+</body>
+</html>
