@@ -50,12 +50,12 @@ function createInitialState() {
 function initFirebase() {
     try {
         const firebaseConfig = {
-            apiKey: "YOUR_API_KEY",
-            authDomain: "YOUR_PROJECT.firebaseapp.com",
-            projectId: "YOUR_PROJECT_ID",
-            storageBucket: "YOUR_PROJECT.appspot.com",
-            messagingSenderId: "YOUR_SENDER_ID",
-            appId: "YOUR_APP_ID"
+            apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
+    authDomain: 'kmhiu-2693c.firebaseapp.com',
+    projectId: 'kmhiu-2693c',
+    storageBucket: 'kmhiu-2693c.firebasestorage.app',
+    messagingSenderId: '642375941060',
+    appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
         };
         firebase.initializeApp(firebaseConfig);
         db = firebase.firestore();
