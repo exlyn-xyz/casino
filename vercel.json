@@ -7,11 +7,16 @@
       "config": {
         "runtime": "nodejs18.x"
       }
+    },
+    {
+      "src": "public/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
     { "src": "/verify", "dest": "/api/verify" },
     { "src": "/api/(.*)", "dest": "/api/$1" },
-    { "src": "/admin", "dest": "/admin.html" }
+    { "src": "/admin", "dest": "/admin.html" },
+    { "src": "/(.*)", "dest": "/public/$1" }
   ]
 }
