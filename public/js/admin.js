@@ -1,6 +1,6 @@
 // ============================================================
 //                     public/js/admin.js
-//               (Self-contained – does not need main.js)
+//               Complete, self-contained admin logic
 // ============================================================
 
 // ===== FIREBASE CONFIG =====
@@ -18,7 +18,6 @@ if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
 }
 const db = firebase.firestore();
-let firebaseReady = true;
 
 // ===== SHARED STATE =====
 let state = {
@@ -35,8 +34,7 @@ let state = {
         { id: 'vampire', title: 'Vampire Curse', desc: 'Match dark symbols', icon: '<i class="fa-solid fa-bat"></i>', enabled: true },
         { id: 'crystal', title: 'Crystal Burst', desc: 'Shatter a crystal combo', icon: '<i class="fa-solid fa-gem"></i>', enabled: true }
     ],
-    adminSettings: { referralEnabled: true, referralBonusPercent: 30, allowDeposits: true, allowWithdraws: true, minBet: 20, supportNote: '' },
-    currentProfile: null
+    adminSettings: { referralEnabled: true, referralBonusPercent: 30, allowDeposits: true, allowWithdraws: true, minBet: 20, supportNote: '' }
 };
 
 let bonusSettings = {
@@ -57,19 +55,15 @@ let rateLimitState = {
 
 const MIN_BET = 20;
 const STORE_KEY = 'bdwin_gameCatalog';
-
 let adminInitialized = false;
-let currentUser = null;
 
 // ===== HELPERS =====
 function fmt(n) {
     return (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
-
 function slugify(text) {
     return (text || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
-
 function showToast(msg, type = 'info') {
     const t = document.getElementById('toast');
     if (!t) return;
@@ -89,7 +83,6 @@ async function adminLogin() {
         errorEl.textContent = 'Please enter email and password.';
         return;
     }
-
     errorEl.textContent = '';
     document.getElementById('loginForm').style.display = 'none';
     document.getElementById('adminLoadingState').style.display = 'block';
@@ -99,6 +92,7 @@ async function adminLogin() {
         const userDoc = await db.collection('users').doc(cred.user.uid).get();
         if (userDoc.exists && userDoc.data().role === 'admin') {
             showToast('Welcome Admin!', 'success');
+            // Panel will show via auth listener
         } else {
             errorEl.textContent = 'You are not authorized as admin.';
             document.getElementById('loginForm').style.display = 'block';
@@ -113,9 +107,7 @@ async function adminLogin() {
 }
 
 function adminLogout() {
-    firebase.auth().signOut().then(() => {
-        window.location.reload();
-    });
+    firebase.auth().signOut().then(() => window.location.reload());
 }
 
 // ===== INIT ADMIN PANEL =====
@@ -127,10 +119,8 @@ function initAdminPanel() {
         document.getElementById('adminMainPanel').style.display = 'none';
         return;
     }
-    currentUser = user;
     db.collection('users').doc(user.uid).get().then(doc => {
         if (doc.exists && doc.data().role === 'admin') {
-            state.currentProfile = doc.data();
             document.getElementById('adminLoginScreen').style.display = 'none';
             document.getElementById('adminMainPanel').style.display = 'block';
             document.getElementById('adminName').textContent = doc.data().name || 'Admin';
@@ -168,7 +158,6 @@ firebase.auth().onAuthStateChanged((user) => {
         document.getElementById('loginForm').style.display = 'block';
         document.getElementById('adminLoadingState').style.display = 'none';
         adminInitialized = false;
-        currentUser = null;
     }
 });
 
