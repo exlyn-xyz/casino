@@ -134,25 +134,30 @@
         <!-- ===== LIMBO ===== -->
         <div class="screen" id="screen-limbo">
             <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
-            <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
+            <div class="limbo-container">
                 <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
-                <div style="padding:0 10px;"><div class="limboHistory" id="limboHistory"></div></div>
+                <div class="limbo-history-wrap"><div class="limboHistory" id="limboHistory"></div></div>
                 <div class="limboStage">
-                    <div class="limboDisplay"><div class="limboNum" id="limboNum">1.00x</div></div>
+                    <div class="limboDisplay">
+                        <div class="limboNum" id="limboNum">1.00x</div>
+                        <div class="limboResultBadge" id="limboResultBadge"></div>
+                    </div>
                     <div class="limboTargetRow">
                         <span style="font-size:12px;color:var(--text-muted);">Target</span>
                         <input type="number" id="limboTarget" value="2.00" min="1.01" step="0.01" />
                         <span style="font-size:12px;color:var(--text-muted);">x</span>
                     </div>
                     <div class="amountPad" id="limboAmountPad"></div>
-                    <input type="number" id="limboCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
+                    <div class="limbo-input-row">
+                        <input type="number" id="limboCustomAmount" value="50" min="1" step="1" />
+                        <button class="betBtn" id="limboBtn" onclick="playLimbo()">ROLL</button>
+                    </div>
                     <div class="limboInfoGrid">
                         <div>Bet: <b id="limboAmtLabel">50.00</b> ৳</div>
                         <div>Win chance: <b id="limboChance">48.50%</b></div>
                         <div>Payout on win: <b id="limboPayoutPreview">100.00</b> ৳</div>
                         <div>House edge: <b>3%</b></div>
                     </div>
-                    <button class="betBtn" style="max-width:280px;" id="limboBtn" onclick="playLimbo()">ROLL</button>
                     <div class="hostNote">Pick a target multiplier. A provably-fair number is generated for the round. You win <b>bet × target</b> if the generated number lands at or above your target.</div>
                 </div>
             </div>
@@ -193,6 +198,35 @@
                     <div class="hostNote" style="background:rgba(0,0,0,0.3);padding:6px 14px;border-radius:30px;">Bet: <b id="slotsAmtLabel" style="color:#fff;">50.00</b> ৳</div>
                     <button class="betBtn" style="max-width:280px;" id="slotsSpinBtn" onclick="spinSlots()">SPIN</button>
                     <div class="payTable"><div class="payItem">Pair = <span>1.4x</span></div><div class="payItem">3 heart = <span>2.2x</span></div><div class="payItem">3 sun = <span>4x</span></div><div class="payItem">3 star = <span>20x</span></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== JILI ACES ===== -->
+        <div class="screen" id="screen-jiliaces">
+            <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
+            <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
+                <div class="fairBadge" style="position:static;display:inline-flex;margin:10px;" onclick="openFairnessModal()"><i class="fa-solid fa-lock"></i> Provably Fair · 97% RTP</div>
+                <div class="jili-stage">
+                    <div class="jili-reels" id="jiliReels">
+                        <div class="jili-reel" id="jiliReel0"><span>?</span></div>
+                        <div class="jili-reel" id="jiliReel1"><span>?</span></div>
+                        <div class="jili-reel" id="jiliReel2"><span>?</span></div>
+                    </div>
+                    <div class="jili-payline" id="jiliPayline">🃏</div>
+                    <div class="slotsResult" id="jiliResult">Spin the reels to match Aces!</div>
+                    <div class="amountPad" id="jiliAmountPad"></div>
+                    <input type="number" id="jiliCustomAmount" value="50" min="1" step="1" style="width:140px;text-align:center;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:8px 10px;font-weight:700;" />
+                    <div style="font-size:13px;color:var(--text-muted);">Bet: <b id="jiliAmtLabel" style="color:#fff;">50.00</b> ৳</div>
+                    <button class="betBtn" style="max-width:260px;" id="jiliSpinBtn" onclick="spinJiliAces()">SPIN</button>
+                    <div class="payTable">
+                        <div class="payItem">3 Aces = <span>50x</span></div>
+                        <div class="payItem">3 Kings = <span>20x</span></div>
+                        <div class="payItem">3 Queens = <span>10x</span></div>
+                        <div class="payItem">3 Jacks = <span>5x</span></div>
+                        <div class="payItem">3 Tens = <span>3x</span></div>
+                        <div class="payItem">Pair = <span>1.2x</span></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -476,7 +510,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
-    <script src="/js/main.js"></script>
     <script src="/js/user.js"></script>
 </body>
 </html>
