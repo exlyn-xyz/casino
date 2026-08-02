@@ -2,19 +2,142 @@
 //                     public/js/admin.js
 // ============================================================
 
-// ===== ADMIN FUNCTIONS =====
-function openProtectedHostPanel() {
-    const current = currentProfile();
-    if (!current || current.role !== 'admin') { showToast('Admin only', 'error'); return; }
-    // Redirect to admin page instead of opening modal
-    window.location.href = '/admin.html';
+// ===== GLOBAL ADMIN STATE =====
+let adminInitialized = false;
+
+// ===== ADMIN LOGIN =====
+async function adminLogin() {
+    const email = document.getElementById('adminLoginEmail').value.trim();
+    const password = document.getElementById('adminLoginPassword').value;
+    const errorEl = document.getElementById('adminLoginError');
+
+    if (!email || !password) {
+        errorEl.textContent = 'Please enter email and password.';
+        return;
+    }
+
+    errorEl.textContent = '';
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('adminLoadingState').style.display = 'block';
+
+    try {
+        const cred = await firebase.auth().signInWithEmailAndPassword(email, password);
+        // Wait for profile check
+        const userDoc = await db.collection('users').doc(cred.user.uid).get();
+        if (userDoc.exists && userDoc.data().role === 'admin') {
+            // Success - panel will show via onAuthStateChanged
+            showToast('Welcome Admin!', 'success');
+        } else {
+            errorEl.textContent = 'You are not authorized as admin.';
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('adminLoadingState').style.display = 'none';
+            firebase.auth().signOut();
+        }
+    } catch (err) {
+        errorEl.textContent = err.message || 'Login failed.';
+        document.getElementById('loginForm').style.display = 'block';
+        document.getElementById('adminLoadingState').style.display = 'none';
+    }
 }
 
-// ===== LOAD ALL USERS =====
+function adminLogout() {
+    firebase.auth().signOut().then(() => {
+        window.location.reload();
+    });
+}
+
+// ===== INIT ADMIN PANEL =====
+function initAdminPanel() {
+    if (adminInitialized) return;
+
+    // Check if user is admin
+    const user = firebase.auth().currentUser;
+    if (!user) {
+        document.getElementById('adminLoginScreen').style.display = 'flex';
+        document.getElementById('adminMainPanel').style.display = 'none';
+        return;
+    }
+
+    // Check user role
+    db.collection('users').doc(user.uid).get().then(doc => {
+        if (doc.exists && doc.data().role === 'admin') {
+            // Admin confirmed - show panel
+            document.getElementById('adminLoginScreen').style.display = 'none';
+            document.getElementById('adminMainPanel').style.display = 'block';
+
+            // Set admin name
+            document.getElementById('adminName').textContent = doc.data().name || 'Admin';
+
+            // Load all admin data
+            loadAllUsersForAdmin();
+            loadRequestsForAdmin();
+            renderAdminGames();
+            renderSiteSettingsForm();
+            renderBonusSettingsForm();
+            renderRateLimitForm();
+            populateUserSelect();
+            renderAdminOverview();
+
+            adminInitialized = true;
+        } else {
+            // Not admin - show login
+            document.getElementById('adminLoginScreen').style.display = 'flex';
+            document.getElementById('adminMainPanel').style.display = 'none';
+            firebase.auth().signOut();
+            showToast('Access denied. Admin only.', 'error');
+        }
+    }).catch(err => {
+        console.error('Admin check error:', err);
+        document.getElementById('adminLoginScreen').style.display = 'flex';
+        document.getElementById('adminMainPanel').style.display = 'none';
+    });
+}
+
+// ===== FIREBASE AUTH STATE =====
+// Override the main.js listener for admin page
+// We'll use our own listener
+if (typeof firebase !== 'undefined') {
+    firebase.auth().onAuthStateChanged((user) => {
+        if (user) {
+            // User is logged in, check if admin
+            if (db) {
+                initAdminPanel();
+            } else {
+                // Wait for db to be ready
+                const waitForDb = setInterval(() => {
+                    if (db) {
+                        clearInterval(waitForDb);
+                        initAdminPanel();
+                    }
+                }, 200);
+            }
+        } else {
+            // Show login screen
+            document.getElementById('adminLoginScreen').style.display = 'flex';
+            document.getElementById('adminMainPanel').style.display = 'none';
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('adminLoadingState').style.display = 'none';
+            adminInitialized = false;
+        }
+    });
+}
+
+// ===== TOAST (override for admin) =====
+function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+// ===== ADMIN FUNCTIONS =====
+
 function loadAllUsersForAdmin() {
-    if (!db || currentProfile()?.role !== 'admin') return;
+    if (!db) return;
     db.collection('users').get().then(snap => {
-        state.allUsers = snap.docs.map(d => d.data());
+        state.allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderHostPlayerList();
         renderAdminOverview();
         populateUserSelect();
@@ -26,7 +149,6 @@ function loadAllUsersForAdmin() {
     });
 }
 
-// ===== RENDER HOST PLAYER LIST =====
 function renderHostPlayerList() {
     const el = document.getElementById('hostPlayerList');
     if (!el) return;
@@ -39,17 +161,17 @@ function renderHostPlayerList() {
         const totalBal = (p.balance || 0) + (p.bonusBalance || 0);
         return `
             <div class="plyRow">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <span class="nm">${p.avatar || '🙂'} ${p.name}${p.role==='admin'?' 👑':''}${s.banned?' 🚫 BANNED':''}${s.frozen?' 🔒 FROZEN':''}${p.bonusBalance > 0 ? ' 🎁' : ''}</span>
-                    <span class="bal">${fmt(totalBal)} ৳${p.bonusBalance > 0 ? ' (+'+fmt(p.bonusBalance)+' bonus)' : ''}</span>
+                <div class="ply-header">
+                    <span class="ply-name">${p.avatar || '🙂'} ${p.name}${p.role==='admin'?' 👑':''}${s.banned?' 🚫 BANNED':''}${s.frozen?' 🔒 FROZEN':''}</span>
+                    <span class="ply-balance">${fmt(totalBal)} ৳${p.bonusBalance > 0 ? ' (+'+fmt(p.bonusBalance)+' bonus)' : ''}</span>
                 </div>
-                <div class="hostNote">${p.email || ''}${s.depositFrozen?' · deposits frozen':''}${s.withdrawFrozen?' · withdrawals frozen':''} · ref: ${p.referralCode||'—'}</div>
-                <div class="customAdj">
+                <div class="ply-email">${p.email || ''} · ref: ${p.referralCode||'—'}</div>
+                <div class="ply-adjust">
                     <input type="number" id="adj-${p.uid}" placeholder="Amount" step="1">
-                    <button onclick="hostAdjust('${p.uid}', parseFloat(document.getElementById('adj-${p.uid}').value)||0)"><i class="fa-solid fa-plus"></i></button>
-                    <button onclick="hostAdjust('${p.uid}', -(parseFloat(document.getElementById('adj-${p.uid}').value)||0))"><i class="fa-solid fa-minus"></i></button>
+                    <button onclick="hostAdjust('${p.uid}', parseFloat(document.getElementById('adj-${p.uid}').value)||0)"><i class="fas fa-plus"></i></button>
+                    <button onclick="hostAdjust('${p.uid}', -(parseFloat(document.getElementById('adj-${p.uid}').value)||0))"><i class="fas fa-minus"></i></button>
                 </div>
-                <div class="btns">
+                <div class="ply-actions">
                     <button onclick="hostAdjust('${p.uid}', 100)">+100</button>
                     <button onclick="hostAdjust('${p.uid}', 500)">+500</button>
                     <button onclick="hostAdjust('${p.uid}', 1000)">+1000</button>
@@ -83,7 +205,11 @@ function hostAddBonus(uid, amt) {
     }).then(() => { showToast('Bonus added', 'success'); loadAllUsersForAdmin(); }).catch(err => showToast('Could not add bonus', 'error'));
 }
 
-function hostReset(uid) { db.collection('users').doc(uid).update({ balance: 1000, bonusBalance: 0 }).then(() => { showToast('Balance reset', 'success'); loadAllUsersForAdmin(); }).catch(err => showToast('Could not reset balance', 'error')); }
+function hostReset(uid) {
+    db.collection('users').doc(uid).update({ balance: 1000, bonusBalance: 0 })
+        .then(() => { showToast('Balance reset', 'success'); loadAllUsersForAdmin(); })
+        .catch(err => showToast('Could not reset balance', 'error'));
+}
 
 function toggleDepositFreeze(uid, current) { adminSetStatus(uid, 'depositFrozen', !current); }
 function toggleWithdrawFreeze(uid, current) { adminSetStatus(uid, 'withdrawFrozen', !current); }
@@ -105,8 +231,9 @@ function adminSetStatus(uid, field, value) {
 }
 
 // ===== REQUESTS =====
+
 function loadRequestsForAdmin() {
-    if (!db || currentProfile()?.role !== 'admin') return;
+    if (!db) return;
     db.collection('requests').where('status', '==', 'pending').get().then(snap => {
         state.requests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderHostRequestList();
@@ -124,11 +251,14 @@ function renderHostRequestList() {
     if (!list.length) { el.innerHTML = '<div class="emptyNote">No pending requests.</div>'; return; }
     el.innerHTML = list.map(r =>
         `<div class="reqRow">
-            <div class="top"><span><b>${r.profileName}</b> wants to ${r.type} <b style="color:var(--gold)">${fmt(r.amount)}</b> ৳</span></div>
-            <div class="hostNote">Method: ${r.method || 'n/a'}${r.trxId ? ` · TX: ${r.trxId}` : ''}${r.withdrawNumber ? ` · Number: ${r.withdrawNumber}` : ''}</div>
-            <div class="btns">
-                <button class="approveBtn" onclick="resolveRequest('${r.id}', true)">Approve</button>
-                <button class="denyBtn" onclick="resolveRequest('${r.id}', false)">Deny</button>
+            <div class="req-header">
+                <span><b>${r.profileName}</b> wants to ${r.type} <b style="color:var(--gold)">${fmt(r.amount)}</b> ৳</span>
+                <span style="font-size:11px;color:var(--text-muted);">${new Date(r.createdAt||Date.now()).toLocaleString()}</span>
+            </div>
+            <div class="req-meta">Method: ${r.method || 'n/a'}${r.trxId ? ` · TX: ${r.trxId}` : ''}${r.withdrawNumber ? ` · Number: ${r.withdrawNumber}` : ''}</div>
+            <div class="req-actions">
+                <button class="approve" onclick="resolveRequest('${r.id}', true)">✅ Approve</button>
+                <button class="deny" onclick="resolveRequest('${r.id}', false)">❌ Deny</button>
             </div>
         </div>`
     ).join('');
@@ -185,6 +315,7 @@ function resolveRequest(id, approve) {
 }
 
 // ===== ADMIN OVERVIEW =====
+
 function renderAdminOverview() {
     const el = document.getElementById('adminOverview');
     if (!el) return;
@@ -195,15 +326,17 @@ function renderAdminOverview() {
     const frozen = users.filter(u => u.status?.frozen).length;
     const pending = (state.requests || []).filter(r => r.status === 'pending').length;
     el.innerHTML = `
-        <div class="ov"><div class="n">${users.length}</div><div class="l">Players</div></div>
-        <div class="ov"><div class="n">${fmt(totalBalance)}</div><div class="l">Total ৳</div></div>
-        <div class="ov"><div class="n">${fmt(totalBonus)}</div><div class="l">Bonus ৳</div></div>
-        <div class="ov"><div class="n">${pending}</div><div class="l">Pending</div></div>
-        <div class="ov"><div class="n">${banned}</div><div class="l">Banned</div></div>
-        <div class="ov"><div class="n">${frozen}</div><div class="l">Frozen</div></div>`;
+        <div class="stat-card"><div class="number">${users.length}</div><div class="label">Players</div></div>
+        <div class="stat-card"><div class="number">${fmt(totalBalance)}</div><div class="label">Total ৳</div></div>
+        <div class="stat-card"><div class="number">${fmt(totalBonus)}</div><div class="label">Bonus ৳</div></div>
+        <div class="stat-card"><div class="number">${pending}</div><div class="label">Pending</div></div>
+        <div class="stat-card"><div class="number">${banned}</div><div class="label">Banned</div></div>
+        <div class="stat-card"><div class="number">${frozen}</div><div class="label">Frozen</div></div>
+    `;
 }
 
 // ===== SITE SETTINGS =====
+
 function renderSiteSettingsForm() {
     const s = state.adminSettings;
     document.getElementById('toggleDeposits').classList.toggle('on', s.allowDeposits !== false);
@@ -221,7 +354,6 @@ function toggleSiteSetting(key) {
 }
 
 function saveGlobalSettings() {
-    if (currentProfile()?.role !== 'admin') return;
     const payload = {
         allowDeposits: document.getElementById('toggleDeposits').classList.contains('on'),
         allowWithdraws: document.getElementById('toggleWithdraws').classList.contains('on'),
@@ -232,12 +364,13 @@ function saveGlobalSettings() {
     };
     db.collection('settings').doc('global').set(payload, { merge: true }).then(() => {
         state.adminSettings = { ...state.adminSettings, ...payload };
-        document.getElementById('settingsSaveStatus').textContent = 'Saved ✓';
+        document.getElementById('settingsSaveStatus').textContent = '✅ Saved!';
         showToast('Site settings saved', 'success');
     }).catch(err => showToast('Could not save settings', 'error'));
 }
 
 // ===== RATE LIMIT ADMIN =====
+
 function renderRateLimitForm() {
     document.getElementById('toggleRateLimit').classList.toggle('on', rateLimitState.enabled);
     document.getElementById('rateLimitPerMinute').value = rateLimitState.perMinute;
@@ -260,15 +393,20 @@ function saveRateLimitSettings() {
 }
 
 // ===== ADMIN GAMES =====
+
 function renderAdminGames() {
     const el = document.getElementById('hostGameList');
     if (!el) return;
     el.innerHTML = (state.games || []).map(g =>
-        `<div class="reqRow">
-            <div class="top"><span><b>${g.icon || '🎮'} ${g.title}</b> · <span style="color:var(--text-muted)">${g.desc || ''}</span></span><span>${g.enabled===false?'Disabled':'Enabled'}</span></div>
-            <div class="btns">
-                <button class="approveBtn" onclick="toggleGame('${g.id}')">${g.enabled===false?'Enable':'Disable'}</button>
-                <button class="denyBtn" onclick="removeGame('${g.id}')">Remove</button>
+        `<div class="game-item">
+            <div class="game-info">
+                <span class="icon">${g.icon || '🎮'}</span>
+                <span><b>${g.title}</b> <span style="color:var(--text-muted);font-size:12px;">${g.desc || ''}</span></span>
+                <span style="font-size:11px;color:${g.enabled===false?'var(--neon-red)':'var(--neon-green)'};">${g.enabled===false?'Disabled':'Enabled'}</span>
+            </div>
+            <div class="game-actions">
+                <button class="${g.enabled===false?'enable':'disable'}" onclick="toggleGame('${g.id}')">${g.enabled===false?'Enable':'Disable'}</button>
+                <button onclick="removeGame('${g.id}')" style="background:var(--red-dark);">Remove</button>
             </div>
         </div>`
     ).join('');
@@ -297,6 +435,7 @@ function removeGame(id) { state.games = state.games.filter(g => g.id !== id); sa
 function saveGameCatalogLocally() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ games: state.games })); } catch (e) {} }
 
 // ===== BROADCAST =====
+
 function populateUserSelect() {
     const select = document.getElementById('broadcastTargetSelect');
     if (!select) return;
@@ -339,40 +478,7 @@ function pushNotification(uid, message) {
     db.collection('notifications').add({ uid, message, type: 'system', timestamp: Date.now(), read: false }).catch(() => {});
 }
 
-// ===== ADMIN PAGE INIT =====
-// This will be called from admin.html
-if (document.getElementById('adminOverview')) {
-    document.addEventListener('DOMContentLoaded', function() {
-        const checkAdmin = setInterval(() => {
-            if (firebaseReady) {
-                clearInterval(checkAdmin);
-                const user = firebase.auth().currentUser;
-                if (user) {
-                    db.collection('users').doc(user.uid).get().then(doc => {
-                        if (doc.exists && doc.data().role === 'admin') {
-                            loadAllUsersForAdmin();
-                            loadRequestsForAdmin();
-                            renderAdminGames();
-                            renderSiteSettingsForm();
-                            renderBonusSettingsForm();
-                            renderRateLimitForm();
-                            populateUserSelect();
-                            document.getElementById('adminName').textContent = doc.data().name || 'Admin';
-                        } else {
-                            window.location.href = '/';
-                        }
-                    });
-                } else {
-                    window.location.href = '/';
-                }
-            }
-        }, 200);
-    });
-}
-
-function logoutAdmin() {
-    firebase.auth().signOut().then(() => window.location.href = '/');
-}
+// ===== TAB SWITCHING =====
 
 function showTab(tabId) {
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
@@ -380,3 +486,10 @@ function showTab(tabId) {
     document.querySelectorAll('.admin-sidebar li').forEach(li => li.classList.remove('active'));
     document.querySelector(`.admin-sidebar li[data-tab="${tabId}"]`)?.classList.add('active');
 }
+
+// ===== INIT ON PAGE LOAD =====
+document.addEventListener('DOMContentLoaded', function() {
+    // Ensure admin login screen is visible initially
+    document.getElementById('adminLoginScreen').style.display = 'flex';
+    document.getElementById('adminMainPanel').style.display = 'none';
+});
