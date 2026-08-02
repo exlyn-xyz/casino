@@ -1,9 +1,83 @@
 // ============================================================
 //                     public/js/admin.js
+//               (Self-contained – does not need main.js)
 // ============================================================
 
-// ===== GLOBAL ADMIN STATE =====
+// ===== FIREBASE CONFIG =====
+const firebaseConfig = {
+    apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
+    authDomain: 'kmhiu-2693c.firebaseapp.com',
+    projectId: 'kmhiu-2693c',
+    storageBucket: 'kmhiu-2693c.firebasestorage.app',
+    messagingSenderId: '642375941060',
+    appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
+};
+
+// ===== FIREBASE INIT =====
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+const db = firebase.firestore();
+let firebaseReady = true;
+
+// ===== SHARED STATE =====
+let state = {
+    allUsers: [],
+    requests: [],
+    games: [
+        { id: 'aviator', title: 'Aviator', desc: 'Cash out before it flies away', icon: '<i class="fa-solid fa-rocket"></i>', enabled: true },
+        { id: 'limbo', title: 'Limbo', desc: 'Pick a target, beat the number', icon: '<i class="fa-solid fa-gauge-high"></i>', enabled: true },
+        { id: 'wheel', title: 'Spin the Wheel', desc: 'Predict the exact segment', icon: '<i class="fa-solid fa-circle-notch"></i>', enabled: true },
+        { id: 'slots', title: 'Slots', desc: 'Match three symbols', icon: '<i class="fa-solid fa-slot-machine"></i>', enabled: true },
+        { id: 'hilo', title: 'Hi-Lo', desc: 'Guess higher or lower', icon: '<i class="fa-solid fa-clone"></i>', enabled: true },
+        { id: 'roulette', title: 'Roulette', desc: 'European single-zero wheel', icon: '<i class="fa-solid fa-dice"></i>', enabled: true },
+        { id: 'coinflip', title: 'Coin Flip', desc: 'Heads or tails for a quick win', icon: '<i class="fa-solid fa-coins"></i>', enabled: true },
+        { id: 'vampire', title: 'Vampire Curse', desc: 'Match dark symbols', icon: '<i class="fa-solid fa-bat"></i>', enabled: true },
+        { id: 'crystal', title: 'Crystal Burst', desc: 'Shatter a crystal combo', icon: '<i class="fa-solid fa-gem"></i>', enabled: true }
+    ],
+    adminSettings: { referralEnabled: true, referralBonusPercent: 30, allowDeposits: true, allowWithdraws: true, minBet: 20, supportNote: '' },
+    currentProfile: null
+};
+
+let bonusSettings = {
+    welcomeBonusEnabled: true,
+    welcomeBonusAmount: 100,
+    depositBonusEnabled: true,
+    depositBonusPercent: 50,
+    minDepositForBonus: 200,
+    maxBonusAmount: 2000,
+    wageringRequirement: 5
+};
+
+let rateLimitState = {
+    enabled: true,
+    perMinute: 10,
+    cooldown: 3
+};
+
+const MIN_BET = 20;
+const STORE_KEY = 'bdwin_gameCatalog';
+
 let adminInitialized = false;
+let currentUser = null;
+
+// ===== HELPERS =====
+function fmt(n) {
+    return (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function slugify(text) {
+    return (text || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
+}
 
 // ===== ADMIN LOGIN =====
 async function adminLogin() {
@@ -22,10 +96,8 @@ async function adminLogin() {
 
     try {
         const cred = await firebase.auth().signInWithEmailAndPassword(email, password);
-        // Wait for profile check
         const userDoc = await db.collection('users').doc(cred.user.uid).get();
         if (userDoc.exists && userDoc.data().role === 'admin') {
-            // Success - panel will show via onAuthStateChanged
             showToast('Welcome Admin!', 'success');
         } else {
             errorEl.textContent = 'You are not authorized as admin.';
@@ -46,34 +118,19 @@ function adminLogout() {
     });
 }
 
-// ===== WAIT FOR FIREBASE READY =====
-function waitForFirebase(callback) {
-    if (typeof firebaseReady !== 'undefined' && firebaseReady) {
-        callback();
-        return;
-    }
-    const checkInterval = setInterval(() => {
-        if (typeof firebaseReady !== 'undefined' && firebaseReady) {
-            clearInterval(checkInterval);
-            callback();
-        }
-    }, 200);
-}
-
 // ===== INIT ADMIN PANEL =====
 function initAdminPanel() {
     if (adminInitialized) return;
-
     const user = firebase.auth().currentUser;
     if (!user) {
         document.getElementById('adminLoginScreen').style.display = 'flex';
         document.getElementById('adminMainPanel').style.display = 'none';
         return;
     }
-
-    // Check user role
+    currentUser = user;
     db.collection('users').doc(user.uid).get().then(doc => {
         if (doc.exists && doc.data().role === 'admin') {
+            state.currentProfile = doc.data();
             document.getElementById('adminLoginScreen').style.display = 'none';
             document.getElementById('adminMainPanel').style.display = 'block';
             document.getElementById('adminName').textContent = doc.data().name || 'Admin';
@@ -103,32 +160,19 @@ function initAdminPanel() {
 
 // ===== AUTH STATE LISTENER =====
 firebase.auth().onAuthStateChanged((user) => {
-    // Wait for Firebase to be ready (db initialized)
-    waitForFirebase(() => {
-        if (user) {
-            initAdminPanel();
-        } else {
-            document.getElementById('adminLoginScreen').style.display = 'flex';
-            document.getElementById('adminMainPanel').style.display = 'none';
-            document.getElementById('loginForm').style.display = 'block';
-            document.getElementById('adminLoadingState').style.display = 'none';
-            adminInitialized = false;
-        }
-    });
+    if (user) {
+        initAdminPanel();
+    } else {
+        document.getElementById('adminLoginScreen').style.display = 'flex';
+        document.getElementById('adminMainPanel').style.display = 'none';
+        document.getElementById('loginForm').style.display = 'block';
+        document.getElementById('adminLoadingState').style.display = 'none';
+        adminInitialized = false;
+        currentUser = null;
+    }
 });
 
-// ===== TOAST =====
-function showToast(msg, type = 'info') {
-    const t = document.getElementById('toast');
-    if (!t) return;
-    t.textContent = msg;
-    t.className = `toast show ${type}`;
-    clearTimeout(window.toastTimer);
-    window.toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
-}
-
-// ===== ADMIN FUNCTIONS =====
-
+// ===== LOAD USERS =====
 function loadAllUsersForAdmin() {
     if (!db) return;
     db.collection('users').get().then(snap => {
@@ -144,6 +188,7 @@ function loadAllUsersForAdmin() {
     });
 }
 
+// ===== RENDER PLAYER LIST =====
 function renderHostPlayerList() {
     const el = document.getElementById('hostPlayerList');
     if (!el) return;
@@ -182,6 +227,7 @@ function renderHostPlayerList() {
     }).join('');
 }
 
+// ===== USER ACTIONS =====
 function hostAdjust(uid, amt) {
     if (!amt) { showToast('Enter a non-zero amount', 'error'); return; }
     db.collection('users').doc(uid).get().then(snap => {
@@ -226,7 +272,6 @@ function adminSetStatus(uid, field, value) {
 }
 
 // ===== REQUESTS =====
-
 function loadRequestsForAdmin() {
     if (!db) return;
     db.collection('requests').where('status', '==', 'pending').get().then(snap => {
@@ -310,7 +355,6 @@ function resolveRequest(id, approve) {
 }
 
 // ===== ADMIN OVERVIEW =====
-
 function renderAdminOverview() {
     const el = document.getElementById('adminOverview');
     if (!el) return;
@@ -331,7 +375,6 @@ function renderAdminOverview() {
 }
 
 // ===== SITE SETTINGS =====
-
 function renderSiteSettingsForm() {
     const s = state.adminSettings;
     document.getElementById('toggleDeposits').classList.toggle('on', s.allowDeposits !== false);
@@ -365,7 +408,6 @@ function saveGlobalSettings() {
 }
 
 // ===== BONUS SETTINGS =====
-
 function renderBonusSettingsForm() {
     const toggleWelcome = document.getElementById('toggleWelcomeBonus');
     const toggleDeposit = document.getElementById('toggleDepositBonus');
@@ -405,7 +447,6 @@ function saveBonusSettings() {
 }
 
 // ===== RATE LIMIT ADMIN =====
-
 function renderRateLimitForm() {
     document.getElementById('toggleRateLimit').classList.toggle('on', rateLimitState.enabled);
     document.getElementById('rateLimitPerMinute').value = rateLimitState.perMinute;
@@ -415,20 +456,17 @@ function renderRateLimitForm() {
 function toggleRateLimit() {
     rateLimitState.enabled = !rateLimitState.enabled;
     renderRateLimitForm();
-    try { localStorage.setItem('rateLimitSettings', JSON.stringify(rateLimitState)); } catch (e) {}
 }
 
 function saveRateLimitSettings() {
     rateLimitState.perMinute = parseInt(document.getElementById('rateLimitPerMinute').value) || 10;
     rateLimitState.cooldown = parseInt(document.getElementById('rateLimitCooldown').value) || 3;
     rateLimitState.enabled = document.getElementById('toggleRateLimit').classList.contains('on');
-    try { localStorage.setItem('rateLimitSettings', JSON.stringify(rateLimitState)); } catch (e) {}
     document.getElementById('rateLimitSaveStatus').textContent = '✅ Rate limit settings saved!';
     showToast('Rate limit settings saved', 'success');
 }
 
 // ===== ADMIN GAMES =====
-
 function renderAdminGames() {
     const el = document.getElementById('hostGameList');
     if (!el) return;
@@ -455,7 +493,6 @@ function addAdminGame() {
     const key = slugify(name) || `game-${Date.now()}`;
     state.games.push({ id: key, title: name, desc, icon, enabled: true });
     saveGameCatalogLocally();
-    renderLobby();
     renderAdminGames();
     document.getElementById('adminGameName').value = '';
     document.getElementById('adminGameIcon').value = '';
@@ -463,14 +500,25 @@ function addAdminGame() {
     showToast(`Added ${name}`, 'success');
 }
 
-function toggleGame(id) { const game = state.games.find(g => g.id === id); if (!game) return; game.enabled = !game.enabled; saveGameCatalogLocally(); renderLobby(); renderAdminGames(); }
+function toggleGame(id) {
+    const game = state.games.find(g => g.id === id);
+    if (!game) return;
+    game.enabled = !game.enabled;
+    saveGameCatalogLocally();
+    renderAdminGames();
+}
 
-function removeGame(id) { state.games = state.games.filter(g => g.id !== id); saveGameCatalogLocally(); renderLobby(); renderAdminGames(); }
+function removeGame(id) {
+    state.games = state.games.filter(g => g.id !== id);
+    saveGameCatalogLocally();
+    renderAdminGames();
+}
 
-function saveGameCatalogLocally() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ games: state.games })); } catch (e) {} }
+function saveGameCatalogLocally() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ games: state.games })); } catch (e) {}
+}
 
 // ===== BROADCAST =====
-
 function populateUserSelect() {
     const select = document.getElementById('broadcastTargetSelect');
     if (!select) return;
@@ -484,8 +532,8 @@ function populateUserSelect() {
 }
 
 function sendBroadcast() {
-    const p = currentProfile();
-    if (!p || p.role !== 'admin') { showToast('Admin only', 'error'); return; }
+    const user = firebase.auth().currentUser;
+    if (!user) { showToast('Please login as admin', 'error'); return; }
     const select = document.getElementById('broadcastTargetSelect');
     const msg = document.getElementById('broadcastMessageBox').value.trim();
     if (!msg) { showToast('Enter a message', 'error'); return; }
@@ -501,10 +549,9 @@ function sendBroadcast() {
         }).then(() => { showToast('Broadcast sent to all players', 'success'); document.getElementById('broadcastMessageBox').value = ''; })
         .catch(err => showToast('Error sending broadcast', 'error'));
     } else {
-        db.collection('notifications').add({ uid: target, message: msg, type: 'admin', timestamp: Date.now(), read: false }).then(() => {
-            showToast('Notification sent', 'success');
-            document.getElementById('broadcastMessageBox').value = '';
-        }).catch(err => showToast('Error sending notification', 'error'));
+        db.collection('notifications').add({ uid: target, message: msg, type: 'admin', timestamp: Date.now(), read: false })
+            .then(() => { showToast('Notification sent', 'success'); document.getElementById('broadcastMessageBox').value = ''; })
+            .catch(err => showToast('Error sending notification', 'error'));
     }
 }
 
@@ -514,7 +561,6 @@ function pushNotification(uid, message) {
 }
 
 // ===== TAB SWITCHING =====
-
 function showTab(tabId) {
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
     document.getElementById('tab-' + tabId).classList.add('active');
@@ -524,7 +570,6 @@ function showTab(tabId) {
 
 // ===== INIT ON PAGE LOAD =====
 document.addEventListener('DOMContentLoaded', function() {
-    // Ensure admin login screen is visible initially
     document.getElementById('adminLoginScreen').style.display = 'flex';
     document.getElementById('adminMainPanel').style.display = 'none';
 });
