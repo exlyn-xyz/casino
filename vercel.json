@@ -16,7 +16,7 @@
   "routes": [
     { "src": "/verify", "dest": "/api/verify" },
     { "src": "/api/(.*)", "dest": "/api/$1" },
-    { "src": "/admin", "dest": "/admin.html" },
+    { "src": "/admin", "dest": "public/admin.html" },
     { "src": "/(.*)", "dest": "/public/$1" }
   ]
 }
