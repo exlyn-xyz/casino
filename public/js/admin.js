@@ -1,6 +1,5 @@
 // ============================================================
-//                     public/js/admin.js
-//               Complete, self-contained admin logic
+// admin.js – Full Admin Panel Logic (self-contained)
 // ============================================================
 
 // ===== FIREBASE CONFIG =====
@@ -13,57 +12,63 @@ const firebaseConfig = {
     appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
 };
 
-// ===== FIREBASE INIT =====
+// ===== INIT FIREBASE =====
 if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
 }
 const db = firebase.firestore();
 
-// ===== SHARED STATE =====
-let state = {
-    allUsers: [],
+// ===== STATE =====
+let adminState = {
+    users: [],
     requests: [],
     games: [
-        { id: 'aviator', title: 'Aviator', desc: 'Cash out before it flies away', icon: '<i class="fa-solid fa-rocket"></i>', enabled: true },
-        { id: 'limbo', title: 'Limbo', desc: 'Pick a target, beat the number', icon: '<i class="fa-solid fa-gauge-high"></i>', enabled: true },
-        { id: 'wheel', title: 'Spin the Wheel', desc: 'Predict the exact segment', icon: '<i class="fa-solid fa-circle-notch"></i>', enabled: true },
-        { id: 'slots', title: 'Slots', desc: 'Match three symbols', icon: '<i class="fa-solid fa-slot-machine"></i>', enabled: true },
-        { id: 'hilo', title: 'Hi-Lo', desc: 'Guess higher or lower', icon: '<i class="fa-solid fa-clone"></i>', enabled: true },
-        { id: 'roulette', title: 'Roulette', desc: 'European single-zero wheel', icon: '<i class="fa-solid fa-dice"></i>', enabled: true },
-        { id: 'coinflip', title: 'Coin Flip', desc: 'Heads or tails for a quick win', icon: '<i class="fa-solid fa-coins"></i>', enabled: true },
-        { id: 'vampire', title: 'Vampire Curse', desc: 'Match dark symbols', icon: '<i class="fa-solid fa-bat"></i>', enabled: true },
-        { id: 'crystal', title: 'Crystal Burst', desc: 'Shatter a crystal combo', icon: '<i class="fa-solid fa-gem"></i>', enabled: true }
+        { id: 'aviator', title: 'Aviator', desc: 'Cash out before it flies away', icon: '🚀', enabled: true },
+        { id: 'limbo', title: 'Limbo', desc: 'Pick a target, beat the number', icon: '🎯', enabled: true },
+        { id: 'wheel', title: 'Spin the Wheel', desc: 'Predict the exact segment', icon: '🎡', enabled: true },
+        { id: 'slots', title: 'Slots', desc: 'Match three symbols', icon: '🎰', enabled: true },
+        { id: 'hilo', title: 'Hi-Lo', desc: 'Guess higher or lower', icon: '🃏', enabled: true },
+        { id: 'roulette', title: 'Roulette', desc: 'European single-zero wheel', icon: '🎲', enabled: true },
+        { id: 'coinflip', title: 'Coin Flip', desc: 'Heads or tails for a quick win', icon: '🪙', enabled: true },
+        { id: 'vampire', title: 'Vampire Curse', desc: 'Match dark symbols', icon: '🧛', enabled: true },
+        { id: 'crystal', title: 'Crystal Burst', desc: 'Shatter a crystal combo', icon: '💎', enabled: true }
     ],
-    adminSettings: { referralEnabled: true, referralBonusPercent: 30, allowDeposits: true, allowWithdraws: true, minBet: 20, supportNote: '' }
-};
-
-let bonusSettings = {
-    welcomeBonusEnabled: true,
-    welcomeBonusAmount: 100,
-    depositBonusEnabled: true,
-    depositBonusPercent: 50,
-    minDepositForBonus: 200,
-    maxBonusAmount: 2000,
-    wageringRequirement: 5
-};
-
-let rateLimitState = {
-    enabled: true,
-    perMinute: 10,
-    cooldown: 3
+    adminSettings: {
+        allowDeposits: true,
+        allowWithdraws: true,
+        referralEnabled: true,
+        referralBonusPercent: 30,
+        minBet: 20,
+        supportNote: ''
+    },
+    bonusSettings: {
+        welcomeBonusEnabled: true,
+        welcomeBonusAmount: 100,
+        depositBonusEnabled: true,
+        depositBonusPercent: 50,
+        minDepositForBonus: 200,
+        maxBonusAmount: 2000,
+        wageringRequirement: 5
+    },
+    rateLimit: {
+        enabled: true,
+        perMinute: 10,
+        cooldown: 3
+    }
 };
 
 const MIN_BET = 20;
 const STORE_KEY = 'bdwin_gameCatalog';
-let adminInitialized = false;
 
 // ===== HELPERS =====
 function fmt(n) {
     return (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+
 function slugify(text) {
     return (text || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
+
 function showToast(msg, type = 'info') {
     const t = document.getElementById('toast');
     if (!t) return;
@@ -73,299 +78,318 @@ function showToast(msg, type = 'info') {
     window.toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
 }
 
-// ===== ADMIN LOGIN =====
+// ===== LOGIN =====
 async function adminLogin() {
-    const email = document.getElementById('adminLoginEmail').value.trim();
-    const password = document.getElementById('adminLoginPassword').value;
-    const errorEl = document.getElementById('adminLoginError');
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errorEl = document.getElementById('loginError');
 
     if (!email || !password) {
         errorEl.textContent = 'Please enter email and password.';
         return;
     }
+
     errorEl.textContent = '';
-    document.getElementById('loginForm').style.display = 'none';
-    document.getElementById('adminLoadingState').style.display = 'block';
+    document.querySelector('#loginForm').style.display = 'none';
+    document.getElementById('loginLoading').style.display = 'block';
 
     try {
         const cred = await firebase.auth().signInWithEmailAndPassword(email, password);
         const userDoc = await db.collection('users').doc(cred.user.uid).get();
         if (userDoc.exists && userDoc.data().role === 'admin') {
             showToast('Welcome Admin!', 'success');
-            // Panel will show via auth listener
         } else {
-            errorEl.textContent = 'You are not authorized as admin.';
-            document.getElementById('loginForm').style.display = 'block';
-            document.getElementById('adminLoadingState').style.display = 'none';
+            errorEl.textContent = 'You are not authorised as admin.';
+            document.querySelector('#loginForm').style.display = 'block';
+            document.getElementById('loginLoading').style.display = 'none';
             firebase.auth().signOut();
         }
     } catch (err) {
         errorEl.textContent = err.message || 'Login failed.';
-        document.getElementById('loginForm').style.display = 'block';
-        document.getElementById('adminLoadingState').style.display = 'none';
+        document.querySelector('#loginForm').style.display = 'block';
+        document.getElementById('loginLoading').style.display = 'none';
     }
 }
 
 function adminLogout() {
-    firebase.auth().signOut().then(() => window.location.reload());
-}
-
-// ===== INIT ADMIN PANEL =====
-function initAdminPanel() {
-    if (adminInitialized) return;
-    const user = firebase.auth().currentUser;
-    if (!user) {
-        document.getElementById('adminLoginScreen').style.display = 'flex';
-        document.getElementById('adminMainPanel').style.display = 'none';
-        return;
-    }
-    db.collection('users').doc(user.uid).get().then(doc => {
-        if (doc.exists && doc.data().role === 'admin') {
-            document.getElementById('adminLoginScreen').style.display = 'none';
-            document.getElementById('adminMainPanel').style.display = 'block';
-            document.getElementById('adminName').textContent = doc.data().name || 'Admin';
-
-            loadAllUsersForAdmin();
-            loadRequestsForAdmin();
-            renderAdminGames();
-            renderSiteSettingsForm();
-            renderBonusSettingsForm();
-            renderRateLimitForm();
-            populateUserSelect();
-            renderAdminOverview();
-
-            adminInitialized = true;
-        } else {
-            document.getElementById('adminLoginScreen').style.display = 'flex';
-            document.getElementById('adminMainPanel').style.display = 'none';
-            firebase.auth().signOut();
-            showToast('Access denied. Admin only.', 'error');
-        }
-    }).catch(err => {
-        console.error('Admin check error:', err);
-        document.getElementById('adminLoginScreen').style.display = 'flex';
-        document.getElementById('adminMainPanel').style.display = 'none';
+    firebase.auth().signOut().then(() => {
+        window.location.reload();
     });
 }
 
-// ===== AUTH STATE LISTENER =====
-firebase.auth().onAuthStateChanged((user) => {
+// ===== AUTH STATE =====
+firebase.auth().onAuthStateChanged(async (user) => {
     if (user) {
-        initAdminPanel();
-    } else {
-        document.getElementById('adminLoginScreen').style.display = 'flex';
-        document.getElementById('adminMainPanel').style.display = 'none';
-        document.getElementById('loginForm').style.display = 'block';
-        document.getElementById('adminLoadingState').style.display = 'none';
-        adminInitialized = false;
+        try {
+            const doc = await db.collection('users').doc(user.uid).get();
+            if (doc.exists && doc.data().role === 'admin') {
+                document.getElementById('loginOverlay').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                document.getElementById('adminName').textContent = doc.data().name || 'Admin';
+                await loadAllData();
+                return;
+            }
+        } catch (e) {}
+        // Not admin or error – logout
+        firebase.auth().signOut();
     }
+    // Show login
+    document.getElementById('loginOverlay').style.display = 'flex';
+    document.getElementById('adminPanel').style.display = 'none';
+    document.querySelector('#loginForm').style.display = 'block';
+    document.getElementById('loginLoading').style.display = 'none';
 });
 
-// ===== LOAD USERS =====
-function loadAllUsersForAdmin() {
-    if (!db) return;
-    db.collection('users').get().then(snap => {
-        state.allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderHostPlayerList();
-        renderAdminOverview();
-        populateUserSelect();
-    }).catch(err => {
-        console.warn('Could not load users:', err);
-        state.allUsers = [];
-        renderHostPlayerList();
-        renderAdminOverview();
-    });
+// ===== LOAD ALL DATA =====
+async function loadAllData() {
+    await Promise.all([
+        loadUsers(),
+        loadRequests(),
+        loadSettings(),
+        loadBonusSettings(),
+        loadRateLimitSettings(),
+        loadGamesFromStorage()
+    ]);
+    renderDashboard();
+    renderUserList();
+    renderRequestList();
+    renderGameList();
+    populateBroadcastTargets();
+    updateLastUpdated();
 }
 
-// ===== RENDER PLAYER LIST =====
-function renderHostPlayerList() {
-    const el = document.getElementById('hostPlayerList');
+// ===== USERS =====
+async function loadUsers() {
+    try {
+        const snap = await db.collection('users').get();
+        adminState.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch (e) {
+        adminState.users = [];
+        showToast('Could not load users', 'error');
+    }
+}
+
+function renderUserList() {
+    const el = document.getElementById('userList');
     if (!el) return;
-    const query = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
-    let users = state.allUsers || [];
-    if (query) users = users.filter(p => (p.name || '').toLowerCase().includes(query) || (p.email || '').toLowerCase().includes(query));
-    if (!users.length) { el.innerHTML = '<div class="emptyNote">No matching players.</div>'; return; }
-    el.innerHTML = users.map(p => {
-        const s = p.status || {};
-        const totalBal = (p.balance || 0) + (p.bonusBalance || 0);
+    const query = document.getElementById('userSearch')?.value.trim().toLowerCase() || '';
+    let users = adminState.users;
+    if (query) {
+        users = users.filter(u =>
+            (u.name || '').toLowerCase().includes(query) ||
+            (u.email || '').toLowerCase().includes(query)
+        );
+    }
+    if (!users.length) {
+        el.innerHTML = '<div class="empty-state">No users found.</div>';
+        return;
+    }
+    el.innerHTML = users.map(u => {
+        const s = u.status || {};
+        const totalBal = (u.balance || 0) + (u.bonusBalance || 0);
+        const badges = [];
+        if (s.banned) badges.push('<span class="badge-status badge-banned">BANNED</span>');
+        if (s.frozen) badges.push('<span class="badge-status badge-frozen">FROZEN</span>');
+        if (u.role === 'admin') badges.push('<span class="badge-status badge-admin">ADMIN</span>');
         return `
-            <div class="plyRow">
-                <div class="ply-header">
-                    <span class="ply-name">${p.avatar || '🙂'} ${p.name}${p.role==='admin'?' 👑':''}${s.banned?' 🚫 BANNED':''}${s.frozen?' 🔒 FROZEN':''}</span>
-                    <span class="ply-balance">${fmt(totalBal)} ৳${p.bonusBalance > 0 ? ' (+'+fmt(p.bonusBalance)+' bonus)' : ''}</span>
+            <div class="user-card">
+                <div class="row">
+                    <span class="name">${u.avatar || '🙂'} ${u.name} ${badges.join('')}</span>
+                    <span class="balance">${fmt(totalBal)} ৳ ${u.bonusBalance > 0 ? '(+'+fmt(u.bonusBalance)+' bonus)' : ''}</span>
                 </div>
-                <div class="ply-email">${p.email || ''} · ref: ${p.referralCode||'—'}</div>
-                <div class="ply-adjust">
-                    <input type="number" id="adj-${p.uid}" placeholder="Amount" step="1">
-                    <button onclick="hostAdjust('${p.uid}', parseFloat(document.getElementById('adj-${p.uid}').value)||0)"><i class="fas fa-plus"></i></button>
-                    <button onclick="hostAdjust('${p.uid}', -(parseFloat(document.getElementById('adj-${p.uid}').value)||0))"><i class="fas fa-minus"></i></button>
+                <div class="email">${u.email || ''} · ref: ${u.referralCode || '—'}</div>
+                <div class="adjust-row">
+                    <input type="number" id="adj-${u.uid}" placeholder="Amount" step="1" />
+                    <button onclick="adjustBalance('${u.uid}', parseFloat(document.getElementById('adj-${u.uid}').value)||0)"><i class="fas fa-plus"></i></button>
+                    <button onclick="adjustBalance('${u.uid}', -(parseFloat(document.getElementById('adj-${u.uid}').value)||0))"><i class="fas fa-minus"></i></button>
                 </div>
-                <div class="ply-actions">
-                    <button onclick="hostAdjust('${p.uid}', 100)">+100</button>
-                    <button onclick="hostAdjust('${p.uid}', 500)">+500</button>
-                    <button onclick="hostAdjust('${p.uid}', 1000)">+1000</button>
-                    <button onclick="hostReset('${p.uid}')">Reset</button>
-                    <button onclick="hostAddBonus('${p.uid}', 50)">+50 Bonus</button>
-                    <button onclick="hostAddBonus('${p.uid}', 100)">+100 Bonus</button>
-                    <button class="${s.depositFrozen?'ok':'danger'}" onclick="toggleDepositFreeze('${p.uid}', ${!!s.depositFrozen})">${s.depositFrozen?'✅ Unfreeze dep':'🚫 Freeze dep'}</button>
-                    <button class="${s.withdrawFrozen?'ok':'danger'}" onclick="toggleWithdrawFreeze('${p.uid}', ${!!s.withdrawFrozen})">${s.withdrawFrozen?'✅ Unfreeze wd':'🚫 Freeze wd'}</button>
-                    <button class="${s.banned?'ok':'danger'}" onclick="toggleBan('${p.uid}', ${!!s.banned})">${s.banned?'✅ Unban':'🚫 Ban'}</button>
-                    <button class="${s.frozen?'ok':'danger'}" onclick="toggleFreeze('${p.uid}', ${!!s.frozen})">${s.frozen?'✅ Unfreeze':'🔒 Freeze'}</button>
+                <div class="actions">
+                    <button onclick="adjustBalance('${u.uid}', 100)">+100</button>
+                    <button onclick="adjustBalance('${u.uid}', 500)">+500</button>
+                    <button onclick="adjustBalance('${u.uid}', 1000)">+1000</button>
+                    <button onclick="resetBalance('${u.uid}')">Reset</button>
+                    <button onclick="addBonus('${u.uid}', 50)">+50 Bonus</button>
+                    <button onclick="addBonus('${u.uid}', 100)">+100 Bonus</button>
+                    <button class="${s.depositFrozen?'success':'danger'}" onclick="toggleDepositFreeze('${u.uid}', ${!!s.depositFrozen})">${s.depositFrozen?'✅ Unfreeze dep':'🚫 Freeze dep'}</button>
+                    <button class="${s.withdrawFrozen?'success':'danger'}" onclick="toggleWithdrawFreeze('${u.uid}', ${!!s.withdrawFrozen})">${s.withdrawFrozen?'✅ Unfreeze wd':'🚫 Freeze wd'}</button>
+                    <button class="${s.banned?'success':'danger'}" onclick="toggleBan('${u.uid}', ${!!s.banned})">${s.banned?'✅ Unban':'🚫 Ban'}</button>
+                    <button class="${s.frozen?'success':'danger'}" onclick="toggleFreeze('${u.uid}', ${!!s.frozen})">${s.frozen?'✅ Unfreeze':'🔒 Freeze'}</button>
                 </div>
-            </div>`;
+            </div>
+        `;
     }).join('');
 }
 
 // ===== USER ACTIONS =====
-function hostAdjust(uid, amt) {
+async function adjustBalance(uid, amt) {
     if (!amt) { showToast('Enter a non-zero amount', 'error'); return; }
-    db.collection('users').doc(uid).get().then(snap => {
+    try {
+        const snap = await db.collection('users').doc(uid).get();
         if (!snap.exists) return;
         const bal = Math.max(0, (snap.data().balance || 0) + amt);
-        return db.collection('users').doc(uid).update({ balance: bal });
-    }).then(() => { showToast('Balance updated', 'success'); loadAllUsersForAdmin(); }).catch(err => showToast('Could not adjust', 'error'));
+        await db.collection('users').doc(uid).update({ balance: bal });
+        showToast('Balance updated', 'success');
+        loadUsers();
+        renderUserList();
+    } catch (e) {
+        showToast('Could not adjust', 'error');
+    }
 }
 
-function hostAddBonus(uid, amt) {
+async function addBonus(uid, amt) {
     if (!amt) { showToast('Enter a non-zero amount', 'error'); return; }
-    db.collection('users').doc(uid).get().then(snap => {
+    try {
+        const snap = await db.collection('users').doc(uid).get();
         if (!snap.exists) return;
         const bonus = (snap.data().bonusBalance || 0) + amt;
-        return db.collection('users').doc(uid).update({ bonusBalance: bonus });
-    }).then(() => { showToast('Bonus added', 'success'); loadAllUsersForAdmin(); }).catch(err => showToast('Could not add bonus', 'error'));
+        await db.collection('users').doc(uid).update({ bonusBalance: bonus });
+        showToast('Bonus added', 'success');
+        loadUsers();
+        renderUserList();
+    } catch (e) {
+        showToast('Could not add bonus', 'error');
+    }
 }
 
-function hostReset(uid) {
-    db.collection('users').doc(uid).update({ balance: 1000, bonusBalance: 0 })
-        .then(() => { showToast('Balance reset', 'success'); loadAllUsersForAdmin(); })
-        .catch(err => showToast('Could not reset balance', 'error'));
+async function resetBalance(uid) {
+    if (!confirm('Reset balance to 1000 ৳ and remove bonus?')) return;
+    try {
+        await db.collection('users').doc(uid).update({ balance: 1000, bonusBalance: 0 });
+        showToast('Balance reset', 'success');
+        loadUsers();
+        renderUserList();
+    } catch (e) {
+        showToast('Could not reset', 'error');
+    }
 }
 
-function toggleDepositFreeze(uid, current) { adminSetStatus(uid, 'depositFrozen', !current); }
-function toggleWithdrawFreeze(uid, current) { adminSetStatus(uid, 'withdrawFrozen', !current); }
-function toggleBan(uid, current) { adminSetStatus(uid, 'banned', !current); }
-function toggleFreeze(uid, current) { adminSetStatus(uid, 'frozen', !current); }
+async function toggleDepositFreeze(uid, current) { await setStatus(uid, 'depositFrozen', !current); }
+async function toggleWithdrawFreeze(uid, current) { await setStatus(uid, 'withdrawFrozen', !current); }
+async function toggleBan(uid, current) { await setStatus(uid, 'banned', !current); }
+async function toggleFreeze(uid, current) { await setStatus(uid, 'frozen', !current); }
 
-function adminSetStatus(uid, field, value) {
-    const p = state.allUsers?.find(u => u.uid === uid);
-    const reason = prompt(`Reason for ${field} ${value?'on':'off'} for ${p?.name||uid}:`, '');
+async function setStatus(uid, field, value) {
+    const u = adminState.users.find(u => u.uid === uid);
+    const reason = prompt(`Reason for ${field} ${value?'on':'off'} for ${u?.name||uid}:`, '');
     if (reason === null) return;
-    const update = { status: { [field]: value } };
-    if (field === 'banned' && value) update.status.banReason = reason;
-    if (field === 'frozen' && value) update.status.freezeReason = reason;
-    db.collection('users').doc(uid).set(update, { merge: true }).then(() => {
-        showToast('Updated.', 'success');
-        loadAllUsersForAdmin();
-        pushNotification(uid, `Your account status changed: ${field} ${value ? 'enabled' : 'disabled'}`);
-    }).catch(err => showToast('Could not update', 'error'));
+    try {
+        const update = { status: { [field]: value } };
+        if (field === 'banned' && value) update.status.banReason = reason;
+        if (field === 'frozen' && value) update.status.freezeReason = reason;
+        await db.collection('users').doc(uid).set(update, { merge: true });
+        showToast('Status updated', 'success');
+        loadUsers();
+        renderUserList();
+        // Push notification
+        await db.collection('notifications').add({
+            uid, message: `Your account status changed: ${field} ${value ? 'enabled' : 'disabled'}`,
+            type: 'system', timestamp: Date.now(), read: false
+        });
+    } catch (e) {
+        showToast('Could not update', 'error');
+    }
 }
 
 // ===== REQUESTS =====
-function loadRequestsForAdmin() {
-    if (!db) return;
-    db.collection('requests').where('status', '==', 'pending').get().then(snap => {
-        state.requests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderHostRequestList();
-        renderAdminOverview();
-    }).catch(err => {
-        state.requests = [];
-        renderHostRequestList();
-    });
+async function loadRequests() {
+    try {
+        const snap = await db.collection('requests').where('status', '==', 'pending').get();
+        adminState.requests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch (e) {
+        adminState.requests = [];
+        showToast('Could not load requests', 'error');
+    }
 }
 
-function renderHostRequestList() {
-    const list = state.requests.filter(r => r.status === 'pending');
-    const el = document.getElementById('hostRequestList');
+function renderRequestList() {
+    const el = document.getElementById('requestList');
     if (!el) return;
-    if (!list.length) { el.innerHTML = '<div class="emptyNote">No pending requests.</div>'; return; }
-    el.innerHTML = list.map(r =>
-        `<div class="reqRow">
-            <div class="req-header">
-                <span><b>${r.profileName}</b> wants to ${r.type} <b style="color:var(--gold)">${fmt(r.amount)}</b> ৳</span>
-                <span style="font-size:11px;color:var(--text-muted);">${new Date(r.createdAt||Date.now()).toLocaleString()}</span>
+    if (!adminState.requests.length) {
+        el.innerHTML = '<div class="empty-state">No pending requests.</div>';
+        return;
+    }
+    el.innerHTML = adminState.requests.map(r => `
+        <div class="request-card">
+            <div class="top">
+                <span class="user">${r.profileName}</span>
+                <span class="amount">${r.type === 'deposit' ? 'Deposit' : 'Withdraw'} ${fmt(r.amount)} ৳</span>
             </div>
-            <div class="req-meta">Method: ${r.method || 'n/a'}${r.trxId ? ` · TX: ${r.trxId}` : ''}${r.withdrawNumber ? ` · Number: ${r.withdrawNumber}` : ''}</div>
-            <div class="req-actions">
+            <div class="meta">Method: ${r.method || 'n/a'} ${r.trxId ? '· TX: '+r.trxId : ''} ${r.withdrawNumber ? '· Number: '+r.withdrawNumber : ''}</div>
+            <div class="actions">
                 <button class="approve" onclick="resolveRequest('${r.id}', true)">✅ Approve</button>
                 <button class="deny" onclick="resolveRequest('${r.id}', false)">❌ Deny</button>
             </div>
-        </div>`
-    ).join('');
+        </div>
+    `).join('');
 }
 
-function resolveRequest(id, approve) {
+async function resolveRequest(id, approve) {
     const reqRef = db.collection('requests').doc(id);
-    db.runTransaction(async (tx) => {
-        const reqSnap = await tx.get(reqRef);
-        if (!reqSnap.exists) return;
-        const r = reqSnap.data();
-        if (r.status !== 'pending') return;
-        if (!approve) { tx.update(reqRef, { status: 'denied' }); return; }
-        const userRef = db.collection('users').doc(r.uid);
-        const userSnap = await tx.get(userRef);
-        if (!userSnap.exists) { tx.update(reqRef, { status: 'denied' }); return; }
-        const depositor = userSnap.data();
-        const bal = depositor.balance || 0;
-        if (r.type === 'deposit') {
-            let totalCredit = r.amount;
-            const isFirstDeposit = !depositor.referralBonusAwarded;
-            let bonusCredit = 0;
-            if (depositor.emailVerified && bonusSettings.depositBonusEnabled && r.amount >= bonusSettings.minDepositForBonus) {
-                let bonusPct = r.amount * (bonusSettings.depositBonusPercent / 100);
-                if (bonusPct > bonusSettings.maxBonusAmount) bonusPct = bonusSettings.maxBonusAmount;
-                bonusCredit = bonusPct;
-            }
-            if (state.adminSettings.referralEnabled && !isFirstDeposit && depositor.referredBy) {
-                const referrerRef = db.collection('users').doc(depositor.referredBy);
-                const referrerSnap = await tx.get(referrerRef);
-                if (referrerSnap.exists) {
-                    const referrerBonus = r.amount * ((state.adminSettings.referralBonusPercent || 30) / 100);
-                    tx.update(referrerRef, { balance: (referrerSnap.data().balance || 0) + referrerBonus });
+    try {
+        await db.runTransaction(async (tx) => {
+            const reqSnap = await tx.get(reqRef);
+            if (!reqSnap.exists) return;
+            const r = reqSnap.data();
+            if (r.status !== 'pending') return;
+            if (!approve) { tx.update(reqRef, { status: 'denied' }); return; }
+            const userRef = db.collection('users').doc(r.uid);
+            const userSnap = await tx.get(userRef);
+            if (!userSnap.exists) { tx.update(reqRef, { status: 'denied' }); return; }
+            const depositor = userSnap.data();
+            const bal = depositor.balance || 0;
+            if (r.type === 'deposit') {
+                let totalCredit = r.amount;
+                const isFirstDeposit = !depositor.referralBonusAwarded;
+                let bonusCredit = 0;
+                if (depositor.emailVerified && adminState.bonusSettings.depositBonusEnabled && r.amount >= adminState.bonusSettings.minDepositForBonus) {
+                    let bonusPct = r.amount * (adminState.bonusSettings.depositBonusPercent / 100);
+                    if (bonusPct > adminState.bonusSettings.maxBonusAmount) bonusPct = adminState.bonusSettings.maxBonusAmount;
+                    bonusCredit = bonusPct;
                 }
-                tx.update(userRef, { referralBonusAwarded: true });
+                if (adminState.adminSettings.referralEnabled && !isFirstDeposit && depositor.referredBy) {
+                    const referrerRef = db.collection('users').doc(depositor.referredBy);
+                    const referrerSnap = await tx.get(referrerRef);
+                    if (referrerSnap.exists) {
+                        const referrerBonus = r.amount * ((adminState.adminSettings.referralBonusPercent || 30) / 100);
+                        tx.update(referrerRef, { balance: (referrerSnap.data().balance || 0) + referrerBonus });
+                    }
+                    tx.update(userRef, { referralBonusAwarded: true });
+                }
+                if (isFirstDeposit) { tx.update(userRef, { hasClaimedWelcomeBonus: true }); }
+                if (bonusCredit > 0) {
+                    const currentBonus = depositor.bonusBalance || 0;
+                    tx.update(userRef, { bonusBalance: currentBonus + bonusCredit });
+                }
+                tx.update(userRef, { balance: bal + totalCredit });
+                tx.update(reqRef, { status: 'approved' });
+            } else {
+                if (bal < r.amount) { tx.update(reqRef, { status: 'denied' }); return; }
+                tx.update(userRef, { balance: bal - r.amount });
+                tx.update(reqRef, { status: 'approved' });
             }
-            if (isFirstDeposit) { tx.update(userRef, { hasClaimedWelcomeBonus: true }); }
-            if (bonusCredit > 0) {
-                const currentBonus = depositor.bonusBalance || 0;
-                tx.update(userRef, { bonusBalance: currentBonus + bonusCredit });
-            }
-            tx.update(userRef, { balance: bal + totalCredit });
-            tx.update(reqRef, { status: 'approved' });
-        } else {
-            if (bal < r.amount) { tx.update(reqRef, { status: 'denied' }); return; }
-            tx.update(userRef, { balance: bal - r.amount });
-            tx.update(reqRef, { status: 'approved' });
-        }
-    }).then(() => {
+        });
         showToast('Request resolved.', 'success');
-        loadRequestsForAdmin();
-        loadAllUsersForAdmin();
-    }).catch(err => showToast(err.message || 'Could not resolve', 'error'));
+        loadRequests();
+        renderRequestList();
+        renderDashboard();
+    } catch (e) {
+        showToast('Could not resolve: ' + e.message, 'error');
+    }
 }
 
-// ===== ADMIN OVERVIEW =====
-function renderAdminOverview() {
-    const el = document.getElementById('adminOverview');
-    if (!el) return;
-    const users = state.allUsers || [];
-    const totalBalance = users.reduce((sum, u) => sum + (u.balance || 0), 0);
-    const totalBonus = users.reduce((sum, u) => sum + (u.bonusBalance || 0), 0);
-    const banned = users.filter(u => u.status?.banned).length;
-    const frozen = users.filter(u => u.status?.frozen).length;
-    const pending = (state.requests || []).filter(r => r.status === 'pending').length;
-    el.innerHTML = `
-        <div class="stat-card"><div class="number">${users.length}</div><div class="label">Players</div></div>
-        <div class="stat-card"><div class="number">${fmt(totalBalance)}</div><div class="label">Total ৳</div></div>
-        <div class="stat-card"><div class="number">${fmt(totalBonus)}</div><div class="label">Bonus ৳</div></div>
-        <div class="stat-card"><div class="number">${pending}</div><div class="label">Pending</div></div>
-        <div class="stat-card"><div class="number">${banned}</div><div class="label">Banned</div></div>
-        <div class="stat-card"><div class="number">${frozen}</div><div class="label">Frozen</div></div>
-    `;
+// ===== SETTINGS =====
+async function loadSettings() {
+    try {
+        const doc = await db.collection('settings').doc('global').get();
+        if (doc.exists) {
+            adminState.adminSettings = { ...adminState.adminSettings, ...doc.data() };
+        }
+        renderSettingsForm();
+    } catch (e) {}
 }
 
-// ===== SITE SETTINGS =====
-function renderSiteSettingsForm() {
-    const s = state.adminSettings;
+function renderSettingsForm() {
+    const s = adminState.adminSettings;
     document.getElementById('toggleDeposits').classList.toggle('on', s.allowDeposits !== false);
     document.getElementById('toggleWithdraws').classList.toggle('on', s.allowWithdraws !== false);
     document.getElementById('toggleReferral').classList.toggle('on', s.referralEnabled !== false);
@@ -374,13 +398,12 @@ function renderSiteSettingsForm() {
     document.getElementById('settingSupportNote').value = s.supportNote || '';
 }
 
-function toggleSiteSetting(key) {
-    state.adminSettings[key] = state.adminSettings[key] === false ? true : (state.adminSettings[key] === true ? false : !state.adminSettings[key]);
-    state.adminSettings[key] = !!state.adminSettings[key];
-    renderSiteSettingsForm();
+function toggleSetting(key) {
+    adminState.adminSettings[key] = !adminState.adminSettings[key];
+    renderSettingsForm();
 }
 
-function saveGlobalSettings() {
+async function saveSiteSettings() {
     const payload = {
         allowDeposits: document.getElementById('toggleDeposits').classList.contains('on'),
         allowWithdraws: document.getElementById('toggleWithdraws').classList.contains('on'),
@@ -389,32 +412,54 @@ function saveGlobalSettings() {
         minBet: Math.max(1, parseInt(document.getElementById('settingMinBet').value || String(MIN_BET), 10)),
         supportNote: document.getElementById('settingSupportNote').value.trim()
     };
-    db.collection('settings').doc('global').set(payload, { merge: true }).then(() => {
-        state.adminSettings = { ...state.adminSettings, ...payload };
-        document.getElementById('settingsSaveStatus').textContent = '✅ Saved!';
+    try {
+        await db.collection('settings').doc('global').set(payload, { merge: true });
+        adminState.adminSettings = { ...adminState.adminSettings, ...payload };
+        document.getElementById('settingsStatus').textContent = '✅ Saved!';
+        document.getElementById('settingsStatus').style.color = 'var(--neon-green)';
         showToast('Site settings saved', 'success');
-    }).catch(err => showToast('Could not save settings', 'error'));
+    } catch (e) {
+        document.getElementById('settingsStatus').textContent = '❌ Error: ' + e.message;
+        document.getElementById('settingsStatus').style.color = 'var(--neon-red)';
+        showToast('Could not save', 'error');
+    }
 }
 
 // ===== BONUS SETTINGS =====
+async function loadBonusSettings() {
+    try {
+        const doc = await db.collection('settings').doc('global').get();
+        if (doc.exists) {
+            const data = doc.data();
+            if (data.welcomeBonusEnabled !== undefined) adminState.bonusSettings.welcomeBonusEnabled = data.welcomeBonusEnabled;
+            if (data.welcomeBonusAmount !== undefined) adminState.bonusSettings.welcomeBonusAmount = data.welcomeBonusAmount;
+            if (data.depositBonusEnabled !== undefined) adminState.bonusSettings.depositBonusEnabled = data.depositBonusEnabled;
+            if (data.depositBonusPercent !== undefined) adminState.bonusSettings.depositBonusPercent = data.depositBonusPercent;
+            if (data.minDepositForBonus !== undefined) adminState.bonusSettings.minDepositForBonus = data.minDepositForBonus;
+            if (data.maxBonusAmount !== undefined) adminState.bonusSettings.maxBonusAmount = data.maxBonusAmount;
+            if (data.wageringRequirement !== undefined) adminState.bonusSettings.wageringRequirement = data.wageringRequirement;
+        }
+        renderBonusSettingsForm();
+    } catch (e) {}
+}
+
 function renderBonusSettingsForm() {
-    const toggleWelcome = document.getElementById('toggleWelcomeBonus');
-    const toggleDeposit = document.getElementById('toggleDepositBonus');
-    if (toggleWelcome) toggleWelcome.classList.toggle('on', bonusSettings.welcomeBonusEnabled);
-    if (toggleDeposit) toggleDeposit.classList.toggle('on', bonusSettings.depositBonusEnabled);
-    document.getElementById('welcomeBonusAmount').value = bonusSettings.welcomeBonusAmount;
-    document.getElementById('depositBonusPercent').value = bonusSettings.depositBonusPercent;
-    document.getElementById('minDepositForBonus').value = bonusSettings.minDepositForBonus;
-    document.getElementById('maxBonusAmount').value = bonusSettings.maxBonusAmount;
-    document.getElementById('wageringRequirement').value = bonusSettings.wageringRequirement;
+    const b = adminState.bonusSettings;
+    document.getElementById('toggleWelcomeBonus').classList.toggle('on', b.welcomeBonusEnabled);
+    document.getElementById('toggleDepositBonus').classList.toggle('on', b.depositBonusEnabled);
+    document.getElementById('welcomeBonusAmount').value = b.welcomeBonusAmount;
+    document.getElementById('depositBonusPercent').value = b.depositBonusPercent;
+    document.getElementById('minDepositForBonus').value = b.minDepositForBonus;
+    document.getElementById('maxBonusAmount').value = b.maxBonusAmount;
+    document.getElementById('wageringRequirement').value = b.wageringRequirement;
 }
 
 function toggleBonusSetting(key) {
-    bonusSettings[key] = !bonusSettings[key];
+    adminState.bonusSettings[key] = !adminState.bonusSettings[key];
     renderBonusSettingsForm();
 }
 
-function saveBonusSettings() {
+async function saveBonusSettings() {
     const payload = {
         welcomeBonusEnabled: document.getElementById('toggleWelcomeBonus').classList.contains('on'),
         welcomeBonusAmount: parseFloat(document.getElementById('welcomeBonusAmount').value) || 0,
@@ -424,95 +469,139 @@ function saveBonusSettings() {
         maxBonusAmount: parseFloat(document.getElementById('maxBonusAmount').value) || 0,
         wageringRequirement: parseFloat(document.getElementById('wageringRequirement').value) || 0
     };
-    db.collection('settings').doc('global').set(payload, { merge: true })
-        .then(() => {
-            document.getElementById('bonusSaveStatus').textContent = '✅ Bonus settings saved!';
-            showToast('Bonus settings saved', 'success');
-        })
-        .catch(err => {
-            document.getElementById('bonusSaveStatus').textContent = '❌ Error: ' + err.message;
-            showToast('Could not save bonus settings', 'error');
-        });
+    try {
+        await db.collection('settings').doc('global').set(payload, { merge: true });
+        adminState.bonusSettings = { ...adminState.bonusSettings, ...payload };
+        document.getElementById('bonusStatus').textContent = '✅ Saved!';
+        document.getElementById('bonusStatus').style.color = 'var(--neon-green)';
+        showToast('Bonus settings saved', 'success');
+    } catch (e) {
+        document.getElementById('bonusStatus').textContent = '❌ Error: ' + e.message;
+        document.getElementById('bonusStatus').style.color = 'var(--neon-red)';
+        showToast('Could not save', 'error');
+    }
 }
 
-// ===== RATE LIMIT ADMIN =====
+// ===== RATE LIMIT =====
+async function loadRateLimitSettings() {
+    try {
+        const doc = await db.collection('settings').doc('global').get();
+        if (doc.exists) {
+            const data = doc.data();
+            if (data.rateLimitEnabled !== undefined) adminState.rateLimit.enabled = data.rateLimitEnabled;
+            if (data.rateLimitPerMinute !== undefined) adminState.rateLimit.perMinute = data.rateLimitPerMinute;
+            if (data.rateLimitCooldown !== undefined) adminState.rateLimit.cooldown = data.rateLimitCooldown;
+        }
+        renderRateLimitForm();
+    } catch (e) {}
+}
+
 function renderRateLimitForm() {
-    document.getElementById('toggleRateLimit').classList.toggle('on', rateLimitState.enabled);
-    document.getElementById('rateLimitPerMinute').value = rateLimitState.perMinute;
-    document.getElementById('rateLimitCooldown').value = rateLimitState.cooldown;
+    document.getElementById('toggleRateLimit').classList.toggle('on', adminState.rateLimit.enabled);
+    document.getElementById('rateLimitPerMinute').value = adminState.rateLimit.perMinute;
+    document.getElementById('rateLimitCooldown').value = adminState.rateLimit.cooldown;
 }
 
-function toggleRateLimit() {
-    rateLimitState.enabled = !rateLimitState.enabled;
+function toggleRateLimitSetting() {
+    adminState.rateLimit.enabled = !adminState.rateLimit.enabled;
     renderRateLimitForm();
 }
 
-function saveRateLimitSettings() {
-    rateLimitState.perMinute = parseInt(document.getElementById('rateLimitPerMinute').value) || 10;
-    rateLimitState.cooldown = parseInt(document.getElementById('rateLimitCooldown').value) || 3;
-    rateLimitState.enabled = document.getElementById('toggleRateLimit').classList.contains('on');
-    document.getElementById('rateLimitSaveStatus').textContent = '✅ Rate limit settings saved!';
-    showToast('Rate limit settings saved', 'success');
+async function saveRateLimitSettings() {
+    const payload = {
+        rateLimitEnabled: document.getElementById('toggleRateLimit').classList.contains('on'),
+        rateLimitPerMinute: parseInt(document.getElementById('rateLimitPerMinute').value) || 10,
+        rateLimitCooldown: parseInt(document.getElementById('rateLimitCooldown').value) || 3
+    };
+    try {
+        await db.collection('settings').doc('global').set(payload, { merge: true });
+        adminState.rateLimit = { ...adminState.rateLimit, ...payload };
+        document.getElementById('rateLimitStatus').textContent = '✅ Saved!';
+        document.getElementById('rateLimitStatus').style.color = 'var(--neon-green)';
+        showToast('Rate limit settings saved', 'success');
+    } catch (e) {
+        document.getElementById('rateLimitStatus').textContent = '❌ Error: ' + e.message;
+        document.getElementById('rateLimitStatus').style.color = 'var(--neon-red)';
+        showToast('Could not save', 'error');
+    }
 }
 
-// ===== ADMIN GAMES =====
-function renderAdminGames() {
-    const el = document.getElementById('hostGameList');
+// ===== GAMES =====
+function loadGamesFromStorage() {
+    try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+            const loaded = JSON.parse(raw);
+            if (loaded.games) adminState.games = loaded.games;
+        }
+    } catch (e) {}
+}
+
+function saveGamesToStorage() {
+    try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({ games: adminState.games }));
+    } catch (e) {}
+}
+
+function renderGameList() {
+    const el = document.getElementById('gameList');
     if (!el) return;
-    el.innerHTML = (state.games || []).map(g =>
-        `<div class="game-item">
-            <div class="game-info">
+    if (!adminState.games.length) {
+        el.innerHTML = '<div class="empty-state">No games configured.</div>';
+        return;
+    }
+    el.innerHTML = adminState.games.map(g => `
+        <div class="game-item">
+            <div class="info">
                 <span class="icon">${g.icon || '🎮'}</span>
                 <span><b>${g.title}</b> <span style="color:var(--text-muted);font-size:12px;">${g.desc || ''}</span></span>
-                <span style="font-size:11px;color:${g.enabled===false?'var(--neon-red)':'var(--neon-green)'};">${g.enabled===false?'Disabled':'Enabled'}</span>
+                <span class="status ${g.enabled?'enabled':'disabled'}">${g.enabled?'✅ Enabled':'❌ Disabled'}</span>
             </div>
-            <div class="game-actions">
-                <button class="${g.enabled===false?'enable':'disable'}" onclick="toggleGame('${g.id}')">${g.enabled===false?'Enable':'Disable'}</button>
-                <button onclick="removeGame('${g.id}')" style="background:var(--red-dark);">Remove</button>
+            <div class="actions">
+                <button class="${g.enabled?'disable':'enable'}" onclick="toggleGame('${g.id}')">${g.enabled?'Disable':'Enable'}</button>
+                <button class="remove" onclick="removeGame('${g.id}')">Remove</button>
             </div>
-        </div>`
-    ).join('');
+        </div>
+    `).join('');
 }
 
-function addAdminGame() {
-    const name = document.getElementById('adminGameName').value.trim();
-    const icon = document.getElementById('adminGameIcon').value.trim() || '🎮';
-    const desc = document.getElementById('adminGameDesc').value.trim() || 'Custom game';
+function addGame() {
+    const name = document.getElementById('gameName').value.trim();
+    const icon = document.getElementById('gameIcon').value.trim() || '🎮';
+    const desc = document.getElementById('gameDesc').value.trim() || 'Custom game';
     if (!name) return;
     const key = slugify(name) || `game-${Date.now()}`;
-    state.games.push({ id: key, title: name, desc, icon, enabled: true });
-    saveGameCatalogLocally();
-    renderAdminGames();
-    document.getElementById('adminGameName').value = '';
-    document.getElementById('adminGameIcon').value = '';
-    document.getElementById('adminGameDesc').value = '';
+    adminState.games.push({ id: key, title: name, desc, icon, enabled: true });
+    saveGamesToStorage();
+    renderGameList();
+    document.getElementById('gameName').value = '';
+    document.getElementById('gameIcon').value = '';
+    document.getElementById('gameDesc').value = '';
     showToast(`Added ${name}`, 'success');
 }
 
 function toggleGame(id) {
-    const game = state.games.find(g => g.id === id);
+    const game = adminState.games.find(g => g.id === id);
     if (!game) return;
     game.enabled = !game.enabled;
-    saveGameCatalogLocally();
-    renderAdminGames();
+    saveGamesToStorage();
+    renderGameList();
 }
 
 function removeGame(id) {
-    state.games = state.games.filter(g => g.id !== id);
-    saveGameCatalogLocally();
-    renderAdminGames();
-}
-
-function saveGameCatalogLocally() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ games: state.games })); } catch (e) {}
+    if (!confirm('Remove this game?')) return;
+    adminState.games = adminState.games.filter(g => g.id !== id);
+    saveGamesToStorage();
+    renderGameList();
+    showToast('Game removed', 'success');
 }
 
 // ===== BROADCAST =====
-function populateUserSelect() {
-    const select = document.getElementById('broadcastTargetSelect');
+function populateBroadcastTargets() {
+    const select = document.getElementById('broadcastTarget');
     if (!select) return;
     select.innerHTML = '<option value="all">All players</option>';
-    (state.allUsers || []).forEach(u => {
+    adminState.users.forEach(u => {
         const opt = document.createElement('option');
         opt.value = u.uid;
         opt.textContent = u.name + ' (' + u.email + ')';
@@ -520,45 +609,142 @@ function populateUserSelect() {
     });
 }
 
-function sendBroadcast() {
-    const user = firebase.auth().currentUser;
-    if (!user) { showToast('Please login as admin', 'error'); return; }
-    const select = document.getElementById('broadcastTargetSelect');
-    const msg = document.getElementById('broadcastMessageBox').value.trim();
+async function sendBroadcast() {
+    const select = document.getElementById('broadcastTarget');
+    const msg = document.getElementById('broadcastMessage').value.trim();
     if (!msg) { showToast('Enter a message', 'error'); return; }
     const target = select.value;
-    if (target === 'all') {
-        db.collection('users').get().then(snap => {
+    try {
+        if (target === 'all') {
+            const snap = await db.collection('users').get();
             const batch = db.batch();
             snap.docs.forEach(doc => {
                 const ref = db.collection('notifications').doc();
                 batch.set(ref, { uid: doc.id, message: msg, type: 'admin', timestamp: Date.now(), read: false });
             });
-            return batch.commit();
-        }).then(() => { showToast('Broadcast sent to all players', 'success'); document.getElementById('broadcastMessageBox').value = ''; })
-        .catch(err => showToast('Error sending broadcast', 'error'));
-    } else {
-        db.collection('notifications').add({ uid: target, message: msg, type: 'admin', timestamp: Date.now(), read: false })
-            .then(() => { showToast('Notification sent', 'success'); document.getElementById('broadcastMessageBox').value = ''; })
-            .catch(err => showToast('Error sending notification', 'error'));
+            await batch.commit();
+            showToast('Broadcast sent to all players', 'success');
+        } else {
+            await db.collection('notifications').add({
+                uid: target, message: msg, type: 'admin', timestamp: Date.now(), read: false
+            });
+            showToast('Notification sent', 'success');
+        }
+        document.getElementById('broadcastMessage').value = '';
+        // Add to activity feed
+        addActivity('Broadcast: ' + msg.substring(0, 40) + (msg.length>40?'…':''), 'admin');
+    } catch (e) {
+        showToast('Error sending: ' + e.message, 'error');
     }
 }
 
-function pushNotification(uid, message) {
-    if (!db) return;
-    db.collection('notifications').add({ uid, message, type: 'system', timestamp: Date.now(), read: false }).catch(() => {});
+// ===== DASHBOARD =====
+function renderDashboard() {
+    const users = adminState.users;
+    const totalBalance = users.reduce((sum, u) => sum + (u.balance || 0), 0);
+    const totalBonus = users.reduce((sum, u) => sum + (u.bonusBalance || 0), 0);
+    const banned = users.filter(u => u.status?.banned).length;
+    const frozen = users.filter(u => u.status?.frozen).length;
+    const pending = adminState.requests.filter(r => r.status === 'pending').length;
+
+    document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-card"><div class="number">${users.length}</div><div class="label">Players</div></div>
+        <div class="stat-card"><div class="number">${fmt(totalBalance)}</div><div class="label">Total ৳</div></div>
+        <div class="stat-card"><div class="number">${fmt(totalBonus)}</div><div class="label">Bonus ৳</div></div>
+        <div class="stat-card"><div class="number">${pending}</div><div class="label">Pending Requests</div></div>
+        <div class="stat-card"><div class="number">${banned}</div><div class="label">Banned</div></div>
+        <div class="stat-card"><div class="number">${frozen}</div><div class="label">Frozen</div></div>
+    `;
+
+    // Activity feed (last 10 notifications)
+    renderActivityFeed();
+}
+
+async function renderActivityFeed() {
+    const el = document.getElementById('activityFeed');
+    try {
+        const snap = await db.collection('notifications')
+            .orderBy('timestamp', 'desc')
+            .limit(10)
+            .get();
+        if (snap.empty) {
+            el.innerHTML = '<div class="empty-state">No recent activity.</div>';
+            return;
+        }
+        let html = '';
+        snap.docs.forEach(doc => {
+            const n = doc.data();
+            const time = new Date(n.timestamp).toLocaleString();
+            const badge = n.type === 'admin' ? 'badge-admin' : 'badge-system';
+            html += `
+                <div class="activity-item">
+                    <span><span class="badge ${badge}">${n.type === 'admin' ? '📢 Admin' : '🔔 System'}</span> ${n.message}</span>
+                    <span class="time">${time}</span>
+                </div>
+            `;
+        });
+        el.innerHTML = html;
+    } catch (e) {
+        el.innerHTML = '<div class="empty-state">Could not load activity.</div>';
+    }
+}
+
+function addActivity(message, type = 'system') {
+    // Just a UI helper – actual activity is stored in Firestore
+    // But we can push a local entry for instant feedback
+    const el = document.getElementById('activityFeed');
+    if (!el) return;
+    const time = new Date().toLocaleString();
+    const badge = type === 'admin' ? 'badge-admin' : 'badge-system';
+    const item = document.createElement('div');
+    item.className = 'activity-item';
+    item.innerHTML = `<span><span class="badge ${badge}">${type === 'admin' ? '📢 Admin' : '🔔 System'}</span> ${message}</span><span class="time">${time}</span>`;
+    el.prepend(item);
+    if (el.children.length > 12) el.removeChild(el.lastChild);
+}
+
+function updateLastUpdated() {
+    document.getElementById('lastUpdated').textContent = 'Last updated: ' + new Date().toLocaleString();
+}
+
+// ===== SIDEBAR TOGGLE (mobile) =====
+function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
 }
 
 // ===== TAB SWITCHING =====
-function showTab(tabId) {
+function switchTab(tabId) {
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
     document.getElementById('tab-' + tabId).classList.add('active');
     document.querySelectorAll('.admin-sidebar li').forEach(li => li.classList.remove('active'));
     document.querySelector(`.admin-sidebar li[data-tab="${tabId}"]`)?.classList.add('active');
+    // Close sidebar on mobile
+    document.getElementById('sidebar').classList.remove('open');
+    // Refresh data if needed
+    if (tabId === 'dashboard') renderDashboard();
+    if (tabId === 'users') renderUserList();
+    if (tabId === 'requests') renderRequestList();
 }
 
-// ===== INIT ON PAGE LOAD =====
-document.addEventListener('DOMContentLoaded', function() {
-    document.getElementById('adminLoginScreen').style.display = 'flex';
-    document.getElementById('adminMainPanel').style.display = 'none';
+// ===== AUTO-REFRESH EVERY 30 SECONDS =====
+setInterval(() => {
+    if (document.getElementById('adminPanel').style.display !== 'none') {
+        loadUsers();
+        loadRequests();
+        renderDashboard();
+        renderUserList();
+        renderRequestList();
+        updateLastUpdated();
+    }
+}, 30000);
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+    // Sidebar close on outside click (mobile)
+    document.addEventListener('click', (e) => {
+        const sidebar = document.getElementById('sidebar');
+        if (sidebar.classList.contains('open') && !e.target.closest('.admin-sidebar') && !e.target.closest('.menu-toggle')) {
+            sidebar.classList.remove('open');
+        }
+    });
 });
