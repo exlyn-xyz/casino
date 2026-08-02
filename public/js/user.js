@@ -2,6 +2,87 @@
 //                     public/js/user.js
 // ============================================================
 
+// ===== GLOBALS =====
+const MIN_BET = 20;
+const HOUSE_EDGE_PERCENT = 3;
+const RTP = 1 - HOUSE_EDGE_PERCENT / 100;
+const HISTORY_KEY = 'aviatorHistory';
+const LIMBO_HISTORY_KEY = 'limboHistory';
+const STORE_KEY = 'bdwin777_state';
+const CHAT_API_URL = '/api/chat';
+const RESEND_API_URL = '/api/email';
+
+let currentUser = null;
+let currentProfile = () => null;
+let firebaseReady = false;
+let db = null;
+let state = { games: [], myRequests: [], adminSettings: { minBet: MIN_BET, allowDeposits: true, allowWithdraws: true } };
+let activeBalance = 'main';
+let bonusSettings = { welcomeBonusEnabled: true, welcomeBonusAmount: 200, wageringRequirement: 3 };
+let rateLimit = { lastAction: 0, minInterval: 300 };
+
+const AVATARS = ['🦊', '🐱', '🐶', '🐺', '🦁', '🐯', '🐮', '🐷', '🐸', '🐵', '🦄', '🐲', '🐉', '🎃', '👾', '🤖', '👻', '💀'];
+
+function fmt(n) { return Number(n).toFixed(2); }
+
+function checkRateLimit() { const now = Date.now(); if (now - rateLimit.lastAction < rateLimit.minInterval) { showToast('Please wait a moment.', 'error'); return false; } rateLimit.lastAction = now; return true; }
+
+function showToast(msg, type = 'info') { const el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.className = 'toast show ' + type; clearTimeout(el._hide); el._hide = setTimeout(() => el.classList.remove('show'), 3500); }
+
+function createInitialState() {
+    return {
+        games: [
+            { id: 'aviator', title: 'Aviator', icon: '✈️', desc: 'Crash game', enabled: true },
+            { id: 'limbo', title: 'Limbo', icon: '🌀', desc: 'Target multiplier', enabled: true },
+            { id: 'wheel', title: 'Wheel', icon: '🎡', desc: 'Spin to win', enabled: true },
+            { id: 'slots', title: 'Slots', icon: '🎰', desc: '3 reels', enabled: true },
+            { id: 'jiliaces', title: 'Jili Aces', icon: '🃏', desc: 'Card slot', enabled: true },
+            { id: 'roulette', title: 'Roulette', icon: '🎲', desc: 'European', enabled: true },
+            { id: 'coinflip', title: 'Coin Flip', icon: '🪙', desc: '50/50', enabled: true },
+            { id: 'hilo', title: 'Hi-Lo', icon: '🃏', desc: 'Higher / Lower', enabled: true },
+            { id: 'vampire', title: 'Vampire Curse', icon: '🧛', desc: '3x3 match', enabled: true },
+            { id: 'crystal', title: 'Crystal Burst', icon: '💎', desc: '3x3 match', enabled: true }
+        ]
+    };
+}
+
+// ===== FIREBASE INIT (placeholder – replace with your config) =====
+function initFirebase() {
+    try {
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+        firebaseReady = true;
+        firebase.auth().onAuthStateChanged(user => {
+            currentUser = user;
+            if (user) {
+                db.collection('users').doc(user.uid).onSnapshot(snap => {
+                    if (snap.exists) {
+                        const data = snap.data();
+                        currentProfile = () => data;
+                        refreshHeader();
+                        renderLobby();
+                        renderSettingsModal();
+                        updateBonusUI();
+                        loadMyRequests();
+                    }
+                });
+            } else {
+                currentProfile = () => null;
+                refreshHeader();
+                renderLobby();
+            }
+        });
+    } catch (e) { console.warn('Firebase init skipped (offline mode)'); }
+}
+
 // ===== AUTH =====
 function setAuthMode(mode) {
     state.authMode = mode;
@@ -214,6 +295,25 @@ function updateBonusUI() {
         lobbyInfo.style.display = 'none';
     }
     document.getElementById('bonusBalBtn').textContent = 'Bonus ' + (p.bonusBalance > 0 ? '(' + fmt(p.bonusBalance) + ')' : '');
+}
+
+function setActiveBalance(b) { activeBalance = b; document.getElementById('mainBalBtn').classList.toggle('active', b === 'main'); document.getElementById('bonusBalBtn').classList.toggle('active', b === 'bonus'); }
+
+function refreshHeader() {
+    const p = currentProfile();
+    const nameEl = document.getElementById('whoName');
+    const avEl = document.getElementById('whoAv');
+    const balEl = document.getElementById('balance');
+    if (p) {
+        nameEl.textContent = p.name || 'User';
+        avEl.innerHTML = p.avatar || '<i class="fa-solid fa-user"></i>';
+        balEl.textContent = fmt(p.balance) + ' ৳';
+    } else {
+        nameEl.textContent = 'Guest';
+        avEl.innerHTML = '<i class="fa-solid fa-user"></i>';
+        balEl.textContent = '0.00 ৳';
+    }
+    updateBonusUI();
 }
 
 // ===== RESEND API HELPERS =====
@@ -975,7 +1075,7 @@ function placeBet(i) {
     const s = avSlots[i];
     if (s.placed || GAME.state !== 'waiting') return;
     if (checkFrozen()) return;
-    if (!spendBalance(s.amount)) { flashMessage(MIN_BET_MESSAGE); return; }
+    if (!spendBalance(s.amount)) { flashMessage('Insufficient balance'); return; }
     s.placed = true;
     s.cashedOut = false;
     s.cashoutAt = null;
@@ -1238,13 +1338,15 @@ async function playLimbo() {
     if (!checkRateLimit()) return;
     if (checkFrozen()) return;
     const target = Math.max(1.01, parseFloat(document.getElementById('limboTarget').value) || 1.01);
-    if (!spendBalance(limboAmount)) { document.getElementById('limboNum').textContent = MIN_BET_MESSAGE; return; }
+    if (!spendBalance(limboAmount)) { document.getElementById('limboNum').textContent = 'Insufficient balance'; return; }
     document.getElementById('limboBtn').disabled = true;
     playSpinSound();
     const float = await fairRandom01('Limbo (target ' + target.toFixed(2) + 'x)');
     const rolled = crashMultiplierFromFloat(float);
     const numEl = document.getElementById('limboNum');
+    const badgeEl = document.getElementById('limboResultBadge');
     numEl.className = 'limboNum';
+    badgeEl.textContent = '';
     let ticks = 0;
     const anim = setInterval(() => {
         ticks++;
@@ -1259,11 +1361,13 @@ async function playLimbo() {
                 addBalance(payout);
                 recordWin(payout);
                 numEl.classList.add('win');
+                badgeEl.textContent = '🎉 +' + fmt(payout) + ' ৳';
                 logBetEntry('Limbo', limboAmount, `rolled ${rolled.toFixed(2)}x ≥ target ${target.toFixed(2)}x`, payout, `${target.toFixed(2)}x`);
                 showToast(`🎉 Rolled ${rolled.toFixed(2)}x — won ${payout.toFixed(2)} ৳`, 'success');
                 playWinSound();
             } else {
                 numEl.classList.add('lose');
+                badgeEl.textContent = '💥 missed';
                 logBetEntry('Limbo', limboAmount, `rolled ${rolled.toFixed(2)}x < target ${target.toFixed(2)}x`, 0, `${target.toFixed(2)}x`);
                 showToast(`Rolled ${rolled.toFixed(2)}x — needed ${target.toFixed(2)}x`, 'error');
                 playLoseSound();
@@ -1275,6 +1379,74 @@ async function playLimbo() {
 }
 updateLimboPreview();
 renderLimboHistory();
+
+// ===== JILI ACES =====
+const JILI_SYMBOLS = ['A', 'K', 'Q', 'J', '10'];
+const JILI_PAYOUTS = { 'A_A_A': 50, 'K_K_K': 20, 'Q_Q_Q': 10, 'J_J_J': 5, '10_10_10': 3 };
+let jiliAmount = 50;
+
+function setAmountForGame(key, value) {
+    const minVal = MIN_BET;
+    const amt = Math.max(minVal, parseFloat(value) || minVal);
+    if (key === 'jili') { jiliAmount = amt; document.getElementById('jiliAmtLabel').textContent = jiliAmount.toFixed(2); document.getElementById('jiliCustomAmount').value = jiliAmount; }
+    if (key === 'limbo') { limboAmount = amt; document.getElementById('limboAmtLabel').textContent = limboAmount.toFixed(2); document.getElementById('limboCustomAmount').value = limboAmount; updateLimboPreview(); }
+    if (key === 'wheel') { wheelAmount = amt; document.getElementById('wheelAmtLabel').textContent = wheelAmount.toFixed(2); document.getElementById('wheelCustomAmount').value = wheelAmount; }
+    if (key === 'slots') { slotsAmount = amt; document.getElementById('slotsAmtLabel').textContent = slotsAmount.toFixed(2); document.getElementById('slotsCustomAmount').value = slotsAmount; }
+    if (key === 'coin') { coinAmount = amt; document.getElementById('coinAmtLabel').textContent = coinAmount.toFixed(2); document.getElementById('coinCustomAmount').value = coinAmount; }
+    if (key === 'vampire') { vampireAmount = amt; document.getElementById('vampireAmtLabel').textContent = vampireAmount.toFixed(2); document.getElementById('vampireCustomAmount').value = vampireAmount; }
+    if (key === 'crystal') { crystalAmount = amt; document.getElementById('crystalAmtLabel').textContent = crystalAmount.toFixed(2); document.getElementById('crystalCustomAmount').value = crystalAmount; }
+}
+
+function initAmountPads() {
+    const buttons = [20, 50, 100, 200, 500];
+    ['jili', 'limbo', 'wheel', 'slots', 'coin', 'vampire', 'crystal', 'hilo'].forEach(key => {
+        const pad = document.getElementById(`${key}AmountPad`);
+        if (!pad) return;
+        pad.innerHTML = buttons.map(v => `<button class="amountChip" onclick="setAmountForGame('${key}',${v})">${v}</button>`).join('');
+    });
+    ['jili', 'limbo', 'wheel', 'slots', 'coin', 'vampire', 'crystal'].forEach(key => {
+        const input = document.getElementById(`${key}CustomAmount`);
+        if (input) input.addEventListener('change', () => setAmountForGame(key, input.value));
+    });
+}
+
+async function spinJiliAces() {
+    if (!checkRateLimit()) return;
+    if (checkFrozen()) return;
+    if (!spendBalance(jiliAmount)) { document.getElementById('jiliResult').textContent = 'Insufficient balance'; return; }
+    document.getElementById('jiliSpinBtn').disabled = true;
+    playSpinSound();
+    const reels = document.querySelectorAll('.jili-reel span');
+    const results = [];
+    for (let i = 0; i < 3; i++) {
+        const f = await fairRandom01('JiliAces reel' + i);
+        const idx = Math.floor(f * JILI_SYMBOLS.length);
+        results.push(JILI_SYMBOLS[idx]);
+        reels[i].textContent = results[i];
+    }
+    const key = results.join('_');
+    let payout = 0;
+    let mult = 0;
+    if (JILI_PAYOUTS[key]) { mult = JILI_PAYOUTS[key]; payout = jiliAmount * mult; }
+    else if (results[0] === results[1] || results[1] === results[2] || results[0] === results[2]) { mult = 1.2; payout = jiliAmount * mult; }
+    setTimeout(() => {
+        if (payout > 0) {
+            addBalance(payout);
+            recordWin(payout);
+            playWinSound();
+            logBetEntry('Jili Aces', jiliAmount, `${results.join(' ')}`, payout, `${mult}x`);
+            document.getElementById('jiliResult').textContent = `🎉 ${results.join(' ')} — won ${payout.toFixed(2)} ৳ (${mult}x)`;
+            document.getElementById('jiliResult').style.color = 'var(--green)';
+        } else {
+            recordLoss();
+            playLoseSound();
+            logBetEntry('Jili Aces', jiliAmount, `${results.join(' ')}`, 0, '');
+            document.getElementById('jiliResult').textContent = `${results.join(' ')} — no match`;
+            document.getElementById('jiliResult').style.color = 'var(--neon-red)';
+        }
+        document.getElementById('jiliSpinBtn').disabled = false;
+    }, 700);
+}
 
 // ===== WHEEL =====
 const wheelSegs = [
@@ -1337,8 +1509,7 @@ async function spinWheel() {
     if (checkFrozen()) return;
     if (wheelSpinning) return;
     if (!spendBalance(wheelAmount)) {
-        const minBet = state.adminSettings.minBet || MIN_BET;
-        document.getElementById('wheelResult').textContent = `Minimum bet is ${minBet} ৳`;
+        document.getElementById('wheelResult').textContent = 'Insufficient balance';
         return;
     }
     wheelSpinning = true;
@@ -1385,7 +1556,7 @@ const SLOT_SYMBOLS = ['gem', 'cherry', 'clover', 'star', 'diamond', 'bar'];
 async function spinSlots() {
     if (!checkRateLimit()) return;
     if (checkFrozen()) return;
-    if (!spendBalance(slotsAmount)) { document.getElementById('slotsResult').textContent = MIN_BET_MESSAGE; return; }
+    if (!spendBalance(slotsAmount)) { document.getElementById('slotsResult').textContent = 'Insufficient balance'; return; }
     document.getElementById('slotsSpinBtn').disabled = true;
     playSpinSound();
     const weights = [0.32, 0.27, 0.20, 0.12, 0.06, 0.03];
@@ -1532,7 +1703,7 @@ function setCoinChoice(choice) { coinChoice = choice; document.getElementById('c
 async function flipCoin() {
     if (!checkRateLimit()) return;
     if (checkFrozen()) return;
-    if (!spendBalance(coinAmount)) { document.getElementById('coinResult').textContent = MIN_BET_MESSAGE; return; }
+    if (!spendBalance(coinAmount)) { document.getElementById('coinResult').textContent = 'Insufficient balance'; return; }
     const float = await fairRandom01('Coin Flip');
     const face = float < 0.5 ? 'heads' : 'tails';
     const coin = document.getElementById('coinFace');
@@ -1664,7 +1835,7 @@ function renderVampireBoard(symbols) { const container = document.getElementById
 async function spinVampire() {
     if (!checkRateLimit()) return;
     if (checkFrozen()) return;
-    if (!spendBalance(vampireAmount)) { document.getElementById('vampireResult').textContent = MIN_BET_MESSAGE; return; }
+    if (!spendBalance(vampireAmount)) { document.getElementById('vampireResult').textContent = 'Insufficient balance'; return; }
     const floats = await makeWeightedBoard('Vampire Curse');
     const symbols = floats.map(f => weightedPick(f, GRID_WEIGHTS, vampireKeys));
     renderVampireBoard(symbols);
@@ -1688,7 +1859,7 @@ async function spinVampire() {
 async function spinCrystal() {
     if (!checkRateLimit()) return;
     if (checkFrozen()) return;
-    if (!spendBalance(crystalAmount)) { document.getElementById('crystalResult').textContent = MIN_BET_MESSAGE; return; }
+    if (!spendBalance(crystalAmount)) { document.getElementById('crystalResult').textContent = 'Insufficient balance'; return; }
     const floats = await makeWeightedBoard('Crystal Burst');
     const symbols = floats.map(f => weightedPick(f, GRID_WEIGHTS, crystalKeys));
     const container = document.getElementById('crystalGrid');
@@ -1739,31 +1910,6 @@ function isAviatorActive() {
     return !!(el && el.classList.contains('active'));
 }
 
-// ===== AMOUNT PADS =====
-function setAmountForGame(key, value) {
-    const minVal = MIN_BET;
-    const amt = Math.max(minVal, parseFloat(value) || minVal);
-    if (key === 'wheel') { wheelAmount = amt; document.getElementById('wheelAmtLabel').textContent = wheelAmount.toFixed(2); document.getElementById('wheelCustomAmount').value = wheelAmount; }
-    if (key === 'slots') { slotsAmount = amt; document.getElementById('slotsAmtLabel').textContent = slotsAmount.toFixed(2); document.getElementById('slotsCustomAmount').value = slotsAmount; }
-    if (key === 'coin') { coinAmount = amt; document.getElementById('coinAmtLabel').textContent = coinAmount.toFixed(2); document.getElementById('coinCustomAmount').value = coinAmount; }
-    if (key === 'vampire') { vampireAmount = amt; document.getElementById('vampireAmtLabel').textContent = vampireAmount.toFixed(2); document.getElementById('vampireCustomAmount').value = vampireAmount; }
-    if (key === 'crystal') { crystalAmount = amt; document.getElementById('crystalAmtLabel').textContent = crystalAmount.toFixed(2); document.getElementById('crystalCustomAmount').value = crystalAmount; }
-    if (key === 'limbo') { limboAmount = amt; document.getElementById('limboAmtLabel').textContent = limboAmount.toFixed(2); document.getElementById('limboCustomAmount').value = limboAmount; updateLimboPreview(); }
-}
-
-function initAmountPads() {
-    const buttons = [20, 50, 100, 200, 500];
-    ['wheel', 'slots', 'coin', 'vampire', 'crystal', 'limbo', 'hilo'].forEach(key => {
-        const pad = document.getElementById(`${key}AmountPad`);
-        if (!pad) return;
-        pad.innerHTML = buttons.map(v => `<button class="amountChip" onclick="setAmountForGame('${key}',${v})">${v}</button>`).join('');
-    });
-    ['wheel', 'slots', 'coin', 'vampire', 'crystal', 'limbo'].forEach(key => {
-        const input = document.getElementById(`${key}CustomAmount`);
-        if (input) input.addEventListener('change', () => setAmountForGame(key, input.value));
-    });
-}
-
 // ===== WELCOME BANNER =====
 function initWelcomeBanner() {
     try { if (sessionStorage.getItem('welcomeBannerDismissed') === '1') return; } catch (e) {}
@@ -1791,5 +1937,5 @@ initFirebase();
 initWelcomeBanner();
 
 console.log('✅ BD win777 loaded successfully!');
-console.log('💡 Features: Welcome Bonus, Deposit Bonus, Rate Limiting, Auto Bet, Mock Users (Spribe-style)');
+console.log('💡 Features: Jili Aces, Aviator Spribe-style, enhanced Limbo, provably fair');
 console.log('🔥 Firebase:', firebaseReady ? '✅ Connected' : '❌ Not connected');
