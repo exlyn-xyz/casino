@@ -2,8 +2,19 @@
   "version": 2,
   "builds": [
     {
-      "src": "api/**/*.js",
-      "use": "@vercel/node"
+      "src": "api/**/index.js",
+      "use": "@vercel/node",
+      "config": { "runtime": "nodejs18.x" }
+    },
+    {
+      "src": "api/odds/[sport].js",
+      "use": "@vercel/node",
+      "config": { "runtime": "nodejs18.x" }
+    },
+    {
+      "src": "api/scores/[sport].js",
+      "use": "@vercel/node",
+      "config": { "runtime": "nodejs18.x" }
     },
     {
       "src": "public/**",
@@ -11,8 +22,17 @@
     }
   ],
   "routes": [
-    { "src": "/sportsbook", "dest": "/public/sportsbook.html" },
-    { "src": "/admin", "dest": "/public/admin.html" },
+    { "src": "/verify", "dest": "/api/verify" },
+    { "src": "/sportsbook", "dest": "public/sportsbook.html" },
+    { "src": "/api/sports", "dest": "/api/sports" },
+    { "src": "/api/odds/", "dest": "/api/odds/[sport].js" },
+    { "src": "/api/scores/(.*)", "dest": "/api/scores/$1" },
+    { "src": "/api/bet/(.*)", "dest": "/api/bet/$1" },
+    { "src": "/api/live", "dest": "/api/live" },
+    { "src": "/api/(.*)", "dest": "/api/$1" },
+    { "src": "/(.*)", "dest": "/public/$1" },
+    { "src": "/api/(.*)", "dest": "/api/$1" },
+    { "src": "/admin", "dest": "public/admin.html" },
     { "src": "/(.*)", "dest": "/public/$1" }
   ]
 }
