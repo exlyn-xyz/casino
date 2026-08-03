@@ -54,6 +54,116 @@ function renderSports(sports) {
         </div>
     `).join('');
 }
+// ===== Copy Bet =====
+async function copyBet(sourceUserId, betId, stake) {
+    if (!sourceUserId || !betId) {
+        showToast('Invalid bet to copy', 'error');
+        return;
+    }
+
+    // Get current user ID (from Firebase)
+    const userId = 'demo-user'; // Replace with actual user ID
+
+    try {
+        const response = await fetch('/api/bet/copy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                userId: userId,
+                sourceUserId: sourceUserId,
+                betId: betId,
+                stake: stake || 20 // Default stake if not provided
+            })
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast(`Bet copied successfully! Staked ${data.stakeUsed} ৳`, 'success');
+            
+            // Add to bet slip automatically
+            if (data.copiedBet) {
+                addToBetSlip(
+                    data.copiedBet.id,
+                    data.copiedBet.match,
+                    data.copiedBet.selection,
+                    data.copiedBet.odds
+                );
+            }
+        } else {
+            showToast('Failed to copy bet: ' + data.error, 'error');
+        }
+    } catch (error) {
+        console.error('Copy bet error:', error);
+        showToast('Failed to copy bet', 'error');
+    }
+}
+
+// ===== Add Copy Button to Match Cards =====
+function renderOddsWithCopyButton(event) {
+    const bookmakers = event.bookmakers || [];
+    if (!bookmakers.length) return '<div class="emptyNote" style="font-size:11px;padding:8px;">No odds available</div>';
+    
+    const markets = bookmakers[0]?.markets || [];
+    const h2hMarket = markets.find(m => m.key === 'h2h');
+    
+    if (!h2hMarket || !h2hMarket.outcomes) {
+        return '<div class="emptyNote" style="font-size:11px;padding:8px;">No head-to-head odds</div>';
+    }
+    
+    // Also add a copy button for the match
+    return `
+        <div class="match-actions">
+            <button class="copy-match-btn" onclick="copyMatch('${event.id}')" style="background:var(--bg-panel2);border:1px solid var(--border);color:var(--text-muted);padding:4px 12px;border-radius:6px;font-size:11px;cursor:pointer;margin-bottom:8px;">
+                <i class="fas fa-copy"></i> Copy This Bet
+            </button>
+        </div>
+        <div class="match-odds">
+            ${h2hMarket.outcomes.map(outcome => `
+                <div class="odd-btn" onclick="addToBetSlip('${event.id}', '${event.homeTeam} vs ${event.awayTeam}', '${outcome.name}', ${outcome.price})">
+                    <span class="label">${outcome.name}</span>
+                    <span class="value">${outcome.price.toFixed(2)}</span>
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
+
+// ===== Copy Match (copy all selections) =====
+async function copyMatch(eventId) {
+    // In production, fetch the match details from the API
+    // For demo, we'll just show a prompt
+    const stake = prompt('Enter stake amount for this copy:', '20');
+    if (!stake) return;
+    
+    // Get the first bet from the match (simplified)
+    showToast('Copy feature: Select a specific outcome to copy', 'info');
+}
+
+// ===== Copy Specific Bet from History =====
+function renderBetHistoryWithCopy(history) {
+    if (!history || !history.length) {
+        return '<div class="emptyNote">No bet history found</div>';
+    }
+    
+    return history.map(bet => `
+        <div class="history-item">
+            <div class="match">${bet.match}</div>
+            <div class="details">
+                <span>${bet.selection}</span>
+                <span>${bet.odds.toFixed(2)}x</span>
+                <span>${bet.stake} ৳</span>
+                <span class="status ${bet.status}">${bet.status}</span>
+                ${bet.isCopy ? '<span class="copy-badge">📋 Copied</span>' : ''}
+            </div>
+            ${bet.status === 'won' ? `
+                <button class="copy-btn" onclick="copyBet('${bet.userId}', '${bet.id}', ${bet.stake})">
+                    <i class="fas fa-copy"></i> Copy
+                </button>
+            ` : ''}
+        </div>
+    `).join('');
+}
 
 // ===== Load Odds =====
 async function loadOdds(sportId) {
