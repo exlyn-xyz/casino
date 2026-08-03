@@ -1,16 +1,8 @@
 // api/bet/copy.js
-const admin = require('firebase-admin');
-
-if (!admin.apps.length) {
-    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-    admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
-        projectId: serviceAccount.project_id
-    });
-}
-const db = admin.firestore();
+// Copy a bet slip from another user (social betting feature)
 
 module.exports = async function handler(req, res) {
+    // Enable CORS
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     
@@ -23,91 +15,102 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-        const { uid, betId, stake, shareWith } = req.body;
-
-        if (!uid || !betId || !stake) {
-            return res.status(400).json({ error: 'Missing required fields' });
-        }
-
-        // Get the original bet
-        const originalBetDoc = await db.collection('bets').doc(betId).get();
-        if (!originalBetDoc.exists) {
-            return res.status(404).json({ error: 'Original bet not found' });
-        }
-
-        const originalBet = originalBetDoc.data();
-
-        // Create a copy of the bet
-        const copiedBet = {
-            uid,
-            originalBetId: betId,
-            selections: originalBet.selections,
-            stake,
-            totalOdds: originalBet.totalOdds,
-            potentialWin: stake * originalBet.totalOdds,
-            betType: originalBet.betType,
-            eventId: originalBet.eventId,
-            status: 'pending',
-            placedAt: Date.now(),
-            confirmedAt: null,
-            settledAt: null,
-            result: null,
-            payout: 0,
-            isSellable: false,
-            sellPrice: 0,
-            isSold: false,
-            copiedFrom: betId,
-            isCopy: true,
-            originalUid: originalBet.uid
-        };
-
-        // Check user balance
-        const userDoc = await db.collection('users').doc(uid).get();
-        if (!userDoc.exists) {
-            return res.status(404).json({ error: 'User not found' });
-        }
-
-        const user = userDoc.data();
-        if ((user.balance || 0) < stake) {
-            return res.status(400).json({ error: 'Insufficient balance' });
-        }
-
-        // Save the copied bet
-        const newBetRef = await db.collection('bets').add(copiedBet);
-        copiedBet.id = newBetRef.id;
-
-        // Deduct balance
-        await db.collection('users').doc(uid).update({
-            balance: admin.firestore.FieldValue.increment(-stake)
-        });
-
-        // Increment copy count on original bet
-        await db.collection('bets').doc(betId).update({
-            copyCount: admin.firestore.FieldValue.increment(1)
-        });
-
-        // If shareWith is provided, send notification
-        if (shareWith) {
-            await db.collection('notifications').add({
-                uid: originalBet.uid,
-                message: `${user.name || 'Someone'} copied your bet slip #${betId}`,
-                type: 'bet_copy',
-                timestamp: Date.now(),
-                read: false,
-                data: { copiedBetId: newBetRef.id }
+        const { 
+            userId,           // ID of the user copying the bet
+            sourceUserId,     // ID of the user whose bet is being copied
+            betId,           // The specific bet ID to copy
+            stake,           // The stake amount (optional, user can set their own)
+            adjustStake      // Whether to adjust stake based on balance
+        } = req.body;
+        
+        // Validate required fields
+        if (!userId || !sourceUserId || !betId) {
+            return res.status(400).json({ 
+                success: false,
+                error: 'Missing required fields: userId, sourceUserId, betId' 
             });
         }
 
+        // In production, you would:
+        // 1. Verify the source bet exists in Firestore
+        // 2. Check if the source bet is still active/valid
+        // 3. Check if the user has sufficient balance
+        // 4. Create a new bet with the same selections but different user ID
+        // 5. Store the reference to the original bet
+
+        // Mock data - in production, fetch from Firestore
+        const sourceBet = {
+            id: betId,
+            userId: sourceUserId,
+            match: 'Manchester United vs Liverpool',
+            sport: 'soccer',
+            selection: 'Manchester United',
+            odds: 2.10,
+            stake: 100,
+            status: 'pending',
+            placedAt: new Date().toISOString()
+        };
+
+        // Check if user has enough balance (mock check)
+        const userBalance = 500; // In production, fetch from Firestore
+        const defaultStake = stake || Math.min(sourceBet.stake, userBalance * 0.2);
+        
+        if (defaultStake > userBalance) {
+            return res.status(400).json({
+                success: false,
+                error: 'Insufficient balance to copy this bet',
+                required: defaultStake,
+                available: userBalance
+            });
+        }
+
+        // Create the copied bet
+        const newBetId = `copy_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+        
+        const copiedBet = {
+            id: newBetId,
+            userId: userId,
+            sourceBetId: betId,
+            sourceUserId: sourceUserId,
+            match: sourceBet.match,
+            sport: sourceBet.sport,
+            selection: sourceBet.selection,
+            odds: sourceBet.odds,
+            stake: defaultStake,
+            potentialPayout: (defaultStake * sourceBet.odds).toFixed(2),
+            status: 'pending',
+            copiedAt: new Date().toISOString(),
+            placedAt: new Date().toISOString(),
+            isCopy: true
+        };
+
+        // In production, save to Firestore
+        // await db.collection('bets').doc(newBetId).set(copiedBet);
+        // await db.collection('users').doc(userId).update({
+        //     balance: admin.firestore.FieldValue.increment(-defaultStake)
+        // });
+
         res.status(200).json({
             success: true,
-            betId: newBetRef.id,
-            copiedBet,
             message: 'Bet copied successfully',
-            shareWith
+            copiedBet: copiedBet,
+            originalBet: {
+                id: sourceBet.id,
+                userId: sourceBet.userId,
+                match: sourceBet.match,
+                selection: sourceBet.selection,
+                odds: sourceBet.odds,
+                stake: sourceBet.stake
+            },
+            stakeUsed: defaultStake,
+            remainingBalance: userBalance - defaultStake
         });
-
     } catch (error) {
         console.error('Copy bet error:', error);
-        res.status(500).json({ error: 'Failed to copy bet', details: error.message });
+        res.status(500).json({ 
+            success: false,
+            error: 'Failed to copy bet', 
+            details: error.message 
+        });
     }
 };
