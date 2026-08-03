@@ -13,6 +13,7 @@
   ],
   "routes": [
     { "src": "/sportsbook", "dest": "/public/sportsbook.html" },
+    { "src": "/api/odds"," dest": "/api/odds/[sport].js/", "permanent": true }
     { "src": "/admin", "dest": "/public/admin.html" },
     { "src": "/api/(.*)", "dest": "/api/$1" },
     { "src": "/(.*)", "dest": "/public/$1" }
