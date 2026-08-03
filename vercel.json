@@ -4,9 +4,17 @@
     {
       "src": "api/**/index.js",
       "use": "@vercel/node",
-      "config": {
-        "runtime": "nodejs18.x"
-      }
+      "config": { "runtime": "nodejs18.x" }
+    },
+    {
+      "src": "api/odds/[sport].js",
+      "use": "@vercel/node",
+      "config": { "runtime": "nodejs18.x" }
+    },
+    {
+      "src": "api/scores/[sport].js",
+      "use": "@vercel/node",
+      "config": { "runtime": "nodejs18.x" }
     },
     {
       "src": "public/**",
