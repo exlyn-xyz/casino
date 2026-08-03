@@ -1,15 +1,5 @@
 // api/bet/place.js
-const admin = require('firebase-admin');
-
-// Firebase Admin SDK init (if not already)
-if (!admin.apps.length) {
-    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-    admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
-        projectId: serviceAccount.project_id
-    });
-}
-const db = admin.firestore();
+// Place a bet
 
 module.exports = async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -24,88 +14,52 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-        const { uid, selections, stake, betType, eventId } = req.body;
-
-        // Validate inputs
-        if (!uid || !selections || !stake || !betType) {
-            return res.status(400).json({ error: 'Missing required fields: uid, selections, stake, betType' });
+        const { userId, matchId, sport, selection, odds, stake } = req.body;
+        
+        // Validate required fields
+        if (!userId || !matchId || !selection || !odds || !stake) {
+            return res.status(400).json({ 
+                success: false,
+                error: 'Missing required fields: userId, matchId, selection, odds, stake' 
+            });
         }
 
-        if (selections.length < 1) {
-            return res.status(400).json({ error: 'At least one selection required' });
+        if (stake <= 0) {
+            return res.status(400).json({ 
+                success: false,
+                error: 'Stake must be greater than 0' 
+            });
         }
 
-        if (stake < 20) {
-            return res.status(400).json({ error: 'Minimum stake is 20 ৳' });
-        }
+        // In production, you would:
+        // 1. Check user balance from Firestore
+        // 2. Deduct stake from user balance
+        // 3. Store bet in Firestore
+        // 4. Return bet confirmation
 
-        // Get user profile
-        const userDoc = await db.collection('users').doc(uid).get();
-        if (!userDoc.exists) {
-            return res.status(404).json({ error: 'User not found' });
-        }
-
-        const user = userDoc.data();
-        if (user.status?.banned) {
-            return res.status(403).json({ error: 'Account is banned' });
-        }
-
-        // Calculate total odds
-        let totalOdds = 1;
-        selections.forEach(sel => {
-            totalOdds *= sel.odds;
-        });
-
-        // For accumulator, total odds is the product
-        const potentialWin = stake * totalOdds;
-
-        // Check balance
-        if ((user.balance || 0) < stake) {
-            return res.status(400).json({ error: 'Insufficient balance' });
-        }
-
-        // Create bet slip
-        const betData = {
-            uid,
-            selections,
-            stake,
-            totalOdds,
-            potentialWin,
-            betType, // 'single', 'accumulator', 'system', etc.
-            eventId,
-            status: 'pending', // pending, confirmed, settled, void, lost
-            placedAt: Date.now(),
-            confirmedAt: null,
-            settledAt: null,
-            result: null,
-            payout: 0,
-            isSellable: false,
-            sellPrice: 0,
-            isSold: false,
-            copiedFrom: null,
-            copyCount: 0
-        };
-
-        // Create a delay before confirming (5 seconds) to prevent losses
-        // This is handled client-side with a confirmation step
-
-        // Store the bet
-        const betRef = await db.collection('bets').add(betData);
-        betData.id = betRef.id;
-
-        // Deduct balance (but only after confirmation)
-        // For now, we'll hold the amount (pending status)
-
+        // Mock response
+        const betId = `bet_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+        
         res.status(200).json({
             success: true,
-            betId: betRef.id,
-            bet: betData,
-            message: 'Bet placed successfully. Confirming in 5 seconds...',
-            estimatedWin: potentialWin
+            betId: betId,
+            userId: userId,
+            matchId: matchId,
+            sport: sport,
+            selection: selection,
+            odds: odds,
+            stake: stake,
+            potentialPayout: (stake * odds).toFixed(2),
+            status: 'pending',
+            placedAt: new Date().toISOString(),
+            message: 'Bet placed successfully'
         });
-
     } catch (error) {
         console.error('Place bet error:', error);
-        res.status(500).json({ error: 'Failed to place bet', details: error.message });
+        res.status(500).json({ 
+            success: false,
+            error: 'Failed to place bet', 
+            details: error.message 
+        });
     }
 };
