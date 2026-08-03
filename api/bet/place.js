@@ -2,6 +2,7 @@
 // Place a bet
 
 module.exports = async function handler(req, res) {
+    // Enable CORS
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     
@@ -14,7 +15,16 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-        const { userId, matchId, sport, selection, odds, stake } = req.body;
+        const { 
+            userId, 
+            matchId, 
+            sport, 
+            selection, 
+            odds, 
+            stake,
+            isCopy = false,
+            sourceBetId = null
+        } = req.body;
         
         // Validate required fields
         if (!userId || !matchId || !selection || !odds || !stake) {
@@ -31,18 +41,25 @@ module.exports = async function handler(req, res) {
             });
         }
 
-        // In production, you would:
-        // 1. Check user balance from Firestore
-        // 2. Deduct stake from user balance
-        // 3. Store bet in Firestore
-        // 4. Return bet confirmation
+        if (odds < 1.01) {
+            return res.status(400).json({ 
+                success: false,
+                error: 'Odds must be greater than 1.01' 
+            });
+        }
 
-        // Mock response
+        // In production, you would:
+        // 1. Check if user exists in Firestore
+        // 2. Check user balance
+        // 3. Deduct stake from user balance
+        // 4. Store bet in Firestore
+        // 5. Return bet confirmation
+
+        // Mock data
         const betId = `bet_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
         
-        res.status(200).json({
-            success: true,
-            betId: betId,
+        const betData = {
+            id: betId,
             userId: userId,
             matchId: matchId,
             sport: sport,
@@ -52,6 +69,15 @@ module.exports = async function handler(req, res) {
             potentialPayout: (stake * odds).toFixed(2),
             status: 'pending',
             placedAt: new Date().toISOString(),
+            isCopy: isCopy,
+            sourceBetId: sourceBetId,
+            settledAt: null,
+            result: null
+        };
+
+        res.status(200).json({
+            success: true,
+            bet: betData,
             message: 'Bet placed successfully'
         });
     } catch (error) {
