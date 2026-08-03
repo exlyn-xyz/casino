@@ -2,7 +2,7 @@
   "version": 2,
   "builds": [
     {
-      "src": "api/**/*.js",
+      "src": "api/index.js",
       "use": "@vercel/node",
       "config": { "runtime": "nodejs18.x" }
     },
@@ -13,9 +13,8 @@
   ],
   "routes": [
     { "src": "/sportsbook", "dest": "/public/sportsbook.html" },
-    { "src": "/api/odds","dest": "/api/odds/*.js" },
     { "src": "/admin", "dest": "/public/admin.html" },
-    { "src": "/api/(.*)", "dest": "/api/$1" },
+    { "src": "/api/(.*)", "dest": "/api/index.js" },
     { "src": "/(.*)", "dest": "/public/$1" }
   ]
 }
