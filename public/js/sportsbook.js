@@ -1,648 +1,320 @@
 // ============================================================
-//                     public/js/sportsbook.js
+// Sportsbook Frontend Logic
 // ============================================================
 
-// ===== STATE =====
-let currentSport = 'soccer';
-let events = [];
+// ===== State =====
+let currentSport = null;
 let betSlip = [];
-let isLiveMode = false;
-let liveInterval = null;
-let confirmTimer = null;
-let confirmSeconds = 5;
-let betConfirmPending = false;
 
-// ===== DOM REFS =====
-const eventsSection = document.getElementById('eventsSection');
-const betSlipBody = document.getElementById('betSlipBody');
-const betSlipFooter = document.getElementById('betSlipFooter');
-const selectionCount = document.getElementById('selectionCount');
-const totalOddsEl = document.getElementById('totalOdds');
-const potentialWinEl = document.getElementById('potentialWin');
-const stakeInput = document.getElementById('stakeInput');
-const placeBetBtn = document.getElementById('placeBetBtn');
-const sellBtn = document.getElementById('sellBtn');
-const eventCount = document.getElementById('eventCount');
-const liveCount = document.getElementById('liveCount');
-const lastUpdate = document.getElementById('lastUpdate');
-const userBalance = document.getElementById('userBalance');
+// ===== DOM Elements =====
+const sportsList = document.getElementById('sports-list');
+const oddsDisplay = document.getElementById('odds-display');
+const betSlipContent = document.getElementById('bet-slip-content');
+const betSlipFooter = document.querySelector('.bet-slip-footer');
+const totalStakeEl = document.getElementById('total-stake');
 
-// ===== INIT =====
-document.addEventListener('DOMContentLoaded', function() {
-    loadEvents(currentSport);
-    updateBalance();
-    
-    // Watch balance changes
-    setInterval(updateBalance, 5000);
-    
-    // Live mode toggle
-    document.getElementById('liveBtn').addEventListener('click', toggleLive);
-    
-    // Place bet on Enter key
-    stakeInput.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') placeBet();
-    });
-    
-    // Load bet history from Firebase
-    loadBetHistory();
-});
-
-// ===== LOAD EVENTS =====
-async function loadEvents(sport) {
+// ===== Load Sports =====
+async function loadSports() {
     try {
-        eventsSection.innerHTML = `
-            <div class="loading-spinner">
-                <div class="spinner"></div>
-                <p>Loading ${sport} events...</p>
+        sportsList.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
+        
+        const response = await fetch('/api/sports');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error || 'Failed to load sports');
+        
+        renderSports(data.sports);
+    } catch (error) {
+        console.error('Load sports error:', error);
+        sportsList.innerHTML = `
+            <div class="emptyNote" style="padding:20px;">
+                <i class="fas fa-exclamation-triangle" style="color:var(--neon-red);display:block;margin-bottom:8px;"></i>
+                Failed to load sports. 
+                <button onclick="loadSports()" style="background:var(--bg-panel2);border:1px solid var(--border);color:#fff;padding:6px 16px;border-radius:6px;cursor:pointer;margin-top:8px;">
+                    <i class="fas fa-sync"></i> Retry
+                </button>
             </div>
         `;
+    }
+}
+
+function renderSports(sports) {
+    if (!sports || !sports.length) {
+        sportsList.innerHTML = '<div class="emptyNote">No sports available.</div>';
+        return;
+    }
+    
+    sportsList.innerHTML = sports.map(sport => `
+        <div class="sport-item ${currentSport === sport.id ? 'active' : ''}" 
+             onclick="loadOdds('${sport.id}')">
+            <span class="icon">${sport.icon || '🏅'}</span>
+            <span class="name">${sport.name}</span>
+            ${sport.popular ? '<span class="popular-badge">Popular</span>' : ''}
+        </div>
+    `).join('');
+}
+
+// ===== Load Odds =====
+async function loadOdds(sportId) {
+    currentSport = sportId;
+    
+    // Update active state
+    document.querySelectorAll('.sport-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.sport === sportId);
+    });
+    
+    oddsDisplay.innerHTML = `
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            Loading odds...
+        </div>
+    `;
+    
+    try {
+        const url = `/api/odds/${sportId}?markets=h2h,totals,spreads`;
+        const response = await fetch(url);
         
-        const response = await fetch(`/api/odds/${sport}?markets=h2h,totals,spreads,outrights,player_props`);
-        const data = await response.json();
-        
-        if (!data.success) {
-            throw new Error(data.error || 'Failed to load events');
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error || `HTTP ${response.status}`);
         }
         
-        events = data.events || [];
-        renderEvents(events);
-        updateStats(events);
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error || 'Failed to load odds');
         
-        lastUpdate.textContent = new Date().toLocaleTimeString();
-        
-        // Show remaining requests
-        console.log(`Remaining API requests: ${data.remainingRequests || 'N/A'}`);
-        
+        renderOdds(data);
     } catch (error) {
-        console.error('Load events error:', error);
-        eventsSection.innerHTML = `
-            <div class="emptyNote">
-                <i class="fas fa-exclamation-triangle" style="font-size:24px;color:var(--neon-red);"></i>
-                <p>Failed to load events. Please try again.</p>
-                <button onclick="loadEvents('${sport}')" style="margin-top:10px;padding:8px 20px;background:var(--gold);border:none;border-radius:6px;font-weight:700;cursor:pointer;">Retry</button>
+        console.error('Load odds error:', error);
+        oddsDisplay.innerHTML = `
+            <div class="emptyNote" style="padding:30px;">
+                <i class="fas fa-exclamation-triangle" style="color:var(--neon-red);display:block;margin-bottom:8px;font-size:24px;"></i>
+                Failed to load odds: ${error.message}
+                <button onclick="loadOdds('${sportId}')" style="background:var(--bg-panel2);border:1px solid var(--border);color:#fff;padding:6px 16px;border-radius:6px;cursor:pointer;margin-top:8px;">
+                    <i class="fas fa-sync"></i> Retry
+                </button>
             </div>
         `;
     }
 }
 
-// ===== RENDER EVENTS =====
-function renderEvents(events) {
-    if (!events || events.length === 0) {
-        eventsSection.innerHTML = `
-            <div class="emptyNote">
-                <i class="fas fa-futbol" style="font-size:32px;opacity:0.3;"></i>
-                <p>No events available for this sport</p>
+function renderOdds(data) {
+    const events = data.events || [];
+    
+    if (!events.length) {
+        oddsDisplay.innerHTML = `
+            <div class="emptyNote" style="padding:30px;">
+                <i class="fas fa-info-circle" style="display:block;margin-bottom:8px;font-size:24px;"></i>
+                No matches available for this sport.
             </div>
         `;
         return;
     }
     
-    let html = '';
-    events.forEach(event => {
-        const isLive = event.scores && event.scores.length > 0;
-        const statusClass = isLive ? 'live' : (event.completed ? 'finished' : 'upcoming');
-        const statusLabel = isLive ? '🔴 LIVE' : (event.completed ? '✅ Finished' : '⏳ Upcoming');
-        
-        const homeScore = event.scores?.find(s => s.name === event.homeTeam)?.score || '-';
-        const awayScore = event.scores?.find(s => s.name === event.awayTeam)?.score || '-';
-        
-        // Get odds from best bookmaker
-        const bookmaker = event.bookmakers?.[0];
-        const markets = bookmaker?.markets || [];
-        
-        html += `
-            <div class="event-card" data-event-id="${event.id}">
-                <div class="event-header">
-                    <span class="event-status ${statusClass}">${statusLabel}</span>
-                    <span class="event-time">${new Date(event.commenceTime).toLocaleString()}</span>
-                </div>
-                <div class="event-teams">
-                    <div class="team">
-                        <span class="flag">🏠</span>
-                        ${event.homeTeam}
-                        <span class="score">${homeScore}</span>
-                    </div>
-                    <span class="vs">VS</span>
-                    <div class="team">
-                        <span class="score">${awayScore}</span>
-                        ${event.awayTeam}
-                        <span class="flag">✈️</span>
-                    </div>
-                </div>
-                <div class="odds-grid">
-                    ${renderOddsButtons(event, markets)}
-                </div>
+    oddsDisplay.innerHTML = events.map(event => `
+        <div class="match-card">
+            <div class="match-header">
+                <div class="match-title">${event.homeTeam} vs ${event.awayTeam}</div>
+                <div class="match-time">${formatTime(event.commenceTime)}</div>
             </div>
-        `;
-    });
-    
-    eventsSection.innerHTML = html;
+            <div class="match-odds">
+                ${renderOddsButtons(event)}
+            </div>
+        </div>
+    `).join('');
 }
 
-// ===== RENDER ODDS BUTTONS =====
-function renderOddsButtons(event, markets) {
-    let html = '';
+function renderOddsButtons(event) {
+    const bookmakers = event.bookmakers || [];
+    if (!bookmakers.length) return '<div class="emptyNote" style="font-size:11px;padding:8px;">No odds available</div>';
     
-    // H2H (1X2)
-    const h2h = markets.find(m => m.key === 'h2h');
-    if (h2h) {
-        const outcomes = h2h.outcomes || [];
-        const home = outcomes.find(o => o.name === event.homeTeam);
-        const draw = outcomes.find(o => o.name === 'Draw');
-        const away = outcomes.find(o => o.name === event.awayTeam);
-        
-        if (home) html += createOddsButton(event.id, 'home', event.homeTeam, home.price);
-        if (draw) html += createOddsButton(event.id, 'draw', 'Draw', draw.price);
-        if (away) html += createOddsButton(event.id, 'away', event.awayTeam, away.price);
+    // Get the first bookmaker's odds (or combine best odds)
+    const markets = bookmakers[0]?.markets || [];
+    const h2hMarket = markets.find(m => m.key === 'h2h');
+    
+    if (!h2hMarket || !h2hMarket.outcomes) {
+        return '<div class="emptyNote" style="font-size:11px;padding:8px;">No head-to-head odds</div>';
     }
     
-    // Totals (Over/Under)
-    const totals = markets.find(m => m.key === 'totals');
-    if (totals) {
-        totals.outcomes.forEach(outcome => {
-            const label = outcome.name + (outcome.point ? ` ${outcome.point}` : '');
-            html += createOddsButton(event.id, 'total', label, outcome.price);
+    return h2hMarket.outcomes.map(outcome => `
+        <div class="odd-btn" onclick="addToBetSlip('${event.id}', '${event.homeTeam} vs ${event.awayTeam}', '${outcome.name}', ${outcome.price})">
+            <span class="label">${outcome.name}</span>
+            <span class="value">${outcome.price.toFixed(2)}</span>
+        </div>
+    `).join('');
+}
+
+function formatTime(timestamp) {
+    if (!timestamp) return 'TBD';
+    try {
+        const date = new Date(timestamp);
+        return date.toLocaleString('en-US', { 
+            month: 'short', 
+            day: 'numeric', 
+            hour: '2-digit', 
+            minute: '2-digit' 
         });
+    } catch {
+        return 'TBD';
     }
-    
-    // Spreads (Asian Handicap)
-    const spreads = markets.find(m => m.key === 'spreads');
-    if (spreads) {
-        spreads.outcomes.forEach(outcome => {
-            const label = outcome.name + (outcome.point ? ` ${outcome.point}` : '');
-            html += createOddsButton(event.id, 'spread', label, outcome.price);
-        });
-    }
-    
-    return html || `<div class="emptyNote" style="grid-column:1/-1;font-size:11px;">No odds available</div>`;
 }
 
-// ===== CREATE ODDS BUTTON =====
-function createOddsButton(eventId, betType, label, odds) {
-    const isSelected = betSlip.some(s => s.eventId === eventId && s.betType === betType && s.label === label);
-    return `
-        <button class="odds-btn ${isSelected ? 'selected' : ''}" 
-                onclick="addToBetSlip('${eventId}', '${betType}', '${label}', ${odds})">
-            <span class="odds-label">${label}</span>
-            <span class="odds-value">${odds.toFixed(2)}</span>
-        </button>
-    `;
-}
-
-// ===== ADD TO BET SLIP =====
-function addToBetSlip(eventId, betType, label, odds) {
+// ===== Bet Slip =====
+function addToBetSlip(eventId, match, selection, odds) {
     // Check if already in slip
-    const existingIndex = betSlip.findIndex(s => s.eventId === eventId && s.betType === betType && s.label === label);
-    
-    if (existingIndex >= 0) {
-        // Remove if already selected
-        betSlip.splice(existingIndex, 1);
-        updateBetSlipUI();
+    const existing = betSlip.find(b => b.eventId === eventId && b.selection === selection);
+    if (existing) {
+        showToast('Selection already in bet slip', 'info');
         return;
     }
     
-    // Find event details
-    const event = events.find(e => e.id === eventId);
-    if (!event) {
-        showToast('Event not found', 'error');
-        return;
-    }
-    
-    // Add to slip
     betSlip.push({
-        eventId,
-        betType,
-        label,
-        odds,
-        homeTeam: event.homeTeam,
-        awayTeam: event.awayTeam,
-        eventTime: event.commenceTime
+        eventId: eventId,
+        match: match,
+        selection: selection,
+        odds: odds,
+        stake: 0
     });
     
-    updateBetSlipUI();
-    showToast(`Added ${label} @ ${odds.toFixed(2)}x to slip`, 'success');
+    updateBetSlip();
+    showToast(`Added ${selection} to bet slip`, 'success');
 }
 
-// ===== UPDATE BET SLIP UI =====
-function updateBetSlipUI() {
-    // Update buttons
-    document.querySelectorAll('.odds-btn').forEach(btn => {
-        btn.classList.remove('selected');
-    });
-    
-    betSlip.forEach(slip => {
-        document.querySelectorAll('.odds-btn').forEach(btn => {
-            const label = btn.querySelector('.odds-label')?.textContent;
-            const odds = parseFloat(btn.querySelector('.odds-value')?.textContent);
-            if (label === slip.label && odds === slip.odds) {
-                btn.classList.add('selected');
-            }
-        });
-    });
-    
-    // Update slip body
-    if (betSlip.length === 0) {
-        betSlipBody.innerHTML = `
-            <div class="empty-slip">
-                <i class="fas fa-plus-circle"></i>
-                <p>Select odds to add to your slip</p>
-            </div>
-        `;
+function updateBetSlip() {
+    if (!betSlip.length) {
+        betSlipContent.innerHTML = '<div class="emptyNote">No bets added yet</div>';
         betSlipFooter.style.display = 'none';
         return;
     }
     
-    let html = '';
-    betSlip.forEach((slip, index) => {
-        html += `
-            <div class="bet-slip-item">
-                <div class="selection-info">
-                    <div class="match">${slip.homeTeam} vs ${slip.awayTeam}</div>
-                    <div class="bet-type">${slip.label} @ ${slip.odds.toFixed(2)}x</div>
-                </div>
-                <div class="selection-odds">${slip.odds.toFixed(2)}</div>
-                <button class="remove-selection" onclick="removeFromSlip(${index})">✕</button>
+    betSlipContent.innerHTML = betSlip.map((bet, index) => `
+        <div class="bet-slip-item">
+            <button class="remove-btn" onclick="removeFromBetSlip(${index})"><i class="fas fa-times"></i></button>
+            <div class="match">${bet.match}</div>
+            <div class="selection">${bet.selection}</div>
+            <div class="odds-stake">
+                <span>Odds: ${bet.odds.toFixed(2)}</span>
+                <span>
+                    Stake: <input type="number" min="20" step="10" value="${bet.stake || 20}" 
+                           onchange="updateBetStake(${index}, this.value)" style="width:70px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:4px;padding:2px 4px;text-align:center;">
+                </span>
             </div>
-        `;
-    });
+        </div>
+    `).join('');
     
-    betSlipBody.innerHTML = html;
+    const totalStake = betSlip.reduce((sum, b) => sum + (b.stake || 0), 0);
+    totalStakeEl.textContent = totalStake.toFixed(2) + ' ৳';
     betSlipFooter.style.display = 'block';
-    
-    // Update summary
-    const totalOdds = betSlip.reduce((acc, s) => acc * s.odds, 1);
-    selectionCount.textContent = betSlip.length;
-    totalOddsEl.textContent = totalOdds.toFixed(2);
-    
-    const stake = parseFloat(stakeInput.value) || 0;
-    const potentialWin = stake * totalOdds;
-    potentialWinEl.textContent = potentialWin.toFixed(2) + ' ৳';
-    
-    // Check if sell is available
-    checkSellAvailability();
 }
 
-// ===== REMOVE FROM SLIP =====
-function removeFromSlip(index) {
+function removeFromBetSlip(index) {
     betSlip.splice(index, 1);
-    updateBetSlipUI();
+    updateBetSlip();
 }
 
-// ===== CLEAR BET SLIP =====
+function updateBetStake(index, value) {
+    const stake = parseFloat(value) || 0;
+    betSlip[index].stake = stake;
+    updateBetSlip();
+}
+
 function clearBetSlip() {
-    if (betSlip.length === 0) return;
-    if (!confirm('Clear all selections?')) return;
     betSlip = [];
-    updateBetSlipUI();
-    showToast('Bet slip cleared', 'info');
+    updateBetSlip();
 }
 
-// ===== CHECK SELL AVAILABILITY =====
-function checkSellAvailability() {
-    // Sell is only available when there's a bet placed
-    // We'll check the user's bet history for sellable bets
-    const sellable = false; // Will be updated from backend
-    sellBtn.disabled = !sellable;
-}
-
-// ===== PLACE BET =====
-function placeBet() {
-    if (betSlip.length === 0) {
-        showToast('Add selections to your bet slip first', 'error');
+// ===== Place Bets =====
+async function placeBets() {
+    const activeBets = betSlip.filter(b => b.stake > 0);
+    if (!activeBets.length) {
+        showToast('Please add stake amounts', 'error');
         return;
     }
     
-    if (betConfirmPending) {
-        showToast('Please wait for confirmation', 'error');
-        return;
-    }
-    
-    const stake = parseFloat(stakeInput.value);
-    if (!stake || stake < 20) {
-        showToast('Minimum stake is 20 ৳', 'error');
-        return;
-    }
-    
-    // Check balance
-    const balance = parseFloat(userBalance.textContent);
-    if (stake > balance) {
-        showToast('Insufficient balance', 'error');
-        return;
-    }
-    
-    // Start confirmation delay
-    startBetConfirmation(stake);
-}
-
-// ===== START BET CONFIRMATION =====
-function startBetConfirmation(stake) {
-    betConfirmPending = true;
-    placeBetBtn.disabled = true;
-    confirmSeconds = 5;
-    
-    const delayDiv = document.getElementById('betConfirmDelay');
-    delayDiv.style.display = 'block';
-    const delayBar = document.getElementById('delayBar');
-    const delaySeconds = document.getElementById('delaySeconds');
-    
-    delayBar.style.width = '0%';
-    delaySeconds.textContent = confirmSeconds;
-    
-    let progress = 0;
-    const interval = 50;
-    const step = 100 / (confirmSeconds * 1000 / interval);
-    
-    confirmTimer = setInterval(() => {
-        progress += step;
-        if (progress >= 100) {
-            clearInterval(confirmTimer);
-            delayBar.style.width = '100%';
-            // Confirm the bet
-            confirmBet(stake);
-            return;
-        }
-        delayBar.style.width = Math.min(progress, 100) + '%';
-        const remaining = Math.ceil((100 - progress) / 100 * confirmSeconds);
-        delaySeconds.textContent = remaining;
-    }, interval);
-}
-
-// ===== CONFIRM BET =====
-async function confirmBet(stake) {
-    betConfirmPending = false;
-    placeBetBtn.disabled = false;
-    document.getElementById('betConfirmDelay').style.display = 'none';
-    
-    const totalOdds = betSlip.reduce((acc, s) => acc * s.odds, 1);
+    // In production, get user ID from Firebase
+    const userId = 'demo-user'; // Replace with actual user ID
     
     try {
-        const response = await fetch('/api/bet/place', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                uid: currentUser?.uid,
-                selections: betSlip.map(s => ({
-                    eventId: s.eventId,
-                    betType: s.betType,
-                    label: s.label,
-                    odds: s.odds
-                })),
-                stake,
-                betType: betSlip.length > 1 ? 'accumulator' : 'single',
-                eventId: betSlip[0].eventId
-            })
-        });
+        let placed = 0;
+        let failed = 0;
         
-        const data = await response.json();
-        
-        if (!data.success) {
-            throw new Error(data.error || 'Failed to place bet');
+        for (const bet of activeBets) {
+            const response = await fetch('/api/bet/place', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: userId,
+                    matchId: bet.eventId,
+                    sport: currentSport,
+                    selection: bet.selection,
+                    odds: bet.odds,
+                    stake: bet.stake
+                })
+            });
+            
+            const data = await response.json();
+            if (data.success) {
+                placed++;
+            } else {
+                failed++;
+                console.warn('Bet failed:', data.error);
+            }
         }
         
-        showToast(`✅ Bet placed! Estimated win: ${data.estimatedWin.toFixed(2)} ৳`, 'success');
-        
-        // Clear slip
-        betSlip = [];
-        updateBetSlipUI();
-        stakeInput.value = '';
-        
-        // Update balance
-        updateBalance();
-        
-        // Log bet
-        console.log('Bet placed:', data.bet);
-        
-    } catch (error) {
-        console.error('Place bet error:', error);
-        showToast('Failed to place bet: ' + error.message, 'error');
-    }
-}
-
-// ===== CANCEL BET CONFIRMATION =====
-function cancelBetConfirmation() {
-    if (confirmTimer) {
-        clearInterval(confirmTimer);
-        confirmTimer = null;
-    }
-    betConfirmPending = false;
-    placeBetBtn.disabled = false;
-    document.getElementById('betConfirmDelay').style.display = 'none';
-    showToast('Bet cancelled', 'info');
-}
-
-// ===== SELL BET =====
-function openSellModal() {
-    showToast('Sell feature will be available for active bets', 'info');
-    // This would open the sell modal with current bet details
-}
-
-function confirmSell() {
-    closeModal('sellModal');
-    showToast('Bet sold successfully!', 'success');
-}
-
-// ===== COPY BET SLIP =====
-function copyBetSlip() {
-    openModal('copyModal');
-}
-
-async function confirmCopyBet() {
-    const betId = document.getElementById('copyBetId').value.trim();
-    const stake = parseFloat(document.getElementById('copyStake').value);
-    const shareWith = document.getElementById('copyShareWith').value.trim();
-    
-    if (!betId) {
-        showToast('Enter a bet slip ID', 'error');
-        return;
-    }
-    
-    if (!stake || stake < 20) {
-        showToast('Minimum stake is 20 ৳', 'error');
-        return;
-    }
-    
-    try {
-        const response = await fetch('/api/bet/copy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                uid: currentUser?.uid,
-                betId,
-                stake,
-                shareWith: shareWith || undefined
-            })
-        });
-        
-        const data = await response.json();
-        
-        if (!data.success) {
-            throw new Error(data.error || 'Failed to copy bet');
+        if (placed > 0) {
+            showToast(`Placed ${placed} bet(s) successfully!`, 'success');
+            clearBetSlip();
         }
-        
-        showToast(`✅ Bet copied! ID: ${data.betId}`, 'success');
-        closeModal('copyModal');
-        updateBalance();
-        
+        if (failed > 0) {
+            showToast(`${failed} bet(s) failed. Check console.`, 'error');
+        }
     } catch (error) {
-        console.error('Copy bet error:', error);
-        showToast('Failed to copy bet: ' + error.message, 'error');
+        console.error('Place bets error:', error);
+        showToast('Failed to place bets: ' + error.message, 'error');
     }
 }
 
-// ===== SHARE BET SLIP =====
-function shareBetSlip() {
-    if (betSlip.length === 0) {
-        showToast('No selections to share', 'error');
-        return;
-    }
+// ===== Toast Notifications =====
+function showToast(message, type = 'info') {
+    const existing = document.querySelector('.toast');
+    if (existing) existing.remove();
     
-    const slipData = {
-        selections: betSlip.map(s => `${s.label} @ ${s.odds.toFixed(2)}x`).join(', '),
-        totalOdds: betSlip.reduce((acc, s) => acc * s.odds, 1).toFixed(2),
-        timestamp: new Date().toISOString()
-    };
+    const toast = document.createElement('div');
+    toast.className = `toast show ${type}`;
+    toast.textContent = message;
+    toast.style.position = 'fixed';
+    toast.style.bottom = '80px';
+    toast.style.left = '50%';
+    toast.style.transform = 'translateX(-50%)';
+    toast.style.zIndex = '999';
+    document.body.appendChild(toast);
     
-    const shareText = `🎰 BD win777 Bet Slip\n${slipData.selections}\nTotal Odds: ${slipData.totalOdds}x\n\nCopy this bet slip: #${Date.now().toString(36).toUpperCase()}`;
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+// ===== Init =====
+document.addEventListener('DOMContentLoaded', () => {
+    loadSports();
     
-    if (navigator.share) {
-        navigator.share({
-            title: 'BD win777 Bet Slip',
-            text: shareText,
-            url: window.location.href
-        }).catch(() => {});
-    } else {
-        navigator.clipboard.writeText(shareText).then(() => {
-            showToast('Bet slip copied to clipboard!', 'success');
-        }).catch(() => {
-            showToast('Copy manually: ' + shareText, 'info');
-        });
-    }
-}
-
-// ===== SWITCH SPORT =====
-function switchSport(sport) {
-    currentSport = sport;
-    document.querySelectorAll('.sport-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.sport === sport);
-    });
-    loadEvents(sport);
-}
-
-// ===== TOGGLE LIVE =====
-function toggleLive() {
-    isLiveMode = !isLiveMode;
-    document.getElementById('liveBtn').classList.toggle('active', isLiveMode);
-    
-    if (isLiveMode) {
-        showToast('Live mode enabled - updating odds every 5s', 'success');
-        startLiveUpdates();
-    } else {
-        stopLiveUpdates();
-        showToast('Live mode disabled', 'info');
-    }
-}
-
-function startLiveUpdates() {
-    if (liveInterval) clearInterval(liveInterval);
-    liveInterval = setInterval(() => {
-        loadEvents(currentSport);
-        updateBalance();
-    }, 5000);
-}
-
-function stopLiveUpdates() {
-    if (liveInterval) {
-        clearInterval(liveInterval);
-        liveInterval = null;
-    }
-}
-
-// ===== UPDATE STATS =====
-function updateStats(events) {
-    const liveEvents = events.filter(e => e.scores && e.scores.length > 0);
-    eventCount.textContent = events.length;
-    liveCount.textContent = liveEvents.length;
-}
-
-// ===== UPDATE BALANCE =====
-function updateBalance() {
-    const p = currentProfile();
-    if (p) {
-        userBalance.textContent = fmt(p.balance || 0) + ' ৳';
-    } else {
-        userBalance.textContent = '0.00 ৳';
-    }
-}
-
-// ===== LOAD BET HISTORY =====
-async function loadBetHistory() {
-    try {
-        const response = await fetch(`/api/bet/history?uid=${currentUser?.uid || 'guest'}&limit=10`);
-        const data = await response.json();
-        // Render history if needed
-        console.log('Bet history:', data);
-    } catch (error) {
-        console.error('Load history error:', error);
-    }
-}
-
-// ===== MODAL HELPERS =====
-function openModal(id) {
-    document.getElementById(id).classList.add('show');
-}
-
-function closeModal(id) {
-    document.getElementById(id).classList.remove('show');
-}
-
-// Close modal on overlay click
-document.querySelectorAll('.modalOverlay').forEach(m => {
-    m.addEventListener('click', e => {
-        if (e.target === m) m.classList.remove('show');
-    });
+    // Auto-load first sport if available
+    setTimeout(() => {
+        const firstSport = document.querySelector('.sport-item');
+        if (firstSport) {
+            const sportId = firstSport.dataset.sport || firstSport.textContent.trim().toLowerCase();
+            loadOdds(sportId);
+        }
+    }, 500);
 });
 
-// ===== TOAST =====
-function showToast(msg, type = 'info') {
-    const t = document.getElementById('toast');
-    if (!t) return;
-    t.textContent = msg;
-    t.className = `toast show ${type}`;
-    clearTimeout(window.toastTimer);
-    window.toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
-}
-
-// ===== FORMAT =====
-function fmt(n) {
-    return (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-// ===== EVENT: Profile Update =====
-// Listen to profile changes from main.js
-const originalRenderLobby = window.renderLobby;
-window.renderLobby = function() {
-    if (originalRenderLobby) originalRenderLobby();
-    updateBalance();
-};
-
-// ===== EXPOSE FUNCTIONS =====
-window.switchSport = switchSport;
-window.toggleLive = toggleLive;
+// Expose functions globally
+window.loadOdds = loadOdds;
+window.loadSports = loadSports;
 window.addToBetSlip = addToBetSlip;
-window.removeFromSlip = removeFromSlip;
+window.removeFromBetSlip = removeFromBetSlip;
+window.updateBetStake = updateBetStake;
 window.clearBetSlip = clearBetSlip;
-window.placeBet = placeBet;
-window.cancelBetConfirmation = cancelBetConfirmation;
-window.openSellModal = openSellModal;
-window.confirmSell = confirmSell;
-window.copyBetSlip = copyBetSlip;
-window.confirmCopyBet = confirmCopyBet;
-window.shareBetSlip = shareBetSlip;
+window.placeBets = placeBets;
 window.showToast = showToast;
-window.openModal = openModal;
-window.closeModal = closeModal;
-window.fmt = fmt;
-
-console.log('✅ Sportsbook loaded successfully!');
-console.log('💡 Features: Live odds, Accumulator, Bet Slip, Sell, Copy, Share');
-console.log('📊 The Odds API: Free tier - 500 requests/month');
