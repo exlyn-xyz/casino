@@ -10,188 +10,53 @@
 </head>
 <body>
     <div class="wrap">
-        <!-- ===== TOPBAR ===== -->
+        <!-- Topbar -->
         <div class="topbar">
             <div class="brand" onclick="window.location.href='/'">
                 <img class="brandLogo" src="/logo.png" alt="bdwin777" />BD win777
             </div>
             <div class="topRight">
-                <div class="whoami" id="whoamiBox">
-                    <div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div>
-                    <span id="whoName">Guest</span>
-                </div>
-                <div class="bdtBadge" id="balance">0.00 ৳</div>
+                <div class="bdtBadge"><i class="fas fa-trophy"></i> Sportsbook</div>
                 <button class="iconBtn" onclick="window.location.href='/'"><i class="fa-solid fa-home"></i></button>
+                <button class="iconBtn" onclick="location.reload()"><i class="fa-solid fa-sync"></i></button>
             </div>
         </div>
 
-        <!-- ===== SPORTSBOOK ===== -->
-        <div class="sportsbook-container">
-
-            <!-- Sports Navigation -->
-            <div class="sports-nav">
-                <button class="sport-btn active" data-sport="soccer" onclick="switchSport('soccer')">
-                    <i class="fas fa-futbol"></i> Football
-                </button>
-                <button class="sport-btn" data-sport="cricket" onclick="switchSport('cricket')">
-                    <i class="fas fa-baseball"></i> Cricket
-                </button>
-                <button class="sport-btn" data-sport="tennis" onclick="switchSport('tennis')">
-                    <i class="fas fa-table-tennis"></i> Tennis
-                </button>
-                <button class="sport-btn" id="liveBtn" onclick="toggleLive()">
-                    <i class="fas fa-broadcast"></i> LIVE <span class="live-dot"></span>
-                </button>
+        <!-- Sportsbook Container -->
+        <div id="sportsbook-container">
+            <!-- Sports List -->
+            <div id="sports-list" class="sports-sidebar">
+                <div class="loading">Loading sports...</div>
             </div>
 
-            <!-- Stats Bar -->
-            <div class="stats-bar">
-                <div class="stat-item">
-                    <span class="label">Events</span>
-                    <span class="value" id="eventCount">0</span>
-                </div>
-                <div class="stat-item">
-                    <span class="label">Live</span>
-                    <span class="value" id="liveCount">0</span>
-                </div>
-                <div class="stat-item">
-                    <span class="label">Last Update</span>
-                    <span class="value" id="lastUpdate">--:--:--</span>
-                </div>
-                <div class="stat-item">
-                    <span class="label">Balance</span>
-                    <span class="value" id="userBalance">0.00 ৳</span>
-                </div>
-            </div>
-
-            <!-- Main Content -->
-            <div class="sportsbook-main">
-                <!-- Events List -->
-                <div class="events-section" id="eventsSection">
-                    <div class="loading-spinner">
-                        <div class="spinner"></div>
-                        <p>Loading events...</p>
-                    </div>
-                </div>
-
-                <!-- Bet Slip -->
-                <div class="bet-slip-section" id="betSlipSection">
-                    <div class="bet-slip-header">
-                        <h3><i class="fas fa-ticket"></i> Bet Slip</h3>
-                        <div class="bet-slip-actions">
-                            <button onclick="clearBetSlip()" class="clear-btn"><i class="fas fa-trash"></i></button>
-                            <button onclick="copyBetSlip()" class="copy-btn"><i class="fas fa-copy"></i></button>
-                        </div>
-                    </div>
-                    <div class="bet-slip-body" id="betSlipBody">
-                        <div class="empty-slip">
-                            <i class="fas fa-plus-circle"></i>
-                            <p>Select odds to add to your slip</p>
-                        </div>
-                    </div>
-                    <div class="bet-slip-footer" id="betSlipFooter" style="display:none;">
-                        <div class="bet-slip-summary">
-                            <div class="summary-row">
-                                <span>Selections:</span>
-                                <span id="selectionCount">0</span>
-                            </div>
-                            <div class="summary-row">
-                                <span>Total Odds:</span>
-                                <span id="totalOdds">0.00</span>
-                            </div>
-                            <div class="summary-row">
-                                <span>Potential Win:</span>
-                                <span id="potentialWin">0.00 ৳</span>
-                            </div>
-                        </div>
-                        <div class="bet-slip-input">
-                            <input type="number" id="stakeInput" placeholder="Stake (৳)" min="20" />
-                            <button onclick="placeBet()" class="place-bet-btn" id="placeBetBtn">
-                                <i class="fas fa-check"></i> Place Bet
-                            </button>
-                        </div>
-                        <div class="bet-slip-options">
-                            <button class="sell-btn" onclick="openSellModal()" id="sellBtn" disabled>
-                                <i class="fas fa-hand-holding-usd"></i> Sell
-                            </button>
-                            <button class="share-btn" onclick="shareBetSlip()">
-                                <i class="fas fa-share-alt"></i> Share
-                            </button>
-                        </div>
-                        <div class="bet-confirm-delay" id="betConfirmDelay" style="display:none;">
-                            <div class="delay-progress">
-                                <div class="delay-bar" id="delayBar"></div>
-                            </div>
-                            <p>Confirming in <span id="delaySeconds">5</span>s...</p>
-                            <button onclick="cancelBetConfirmation()" class="cancel-confirm-btn">Cancel</button>
-                        </div>
-                    </div>
+            <!-- Odds Display -->
+            <div id="odds-container">
+                <div id="odds-display" class="odds-placeholder">
+                    <i class="fas fa-futbol" style="font-size:48px;color:var(--text-muted);display:block;margin-bottom:12px;"></i>
+                    Select a sport to view odds
                 </div>
             </div>
         </div>
 
-        <!-- ===== MODALS ===== -->
-        <!-- Sell Modal -->
-        <div class="modalOverlay" id="sellModal">
-            <div class="modalBox">
-                <h3><i class="fas fa-hand-holding-usd"></i> Sell Bet</h3>
-                <div class="sell-info" id="sellInfo">
-                    <p>Current bet: <span id="sellBetId">-</span></p>
-                    <p>Stake: <span id="sellStake">0.00</span> ৳</p>
-                    <p>Current odds: <span id="sellCurrentOdds">0.00</span></p>
-                    <p>Sell price: <span id="sellPrice">0.00</span> ৳</p>
-                    <p class="sell-note">Sell only available for small profit or small loss positions.</p>
+        <!-- Bet Slip -->
+        <div id="bet-slip" class="bet-slip">
+            <div class="bet-slip-header">
+                <h3><i class="fas fa-receipt"></i> Bet Slip</h3>
+                <button onclick="clearBetSlip()" class="clear-btn"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="bet-slip-content">
+                <div class="emptyNote">No bets added yet</div>
+            </div>
+            <div class="bet-slip-footer" style="display:none;">
+                <div class="bet-slip-total">
+                    <span>Total Stake:</span>
+                    <span id="total-stake">0.00 ৳</span>
                 </div>
-                <button onclick="confirmSell()" class="betBtn" style="background:linear-gradient(180deg, var(--gold), #b57a00);">
-                    <i class="fas fa-check"></i> Confirm Sell
-                </button>
-                <button class="closeModal" onclick="closeModal('sellModal')">Cancel</button>
+                <button class="betBtn" onclick="placeBets()"><i class="fas fa-check"></i> Place Bets</button>
             </div>
         </div>
-
-        <!-- Copy Bet Slip Modal -->
-        <div class="modalOverlay" id="copyModal">
-            <div class="modalBox">
-                <h3><i class="fas fa-copy"></i> Copy Bet Slip</h3>
-                <div class="field">
-                    <label>Bet Slip ID to copy</label>
-                    <input type="text" id="copyBetId" placeholder="Enter bet slip number" />
-                </div>
-                <div class="field">
-                    <label>Your Stake (৳)</label>
-                    <input type="number" id="copyStake" placeholder="Enter amount" min="20" />
-                </div>
-                <div class="field">
-                    <label>Share with friend? (optional)</label>
-                    <input type="text" id="copyShareWith" placeholder="Friend's UID or email" />
-                </div>
-                <button onclick="confirmCopyBet()" class="betBtn" style="background:linear-gradient(180deg, var(--purple), #6a2be0);">
-                    <i class="fas fa-copy"></i> Copy Bet
-                </button>
-                <button class="closeModal" onclick="closeModal('copyModal')">Cancel</button>
-            </div>
-        </div>
-
-        <!-- Bet History Modal -->
-        <div class="modalOverlay" id="historyModal">
-            <div class="modalBox" style="max-width:600px;">
-                <h3><i class="fas fa-history"></i> Bet History</h3>
-                <div id="betHistoryList">
-                    <div class="emptyNote">No bets placed yet.</div>
-                </div>
-                <button class="closeModal" onclick="closeModal('historyModal')">Close</button>
-            </div>
-        </div>
-
-        <!-- Toast -->
-        <div class="toast" id="toast"></div>
     </div>
 
-    <!-- ===== SCRIPTS ===== -->
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
-    <script src="/js/main.js"></script>
     <script src="/js/sportsbook.js"></script>
 </body>
-</html>
+                                                                                                                                  </html>
