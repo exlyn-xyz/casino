@@ -1,6 +1,16 @@
 // api/sports/index.js
-const THE_ODDS_API_KEY = '1c726b4e647c6d48d2a093241b453ab7';
-const API_BASE = 'https://api.the-odds-api.com/v4';
+// Returns list of all available sports
+
+const sportsData = [
+    { id: 'soccer', name: 'Soccer', icon: '⚽', popular: true },
+    { id: 'cricket', name: 'Cricket', icon: '🏏', popular: true },
+    { id: 'tennis', name: 'Tennis', icon: '🎾', popular: true },
+    { id: 'basketball', name: 'Basketball', icon: '🏀', popular: false },
+    { id: 'americanfootball_nfl', name: 'NFL', icon: '🏈', popular: false },
+    { id: 'baseball_mlb', name: 'MLB', icon: '⚾', popular: false },
+    { id: 'icehockey_nhl', name: 'NHL', icon: '🏒', popular: false },
+    { id: 'mma_mixed_martial_arts', name: 'MMA', icon: '🥊', popular: false }
+];
 
 module.exports = async function handler(req, res) {
     // Enable CORS
@@ -12,39 +22,25 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-        // Get all sports from The Odds API
-        const response = await fetch(`${API_BASE}/sports/?apiKey=${THE_ODDS_API_KEY}`);
+        const { popular } = req.query;
+        let sports = sportsData;
         
-        if (!response.ok) {
-            const errorText = await response.text();
-            return res.status(response.status).json({ error: errorText });
+        // Filter popular if requested
+        if (popular === 'true') {
+            sports = sports.filter(s => s.popular);
         }
-
-        const sports = await response.json();
-        
-        // Filter to only football, cricket, tennis (and any others they want)
-        const allowedSports = ['soccer', 'cricket', 'tennis'];
-        const filtered = sports.filter(s => allowedSports.includes(s.key));
-        
-        // Add metadata
-        const result = filtered.map(s => ({
-            key: s.key,
-            title: s.title,
-            description: s.description,
-            active: s.active,
-            hasLive: s.has_live,
-            lastUpdated: s.last_updated,
-            groups: s.groups || []
-        }));
 
         res.status(200).json({
             success: true,
-            sports: result,
-            total: result.length,
-            remainingRequests: response.headers.get('x-requests-remaining') || 'N/A'
+            count: sports.length,
+            sports: sports
         });
     } catch (error) {
         console.error('Sports API error:', error);
-        res.status(500).json({ error: 'Failed to fetch sports', details: error.message });
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to fetch sports',
+            details: error.message 
+        });
     }
 };
