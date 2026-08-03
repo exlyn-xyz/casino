@@ -1,6 +1,6 @@
 // api/odds/[sport].js
 module.exports = async (req, res) => {
-  // For @vercel/node, dynamic segment is available on req.query
+  // Fordynamic segment is available on req.query
   const { sport } = req.query;
   res.json({ ok: true, sport });
 };
