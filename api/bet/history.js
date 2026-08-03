@@ -14,7 +14,7 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-        const { userId, limit = 20, offset = 0 } = req.query;
+        const { userId, limit = 20, offset = 0, includeCopies = true } = req.query;
         
         if (!userId) {
             return res.status(400).json({ 
@@ -24,7 +24,7 @@ module.exports = async function handler(req, res) {
         }
 
         // In production, fetch from Firestore
-        // Mock history data
+        // Mock history data with copy support
         const mockHistory = [
             {
                 id: 'bet_1',
@@ -36,6 +36,8 @@ module.exports = async function handler(req, res) {
                 stake: 100,
                 potentialPayout: 210,
                 status: 'won',
+                isCopy: false,
+                sourceBetId: null,
                 placedAt: new Date(Date.now() - 3600000).toISOString(),
                 settledAt: new Date().toISOString()
             },
@@ -49,32 +51,43 @@ module.exports = async function handler(req, res) {
                 stake: 50,
                 potentialPayout: 80,
                 status: 'lost',
+                isCopy: false,
+                sourceBetId: null,
                 placedAt: new Date(Date.now() - 7200000).toISOString(),
                 settledAt: new Date().toISOString()
             },
             {
-                id: 'bet_3',
+                id: 'bet_copy_1',
                 userId: userId,
-                match: 'Djokovic vs Nadal',
-                sport: 'tennis',
-                selection: 'Djokovic',
-                odds: 1.50,
-                stake: 200,
-                potentialPayout: 300,
+                match: 'Real Madrid vs Barcelona',
+                sport: 'soccer',
+                selection: 'Real Madrid',
+                odds: 1.80,
+                stake: 25,
+                potentialPayout: 45,
                 status: 'pending',
+                isCopy: true,
+                sourceBetId: 'bet_12345',
                 placedAt: new Date().toISOString(),
                 settledAt: null
             }
         ];
 
+        // Filter if needed
+        let filtered = mockHistory;
+        if (includeCopies === 'false') {
+            filtered = filtered.filter(b => !b.isCopy);
+        }
+
         // Paginate
-        const paginated = mockHistory.slice(offset, offset + limit);
+        const paginated = filtered.slice(offset, offset + limit);
 
         res.status(200).json({
             success: true,
             userId: userId,
             count: paginated.length,
-            total: mockHistory.length,
+            total: filtered.length,
+            includeCopies: includeCopies === 'true',
             history: paginated
         });
     } catch (error) {
