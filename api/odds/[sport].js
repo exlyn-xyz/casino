@@ -1,4 +1,9 @@
 // api/odds/[sport].js
+module.exports = async (req, res) => {
+  // For @vercel/node, dynamic segment is available on req.query
+  const { sport } = req.query;
+  res.json({ ok: true, sport });
+};
 const THE_ODDS_API_KEY = '1c726b4e647c6d48d2a093241b453ab7';
 const API_BASE = 'https://api.the-odds-api.com/v4';
 
