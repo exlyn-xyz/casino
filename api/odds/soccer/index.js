@@ -21,7 +21,7 @@ module.exports = async function handler(req, res) {
       marketsParam = filtered.length > 0 ? filtered.join(',') : 'h2h,totals';
     }
 
-    const url = `${API_BASE}/sports/${SPORT_KEY}/odds/?apiKey=${THE_ODDS_API_KEY}&regions=${region}&markets=${marketsParam}&oddsFormat=decimal`;
+    const url = `${API_BASE}/sports/${SPORT_KEY}/odds/?apiKey=${THE_ODDS_API_KEY}&regions=${region}&markets=${VALID_MARKETS}&oddsFormat=decimal`;
 
     console.log(`Fetching: ${url}`); // Debug log – remove in production
 
