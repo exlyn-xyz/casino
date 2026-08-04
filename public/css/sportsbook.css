@@ -1,32 +1,27 @@
 /* ============================================================
-   Sportsbook Styles
+   sportsbook.css – 1xBet style dark theme
    ============================================================ */
 
-#sportsbook-container {
+.sb-main {
     display: flex;
-    gap: 16px;
-    padding: 12px 0 20px;
-    min-height: 500px;
+    gap: 12px;
+    padding: 12px 0;
+    height: calc(100vh - 80px);
+    overflow: hidden;
 }
 
-/* ----- Sports Sidebar ----- */
-.sports-sidebar {
-    flex: 0 0 200px;
+/* ----- LEFT SIDEBAR ----- */
+.sb-sidebar {
+    flex: 0 0 180px;
     background: var(--bg-panel);
     border-radius: var(--radius);
     border: 1px solid var(--border);
-    padding: 12px 0;
-    max-height: 500px;
+    padding: 8px 0;
     overflow-y: auto;
+    height: 100%;
 }
 
-.sports-sidebar .loading {
-    text-align: center;
-    padding: 20px;
-    color: var(--text-muted);
-}
-
-.sport-item {
+.sb-sidebar .sb-sport-item {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -34,313 +29,309 @@
     cursor: pointer;
     transition: var(--transition);
     border-left: 3px solid transparent;
-}
-
-.sport-item:hover {
-    background: var(--bg-panel2);
-    border-left-color: var(--gold);
-}
-
-.sport-item.active {
-    background: var(--bg-panel2);
-    border-left-color: var(--gold);
-    color: var(--gold);
-}
-
-.sport-item .icon {
-    font-size: 20px;
-}
-
-.sport-item .name {
     font-weight: 600;
     font-size: 14px;
+    color: var(--text-muted);
 }
 
-.sport-item .popular-badge {
-    font-size: 9px;
-    background: var(--gold-dim);
+.sb-sidebar .sb-sport-item:hover {
+    background: var(--bg-panel2);
+    color: var(--text);
+}
+
+.sb-sidebar .sb-sport-item.active {
+    background: var(--bg-panel2);
     color: var(--gold);
-    padding: 1px 8px;
-    border-radius: 30px;
-    margin-left: auto;
+    border-left-color: var(--gold);
 }
 
-/* ----- Odds Container ----- */
-#odds-container {
+.sb-sidebar .sb-sport-item .sport-icon {
+    font-size: 18px;
+}
+
+/* ----- CENTER: MATCHES ----- */
+.sb-center {
     flex: 1;
     background: var(--bg-panel);
     border-radius: var(--radius);
     border: 1px solid var(--border);
-    padding: 16px;
-    max-height: 600px;
+    padding: 12px;
     overflow-y: auto;
-    min-width: 280px;
+    height: 100%;
 }
 
-.odds-placeholder {
-    text-align: center;
-    padding: 60px 20px;
-    color: var(--text-muted);
+#sbFilterBar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
 }
 
-.odds-placeholder i {
-    font-size: 48px;
-    color: var(--text-muted);
-    display: block;
-    margin-bottom: 12px;
-}
-
-/* ----- Match Cards ----- */
-.match-card {
+#sbFilterBar span {
+    padding: 6px 16px;
+    border-radius: 30px;
     background: var(--bg-panel2);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 14px;
-    margin-bottom: 12px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
     transition: var(--transition);
 }
 
-.match-card:hover {
-    border-color: rgba(245,166,35,0.3);
-}
-
-.match-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-    flex-wrap: wrap;
-    gap: 4px;
-}
-
-.match-title {
-    font-weight: 700;
-    font-size: 15px;
+#sbFilterBar span:hover {
+    border-color: var(--gold);
     color: var(--text);
 }
 
-.match-time {
-    font-size: 11px;
+#sbFilterBar span.filter-active {
+    background: var(--gold);
+    color: #111;
+    border-color: var(--gold);
+}
+
+.sb-match-card {
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.sb-match-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 13px;
     color: var(--text-muted);
 }
 
-.match-odds {
+.sb-match-teams {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+    margin-bottom: 8px;
     display: flex;
-    gap: 8px;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.sb-match-teams .sb-score {
+    color: var(--gold);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.sb-odds-row {
+    display: flex;
+    gap: 6px;
     flex-wrap: wrap;
 }
 
-.odd-btn {
+.sb-odd-btn {
     flex: 1;
     min-width: 60px;
     background: var(--bg-input);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    padding: 6px 10px;
+    padding: 6px 8px;
     text-align: center;
     cursor: pointer;
     transition: var(--transition);
 }
 
-.odd-btn:hover {
+.sb-odd-btn:hover {
     border-color: var(--gold);
     background: var(--gold-dim);
-    transform: translateY(-2px);
+    transform: translateY(-1px);
 }
 
-.odd-btn.selected {
-    border-color: var(--gold);
-    background: var(--gold-dim);
-    box-shadow: 0 0 20px var(--gold-glow);
-}
-
-.odd-btn .label {
+.sb-odd-btn .sb-odd-label {
     display: block;
     font-size: 10px;
     color: var(--text-muted);
-    font-weight: 600;
     text-transform: uppercase;
+    font-weight: 600;
 }
 
-.odd-btn .value {
+.sb-odd-btn .sb-odd-value {
     display: block;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 800;
     color: var(--gold);
 }
 
-/* ----- Loading State ----- */
-.loading-spinner {
-    text-align: center;
-    padding: 30px;
-    color: var(--text-muted);
+.sb-odd-btn.selected {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+    box-shadow: 0 0 15px var(--gold-glow);
 }
 
-.loading-spinner i {
-    font-size: 32px;
-    animation: spin 1s linear infinite;
-    display: block;
-    margin-bottom: 10px;
+.sb-status-live {
+    color: var(--neon-green);
+    font-weight: 700;
+    font-size: 12px;
+}
+.sb-status-scheduled {
+    color: var(--neon-blue);
+    font-size: 12px;
 }
 
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
-/* ----- Bet Slip ----- */
-.bet-slip {
-    position: fixed;
-    right: 20px;
-    bottom: 20px;
-    width: 340px;
-    max-width: calc(100vw - 40px);
+/* ----- RIGHT: BET SLIP ----- */
+.sb-betslip {
+    flex: 0 0 280px;
     background: var(--bg-panel);
-    border: 1px solid var(--border);
     border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 16px;
-    z-index: 50;
-    max-height: 60vh;
+    border: 1px solid var(--border);
+    padding: 12px;
     display: flex;
     flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
 }
 
-.bet-slip-header {
+.sb-betslip-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
-.bet-slip-header h3 {
+.sb-betslip-header h3 {
+    margin: 0;
     font-size: 16px;
     color: var(--gold);
-    margin: 0;
 }
 
-.bet-slip-header .clear-btn {
+.sb-betslip-header button {
     background: none;
     border: none;
     color: var(--text-muted);
     cursor: pointer;
-    font-size: 18px;
-    padding: 4px 8px;
+    font-size: 16px;
 }
 
-.bet-slip-header .clear-btn:hover {
-    color: var(--neon-red);
-}
-
-#bet-slip-content {
+#sbSlipSelections {
     flex: 1;
     overflow-y: auto;
-    max-height: 200px;
 }
 
-.bet-slip-item {
+.sb-slip-selection {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     background: var(--bg-panel2);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    padding: 10px;
-    margin-bottom: 8px;
+    padding: 6px 10px;
+    margin-bottom: 6px;
     font-size: 13px;
 }
 
-.bet-slip-item .match {
-    font-weight: 600;
-}
-
-.bet-slip-item .selection {
-    color: var(--text-muted);
-    font-size: 12px;
-}
-
-.bet-slip-item .odds-stake {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 4px;
-    font-size: 12px;
-}
-
-.bet-slip-item .remove-btn {
-    background: none;
-    border: none;
+.sb-slip-selection .remove-sel {
     color: var(--neon-red);
     cursor: pointer;
-    float: right;
+    font-weight: 700;
+    margin-left: 6px;
 }
 
-.bet-slip-footer {
-    border-top: 1px solid var(--border);
-    padding-top: 12px;
-    margin-top: 8px;
-}
-
-.bet-slip-total {
+.sb-slip-total {
+    background: var(--bg-panel2);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    margin: 8px 0;
+    font-size: 13px;
     display: flex;
     justify-content: space-between;
-    font-weight: 700;
-    font-size: 15px;
+}
+
+.sb-slip-stake {
+    display: flex;
+    gap: 8px;
     margin-bottom: 8px;
 }
 
-.bet-slip-total span:last-child {
+.sb-slip-stake input {
+    flex: 1;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    color: #fff;
+    font-size: 14px;
+}
+
+.sb-slip-stake input:focus {
+    outline: none;
+    border-color: var(--gold);
+}
+
+.sb-slip-stake button {
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    font-weight: 800;
+    padding: 0 18px;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.sb-slip-stake button:hover {
+    transform: scale(1.02);
+}
+
+.sb-slip-stake button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.sb-slip-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.sb-slip-actions button {
+    flex: 1;
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 6px 0;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.sb-slip-actions button:hover {
+    border-color: var(--gold);
     color: var(--gold);
 }
 
-.bet-slip .betBtn {
-    padding: 10px 0;
+#sbSlipMessage {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--neon-red);
+    text-align: center;
+}
+
+.sb-loading {
+    color: var(--text-muted);
+    text-align: center;
+    padding: 40px 0;
 }
 
 /* ----- Responsive ----- */
-@media (max-width: 768px) {
-    #sportsbook-container {
-        flex-direction: column;
-    }
-    
-    .sports-sidebar {
-        flex: 1 1 auto;
-        max-height: 150px;
-        overflow-x: auto;
-        display: flex;
-        flex-wrap: nowrap;
-        gap: 4px;
-        padding: 8px;
-    }
-    
-    .sport-item {
-        flex: 0 0 auto;
-        padding: 8px 14px;
-        border-left: none;
-        border-bottom: 2px solid transparent;
-    }
-    
-    .sport-item.active {
-        border-bottom-color: var(--gold);
-    }
-    
-    #odds-container {
-        max-height: 400px;
-    }
-    
-    .bet-slip {
-        right: 10px;
-        bottom: 10px;
-        width: calc(100vw - 20px);
-        max-height: 50vh;
-    }
+@media(max-width: 992px) {
+    .sb-sidebar { flex: 0 0 140px; }
+    .sb-betslip { flex: 0 0 220px; }
 }
-
-@media (max-width: 480px) {
-    .match-odds {
-        gap: 4px;
-    }
-    .odd-btn {
-        min-width: 50px;
-        padding: 4px 8px;
-    }
-    .odd-btn .value {
-        font-size: 14px;
-    }
-   }
+@media(max-width: 768px) {
+    .sb-main { flex-direction: column; height: auto; }
+    .sb-sidebar { flex: none; height: auto; max-height: 150px; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; }
+    .sb-sidebar .sb-sport-item { flex: 1 1 auto; padding: 6px 12px; border-left: none; border-bottom: 2px solid transparent; }
+    .sb-betslip { flex: none; height: auto; max-height: 300px; }
+}
