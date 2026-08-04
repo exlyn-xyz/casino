@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <style>
-        /* ---- Reset & base (matches your style.css) ---- */
+        /* ---- Same as before ---- */
         :root {
             --bg: #0a0c10;
             --bg-panel: #161b22;
@@ -34,7 +34,6 @@
         }
         a { text-decoration: none; color: inherit; }
 
-        /* ---- Header / Nav ---- */
         .landing-header {
             display: flex;
             justify-content: space-between;
@@ -93,7 +92,6 @@
         .btn-solid:hover { transform: translateY(-2px); }
         .btn-solid:active { transform: translateY(1px); }
 
-        /* ---- Hero ---- */
         .hero {
             flex: 1;
             display: flex;
@@ -144,7 +142,6 @@
         .hero-actions .btn-solid { padding: 14px 40px; font-size: 16px; }
         .hero-actions .btn-outline { padding: 14px 36px; font-size: 16px; }
 
-        /* ---- Features ---- */
         .features {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -177,7 +174,6 @@
             color: var(--text-muted);
         }
 
-        /* ---- Footer ---- */
         .landing-footer {
             padding: 24px 32px;
             border-top: 1px solid var(--border);
@@ -201,7 +197,23 @@
             border: 1px solid var(--border);
         }
 
-        /* ---- Responsive ---- */
+        /* ---- Loading spinner ---- */
+        #auth-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            font-size: 18px;
+            color: var(--gold);
+        }
+        #auth-loader.hidden { display: none; }
+
         @media (max-width: 600px) {
             .landing-header { padding: 12px 16px; }
             .brand { font-size: 18px; }
@@ -214,13 +226,16 @@
 </head>
 <body>
 
+    <!-- Loading overlay (hidden after auth check) -->
+    <div id="auth-loader"><i class="fa-solid fa-spinner fa-spin"></i> Checking session…</div>
+
     <!-- ===== HEADER ===== -->
     <header class="landing-header">
         <div class="brand">
             <img src="/logo.png" alt="BD win777" />
             BD win777
         </div>
-        <div class="nav-actions">
+        <div class="nav-actions" id="navActions">
             <a href="/login"><button class="btn-outline"><i class="fa-regular fa-user"></i> Login</button></a>
             <a href="/register"><button class="btn-solid"><i class="fa-regular fa-pen-to-square"></i> Register</button></a>
         </div>
@@ -277,9 +292,11 @@
         <p>&copy; 2026 BD win777. Play responsibly.</p>
     </footer>
 
-    <!-- ===== FIREBASE AUTH CHECK WITH TOKEN VERIFICATION ===== -->
+    <!-- ===== FIREBASE + AUTH CHECK ===== -->
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+
     <script>
         const firebaseConfig = {
             apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
@@ -291,19 +308,40 @@
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 
-        firebase.auth().onAuthStateChanged(async (user) => {
-            if (user) {
-                try {
-                    // Force token refresh – only redirect if token is valid
-                    await user.getIdToken(true);
-                    // If we get here, the user is genuinely authenticated
-                    window.location.href = '/dashboard';
-                } catch (error) {
-                    // Token invalid or user not fully authenticated – stay on landing
-                    console.log('Not authenticated, staying on landing');
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Show loader until we decide
+        document.getElementById('auth-loader').classList.remove('hidden');
+
+        auth.onAuthStateChanged(async (user) => {
+            try {
+                if (!user) {
+                    // Not signed in – stay on landing
+                    document.getElementById('auth-loader').classList.add('hidden');
+                    return;
                 }
+
+                // User exists – verify token and Firestore document
+                await user.getIdToken(true); // force refresh
+
+                // Check if the user document exists
+                const docRef = db.collection('users').doc(user.uid);
+                const docSnap = await docRef.get();
+
+                if (docSnap.exists) {
+                    // Fully authenticated – redirect to dashboard
+                    window.location.href = '/dashboard';
+                } else {
+                    // User doc missing – treat as not fully registered (shouldn't happen but handle)
+                    console.warn('User document missing – staying on landing');
+                    document.getElementById('auth-loader').classList.add('hidden');
+                }
+            } catch (error) {
+                // Token invalid or Firestore read failed – stay on landing
+                console.log('Auth check failed:', error);
+                document.getElementById('auth-loader').classList.add('hidden');
             }
-            // else: user is null – stay on landing
         });
     </script>
 </body>
