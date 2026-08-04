@@ -3,398 +3,15 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>BD win777 – Betting & Casino</title>
-
-    <!-- Fonts & Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
-
-    <!-- Main Styles -->
     <link rel="stylesheet" href="/css/style.css" />
-
-    <!-- Additional Professional Enhancements (inline) -->
-    <style>
-        /* ---- 1xBet‑style enhancements ---- */
-        :root {
-            --primary: #f5a623;
-            --primary-dark: #b57a00;
-            --bg-dark: #0a0c10;
-            --bg-card: #161b22;
-            --bg-card-hover: #1c222b;
-            --text-light: #e8ecf1;
-            --text-muted: #7c8798;
-            --border-color: #2a3340;
-            --shadow-heavy: 0 12px 48px rgba(0,0,0,0.6);
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            background: var(--bg-dark);
-            color: var(--text-light);
-            font-family: 'Inter', 'Segoe UI', sans-serif;
-            overscroll-behavior: none;
-            -webkit-font-smoothing: antialiased;
-        }
-        .wrap { max-width: 1440px; margin: 0 auto; padding: 12px 16px; }
-
-        /* ---- Topbar (1xBet style) ---- */
-        .topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 10px 18px;
-            box-shadow: var(--shadow-heavy);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            backdrop-filter: blur(4px);
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-weight: 900;
-            font-size: 20px;
-            color: var(--primary);
-            cursor: pointer;
-            text-shadow: 0 0 20px rgba(245,166,35,0.3);
-            letter-spacing: -0.5px;
-        }
-        .brand img {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            border: 2px solid var(--primary);
-            background: #10151b;
-        }
-        .brand span { background: linear-gradient(135deg, var(--primary), #ffd700); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .topRight {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .whoami {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: var(--bg-dark);
-            border: 1px solid var(--border-color);
-            border-radius: 40px;
-            padding: 4px 14px 4px 4px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .whoami:hover { border-color: var(--primary); }
-        .whoami .av {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--primary), #8a3ffc);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 16px;
-            font-weight: 700;
-            color: #111;
-        }
-        .whoami span {
-            font-weight: 600;
-            font-size: 13px;
-            white-space: nowrap;
-            max-width: 100px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .balance-switch {
-            display: flex;
-            background: var(--bg-dark);
-            border: 1px solid var(--border-color);
-            border-radius: 40px;
-            padding: 3px;
-            gap: 2px;
-        }
-        .balance-switch button {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            padding: 4px 14px;
-            border-radius: 40px;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .balance-switch button.active {
-            background: var(--primary);
-            color: #111;
-            box-shadow: 0 0 20px rgba(245,166,35,0.3);
-        }
-        .bdtBadge {
-            background: rgba(245,166,35,0.12);
-            border: 1px solid rgba(245,166,35,0.25);
-            border-radius: 40px;
-            padding: 6px 18px;
-            font-weight: 800;
-            font-size: 14px;
-            color: var(--primary);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            white-space: nowrap;
-        }
-        .bonus-indicator {
-            background: linear-gradient(135deg, rgba(245,166,35,0.15), rgba(138,63,252,0.15));
-            border: 1px solid var(--primary);
-            border-radius: 40px;
-            padding: 4px 14px;
-            font-size: 12px;
-            color: var(--primary);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .bonus-indicator:hover { box-shadow: 0 0 20px rgba(245,166,35,0.2); }
-        .iconBtn {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: var(--bg-dark);
-            border: 1px solid var(--border-color);
-            color: var(--text-light);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: 0.2s;
-            position: relative;
-        }
-        .iconBtn:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-2px); }
-        .iconBtn .notificationBadge {
-            position: absolute;
-            top: -4px;
-            right: -4px;
-            background: #e63946;
-            color: #fff;
-            border-radius: 50%;
-            font-size: 9px;
-            width: 18px;
-            height: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
-            box-shadow: 0 0 12px #e63946;
-        }
-
-        /* ---- Hero Banner (1xBet style) ---- */
-        .hero-banner {
-            background: linear-gradient(145deg, #1a1f2a, #0f1319);
-            border: 1px solid var(--border-color);
-            border-radius: 20px;
-            padding: 20px 28px;
-            margin: 14px 0 18px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 16px;
-            box-shadow: var(--shadow-heavy);
-        }
-        .hero-banner .left { flex: 1; }
-        .hero-banner .left h1 {
-            font-size: 28px;
-            font-weight: 900;
-            background: linear-gradient(135deg, var(--primary), #ffd700);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin: 0 0 6px;
-        }
-        .hero-banner .left p {
-            color: var(--text-muted);
-            font-size: 14px;
-            margin: 0;
-            max-width: 500px;
-            line-height: 1.6;
-        }
-        .hero-banner .right {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .hero-banner .right .hero-btn {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            border: none;
-            padding: 12px 28px;
-            border-radius: 60px;
-            font-weight: 800;
-            font-size: 14px;
-            color: #111;
-            cursor: pointer;
-            box-shadow: 0 4px 20px rgba(245,166,35,0.3);
-            transition: 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .hero-banner .right .hero-btn:hover { transform: scale(1.03); box-shadow: 0 6px 30px rgba(245,166,35,0.4); }
-        .hero-banner .right .hero-btn-outline {
-            background: transparent;
-            border: 2px solid var(--border-color);
-            padding: 10px 24px;
-            border-radius: 60px;
-            font-weight: 700;
-            font-size: 14px;
-            color: var(--text-light);
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .hero-banner .right .hero-btn-outline:hover { border-color: var(--primary); color: var(--primary); }
-
-        /* ---- Navigation Tabs (Sports / Live / Casino) ---- */
-        .nav-tabs {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 18px;
-            flex-wrap: wrap;
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 6px;
-        }
-        .nav-tabs button {
-            padding: 10px 24px;
-            border: none;
-            background: transparent;
-            color: var(--text-muted);
-            font-weight: 700;
-            font-size: 14px;
-            border-radius: 40px;
-            cursor: pointer;
-            transition: 0.2s;
-            flex: 1 1 auto;
-        }
-        .nav-tabs button.active {
-            background: var(--primary);
-            color: #111;
-            box-shadow: 0 4px 16px rgba(245,166,35,0.25);
-        }
-        .nav-tabs button:hover:not(.active) { color: var(--text-light); background: var(--bg-dark); }
-
-        /* ---- Lobby Cards (1xBet style) ---- */
-        .lobbyCard {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 20px;
-            padding: 20px;
-            margin-bottom: 18px;
-            transition: 0.2s;
-        }
-        .lobbyCard:hover { border-color: rgba(245,166,35,0.15); }
-        .lobbyCard h3 {
-            font-size: 16px;
-            font-weight: 800;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            margin-bottom: 14px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .lobbyCard h3 i { color: var(--primary); }
-
-        /* ---- Game Grid (larger, more premium) ---- */
-        .gameGrid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-            gap: 16px;
-        }
-        .gameCard {
-            background: var(--bg-dark);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 18px 12px;
-            text-align: center;
-            cursor: pointer;
-            transition: 0.25s;
-            position: relative;
-            overflow: hidden;
-        }
-        .gameCard::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(135deg, rgba(245,166,35,0.08), transparent);
-            opacity: 0;
-            transition: 0.25s;
-        }
-        .gameCard:hover { transform: translateY(-6px); border-color: var(--primary); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
-        .gameCard:hover::before { opacity: 1; }
-        .gameCard .icon { font-size: 36px; margin-bottom: 10px; position: relative; z-index: 1; }
-        .gameCard .title { font-weight: 800; font-size: 15px; margin-bottom: 4px; position: relative; z-index: 1; }
-        .gameCard .desc { font-size: 11px; color: var(--text-muted); position: relative; z-index: 1; }
-        .gameCard .pill {
-            display: inline-block;
-            margin-top: 10px;
-            padding: 2px 14px;
-            border-radius: 40px;
-            background: rgba(245,166,35,0.15);
-            color: var(--primary);
-            font-size: 10px;
-            font-weight: 700;
-            position: relative;
-            z-index: 1;
-        }
-        .gameCard .featured-tag {
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            background: #e63946;
-            color: #fff;
-            font-size: 9px;
-            font-weight: 800;
-            padding: 2px 10px;
-            border-radius: 40px;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-        }
-
-        /* ---- Responsive tweaks ---- */
-        @media (max-width: 768px) {
-            .hero-banner { flex-direction: column; align-items: flex-start; }
-            .hero-banner .left h1 { font-size: 22px; }
-            .gameGrid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
-            .topbar { padding: 8px 12px; }
-            .brand { font-size: 16px; }
-            .brand img { width: 36px; height: 36px; }
-            .bdtBadge { font-size: 12px; padding: 4px 12px; }
-            .whoami span { max-width: 60px; }
-            .nav-tabs button { font-size: 12px; padding: 8px 16px; }
-        }
-        @media (max-width: 480px) {
-            .gameGrid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-            .gameCard { padding: 14px 8px; }
-            .gameCard .icon { font-size: 28px; }
-            .hero-banner .right .hero-btn { padding: 10px 18px; font-size: 12px; }
-        }
-
-        /* ---- preserve all game screen styles (already in style.css) ---- */
-        /* All game screens (aviator, limbo, etc.) remain untouched */
-    </style>
-
-    <!-- Meta OG Tags -->
+    <title>BD win777</title>
     <meta property="og:type" content="website" />
     <meta property="og:title" content="BD win777" />
     <meta property="og:description" content="Play exciting games and enjoy the best experience." />
     <meta property="og:image" content="/logo.png" />
     <meta property="og:url" content="https://bdwin777.site" />
+    <meta property="og:site_name" content="BD win777" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="BD win777" />
     <meta name="twitter:description" content="Play exciting games and enjoy the best experience." />
@@ -403,130 +20,234 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/logo.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/logo.png" />
     <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Extra styles for hero and auth buttons -->
+    <style>
+        /* Hero section (1xBet style) */
+        .hero-section {
+            background: linear-gradient(145deg, var(--bg-panel), #0d1117);
+            border-radius: var(--radius);
+            padding: 40px 24px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 40%, rgba(245,166,35,0.08), transparent 60%);
+            pointer-events: none;
+        }
+        .hero-section h1 {
+            font-size: clamp(28px, 6vw, 48px);
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--gold), #ffb347);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0 0 10px;
+            position: relative;
+            z-index: 1;
+        }
+        .hero-section p {
+            font-size: clamp(14px, 2vw, 18px);
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto 24px;
+            line-height: 1.6;
+            position: relative;
+            z-index: 1;
+        }
+        .hero-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 1;
+        }
+        .hero-buttons .btn-hero {
+            padding: 14px 40px;
+            border-radius: var(--radius-sm);
+            font-weight: 800;
+            font-size: 16px;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-login {
+            background: transparent;
+            border: 2px solid var(--gold);
+            color: var(--gold);
+        }
+        .btn-login:hover {
+            background: var(--gold);
+            color: #111;
+            box-shadow: 0 0 25px var(--gold-glow);
+        }
+        .btn-register {
+            background: linear-gradient(135deg, var(--gold), #b57a00);
+            color: #111;
+            box-shadow: 0 4px 15px var(--gold-glow);
+        }
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px var(--gold-glow);
+        }
+        /* Login/Register buttons in topbar when logged out */
+        .topbar-auth-buttons {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .topbar-auth-buttons a {
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 12px;
+            text-decoration: none;
+            transition: var(--transition);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .topbar-auth-buttons a.login-btn {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+        .topbar-auth-buttons a.login-btn:hover {
+            background: var(--gold);
+            color: #111;
+        }
+        .topbar-auth-buttons a.register-btn {
+            background: var(--gold);
+            color: #111;
+            border-color: var(--gold);
+        }
+        .topbar-auth-buttons a.register-btn:hover {
+            background: #b57a00;
+            border-color: #b57a00;
+        }
+        /* hide auth buttons when logged in */
+        .topbar-auth-buttons.logged-out { display: flex; }
+        .topbar-auth-buttons.logged-in { display: none; }
+
+        /* Show games only when logged in */
+        #gamesCard, #profilesCard {
+            display: none;
+        }
+        #gamesCard.logged-in, #profilesCard.logged-in {
+            display: block;
+        }
+
+        /* Hero visibility */
+        .hero-section.logged-in {
+            display: none;
+        }
+        /* additional responsive */
+        @media(max-width:480px) {
+            .hero-buttons .btn-hero { padding: 12px 24px; font-size: 14px; }
+            .hero-section { padding: 30px 16px; }
+        }
+    </style>
 </head>
 <body>
-
 <div class="wrap">
 
     <!-- ===== TOPBAR ===== -->
     <div class="topbar">
         <div class="brand" onclick="goHome()">
-            <img src="/logo.png" alt="BD win777" />
-            <span>BD win777</span>
+            <img class="brandLogo" src="/logo.png" alt="bdwin777" />BD win777
         </div>
         <div class="topRight">
+            <!-- Guest / User section -->
             <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')">
                 <div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div>
                 <span id="whoName">Guest</span>
             </div>
+
+            <!-- Balance & bonus (shown only when logged in) -->
             <div class="balance-switch" id="balanceSwitch">
                 <button class="active" id="mainBalBtn" onclick="setActiveBalance('main')">Main</button>
                 <button id="bonusBalBtn" onclick="setActiveBalance('bonus')">Bonus</button>
             </div>
             <div class="bdtBadge" id="balance">0.00 ৳</div>
             <div id="bonusIndicator" class="bonus-indicator" style="display:none;" onclick="openModal('depModal')"><i class="fa-solid fa-gift"></i> <span id="bonusAmount">0</span> ৳</div>
-            <button class="iconBtn" id="fairBtn" title="Provably fair" onclick="openFairnessModal()"><i class="fa-solid fa-shield-halved"></i></button>
-            <button class="iconBtn" id="depBtn" title="Deposit / Withdraw" onclick="openModal('depModal')"><i class="fa-solid fa-wallet"></i></button>
-            <button class="iconBtn" id="notifBtn" title="Notifications" onclick="openModal('notifModal')"><i class="fa-solid fa-bell"></i><span class="notificationBadge" id="notifBadge" style="display:none;">0</span></button>
+
+            <!-- Topbar auth buttons (visible when not logged in) -->
+            <div class="topbar-auth-buttons logged-out" id="topbarAuthButtons">
+                <a href="/login" class="login-btn"><i class="fa-regular fa-right-to-bracket"></i> Log in</a>
+                <a href="/register" class="register-btn"><i class="fa-regular fa-user-plus"></i> Register</a>
+            </div>
+
+            <!-- Action buttons (always visible) -->
+            <button class="iconBtn" id="fairBtn" title="Provably fair"><i class="fa-solid fa-shield-halved"></i></button>
+            <button class="iconBtn" id="depBtn" title="Deposit / Withdraw"><i class="fa-solid fa-wallet"></i></button>
+            <button class="iconBtn" id="notifBtn" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notificationBadge" id="notifBadge" style="display:none;">0</span></button>
         </div>
     </div>
 
-    <!-- ===== HERO BANNER ===== -->
-    <div class="hero-banner">
-        <div class="left">
-            <h1>Welcome to BD win777</h1>
-            <p>Register in seconds, fund your account, and play live sportsbook plus casino games with provably fair RNG.</p>
-            <div id="lobbyBonusInfo" style="margin-top:12px;font-size:14px;color:var(--primary);display:none;"><i class="fa-solid fa-gift"></i> You have a <span id="lobbyBonusAmount">0</span> ৳ welcome bonus waiting! Make your first deposit to claim it.</div>
-        </div>
-        <div class="right">
-            <button class="hero-btn" onclick="document.getElementById('onboardCard').scrollIntoView({behavior:'smooth'})"><i class="fa-regular fa-user"></i> Join Now</button>
-            <button class="hero-btn-outline" onclick="enterGame('aviator')"><i class="fa-solid fa-rocket"></i> Play Aviator</button>
-        </div>
-    </div>
-
-    <!-- ===== NAVIGATION TABS ===== -->
-    <div class="nav-tabs">
-        <button class="active" data-tab="sports" onclick="switchTab('sports')"><i class="fa-regular fa-futbol"></i> Sports</button>
-        <button data-tab="live" onclick="switchTab('live')"><i class="fa-regular fa-circle-play"></i> Live</button>
-        <button data-tab="casino" onclick="switchTab('casino')"><i class="fa-regular fa-dice"></i> Casino</button>
-        <button data-tab="promo" onclick="switchTab('promo')"><i class="fa-regular fa-gift"></i> Promotions</button>
-    </div>
-
-    <!-- ===== LOBBY SCREEN (main) ===== -->
+    <!-- ===== LOBBY ===== -->
     <div class="screen active" id="screen-lobby">
 
-        <!-- Auth Card -->
-        <div class="lobbyCard authCard" id="onboardCard" style="padding:0;">
-            <div class="authHead">
-                <div class="logoCircle"><i class="fa-solid fa-dice"></i></div>
-                <h2 id="authHeadTitle">Welcome back</h2>
-                <p id="authHeadSub">Log in to keep playing, or create a new account below.</p>
+        <!-- HERO SECTION (shown when logged out) -->
+        <div class="hero-section" id="heroSection">
+            <h1>Welcome to BD win777</h1>
+            <p>Play the best provably‑fair games – Aviator, Slots, Roulette, and more. Register now and claim your welcome bonus!</p>
+            <div class="hero-buttons">
+                <a href="/login" class="btn-hero btn-login"><i class="fa-regular fa-right-to-bracket"></i> Log In</a>
+                <a href="/register" class="btn-hero btn-register"><i class="fa-regular fa-user-plus"></i> Register</a>
             </div>
-            <div class="authTabs">
-                <button class="active" id="authModeLoginBtn" onclick="setAuthMode('login')">Login</button>
-                <button id="authModeRegisterBtn" onclick="setAuthMode('register')">Register</button>
-            </div>
-            <div class="authBody" id="authForm"></div>
         </div>
 
-        <!-- Profile Card -->
-        <div class="lobbyCard" id="profilesCard" style="display:none;">
-            <h3><i class="fa-regular fa-user"></i> Your account</h3>
+        <!-- PROMO BANNER (visible to all) -->
+        <div class="lobbyCard promoBanner">
+            <img src="/bnr.png" alt="Promotion banner" />
+            <div class="promoCopy">
+                <h4>Welcome to BD win777</h4>
+                <p>Register in seconds, fund your account, and play live sportsbook plus casino games with provably fair RNG.</p>
+                <div id="lobbyBonusInfo" style="margin-top:10px;font-size:13px;color:var(--gold);display:none;"><i class="fa-solid fa-gift"></i> You have a <span id="lobbyBonusAmount">0</span> ৳ welcome bonus waiting! Make your first deposit to claim it.</div>
+            </div>
+        </div>
+
+        <!-- ACCOUNT CARD (replaces old auth form – shows profile info when logged in) -->
+        <div class="lobbyCard" id="profilesCard">
+            <h3>Your account</h3>
             <div id="verifyBannerSlot"></div>
             <div class="userPanel" id="userPanel"></div>
             <div class="profileRow" id="profileRow"></div>
         </div>
 
-        <!-- Games Card (Casino) -->
-        <div class="lobbyCard" id="gamesCard" style="display:none;">
-            <h3><i class="fa-regular fa-gamepad"></i> Choose a game</h3>
+        <!-- GAMES CARD (shown only when logged in) -->
+        <div class="lobbyCard" id="gamesCard">
+            <h3>🎮 Choose a game</h3>
             <div class="gameGrid" id="gameGrid"></div>
-            <div class="adminHint" style="font-size:12px;color:var(--text-muted);margin-top:16px;border-top:1px solid var(--border-color);padding-top:14px;">
-                <i class="fa-regular fa-shield-halved" style="color:var(--primary);"></i> Every game on this site uses a shared provably-fair RNG engine (shield icon top-right). Admin controls can add/hide games and moderate accounts — no admin action can change a game's outcome.
-            </div>
+            <div class="adminHint" style="font-size:12px;color:var(--text-muted);margin-top:12px;">Every game on this site uses a shared provably-fair RNG engine (shield icon top-right). Admin controls can add/hide games and moderate accounts — no admin action can change a game's outcome.</div>
             <div class="sportsGrid" id="sportsGrid"></div>
         </div>
 
-        <!-- Placeholder for Sports / Live tabs (will be shown via JS) -->
-        <div id="sportsContent" style="display:none;">
-            <div class="lobbyCard">
-                <h3><i class="fa-regular fa-futbol"></i> Sportsbook</h3>
-                <p style="color:var(--text-muted);">Live and upcoming matches will appear here. Stay tuned!</p>
-                <!-- Mock matches -->
-                <div style="display:grid;gap:12px;margin-top:12px;">
-                    <div style="background:var(--bg-dark);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border-color);">
-                        <div><strong>⚽ Real Madrid</strong> vs <strong>Barcelona</strong></div>
-                        <div style="color:var(--primary);font-weight:800;">2.10 · 3.40 · 3.80</div>
-                    </div>
-                    <div style="background:var(--bg-dark);border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border-color);">
-                        <div><strong>🏀 Lakers</strong> vs <strong>Celtics</strong></div>
-                        <div style="color:var(--primary);font-weight:800;">1.85 · 2.20</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div id="liveContent" style="display:none;">
-            <div class="lobbyCard">
-                <h3><i class="fa-regular fa-circle-play"></i> Live Events</h3>
-                <p style="color:var(--text-muted);">No live events at the moment. Check back soon!</p>
-            </div>
-        </div>
-        <div id="promoContent" style="display:none;">
-            <div class="lobbyCard">
-                <h3><i class="fa-regular fa-gift"></i> Promotions</h3>
-                <div style="background:linear-gradient(135deg,rgba(245,166,35,0.1),rgba(138,63,252,0.1));border-radius:12px;padding:16px;border:1px solid rgba(245,166,35,0.2);">
-                    <h4 style="color:var(--primary);">🎁 100% Welcome Bonus</h4>
-                    <p style="color:var(--text-muted);font-size:13px;">Deposit and get up to 2,000 ৳ bonus with 5x wagering.</p>
-                </div>
+        <!-- Optionally, add a "why play" section or features -->
+        <div class="lobbyCard" style="background:var(--bg-panel2); border-color:var(--border);">
+            <h3>⚡ Why BD win777?</h3>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap:12px; text-align:center;">
+                <div><i class="fa-solid fa-shield-halved" style="color:var(--gold);font-size:28px;"></i><br><b>Provably Fair</b><br><span style="font-size:12px;color:var(--text-muted);">Every round verifiable</span></div>
+                <div><i class="fa-solid fa-wallet" style="color:var(--gold);font-size:28px;"></i><br><b>Instant Deposits</b><br><span style="font-size:12px;color:var(--text-muted);">Bkash, Nagad, Rocket</span></div>
+                <div><i class="fa-solid fa-trophy" style="color:var(--gold);font-size:28px;"></i><br><b>High RTP</b><br><span style="font-size:12px;color:var(--text-muted);">97% average return</span></div>
+                <div><i class="fa-solid fa-headset" style="color:var(--gold);font-size:28px;"></i><br><b>24/7 Support</b><br><span style="font-size:12px;color:var(--text-muted);">Live chat &amp; email</span></div>
             </div>
         </div>
     </div>
 
-    <!-- ========================================================== -->
-    <!-- ALL GAME SCREENS (unchanged)                               -->
-    <!-- ========================================================== -->
-
-    <!-- ===== AVIATOR ===== -->
+    <!-- ===== GAME SCREENS ===== -->
+    <!-- AVIATOR -->
     <div class="screen" id="screen-aviator">
         <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
         <div class="aviator-container">
@@ -572,7 +293,7 @@
         </div>
     </div>
 
-    <!-- ===== LIMBO ===== -->
+    <!-- LIMBO -->
     <div class="screen" id="screen-limbo">
         <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
         <div class="limbo-container">
@@ -604,7 +325,7 @@
         </div>
     </div>
 
-    <!-- ===== WHEEL ===== -->
+    <!-- WHEEL -->
     <div class="screen" id="screen-wheel">
         <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
         <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
@@ -622,7 +343,7 @@
         </div>
     </div>
 
-    <!-- ===== SLOTS ===== -->
+    <!-- SLOTS -->
     <div class="screen" id="screen-slots">
         <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
         <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
@@ -643,7 +364,7 @@
         </div>
     </div>
 
-    <!-- ===== JILI ACES ===== -->
+    <!-- JILI ACES -->
     <div class="screen" id="screen-jiliaces">
         <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
         <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
@@ -672,7 +393,7 @@
         </div>
     </div>
 
-    <!-- ===== HI-LO ===== -->
+    <!-- HI-LO -->
     <div class="screen" id="screen-hilo">
         <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
         <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
@@ -694,7 +415,7 @@
         </div>
     </div>
 
-    <!-- ===== ROULETTE ===== -->
+    <!-- ROULETTE -->
     <div class="screen" id="screen-roulette">
         <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
         <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
@@ -736,7 +457,7 @@
         </div>
     </div>
 
-    <!-- ===== COIN FLIP ===== -->
+    <!-- COIN FLIP -->
     <div class="screen" id="screen-coinflip">
         <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
         <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
@@ -756,7 +477,7 @@
         </div>
     </div>
 
-    <!-- ===== VAMPIRE ===== -->
+    <!-- VAMPIRE -->
     <div class="screen" id="screen-vampire">
         <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
         <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
@@ -772,7 +493,7 @@
         </div>
     </div>
 
-    <!-- ===== CRYSTAL ===== -->
+    <!-- CRYSTAL -->
     <div class="screen" id="screen-crystal">
         <div class="homeBtnRow"><button class="homeBtn" onclick="goHome()">← Home</button></div>
         <div style="background:var(--bg-panel);border-radius:var(--radius);position:relative;border:1px solid var(--border);">
@@ -788,9 +509,7 @@
         </div>
     </div>
 
-    <!-- ========================================================== -->
-    <!-- FOOTER                                                   -->
-    <!-- ========================================================== -->
+    <!-- ===== FOOTER ===== -->
     <div class="footer">
         <div class="footer-grid">
             <div class="footer-col"><h4>Quick Links</h4><a onclick="openFooterPage('terms')">Terms of Service</a><a onclick="openFooterPage('faq')">FAQ</a><a onclick="openFooterPage('responsible')">Responsible Gaming</a><a onclick="openFooterPage('licence')">Licence</a></div>
@@ -804,11 +523,7 @@
         </div>
     </div>
 
-    <!-- ========================================================== -->
-    <!-- MODALS & CHAT (unchanged)                                 -->
-    <!-- ========================================================== -->
-
-    <!-- Footer Page Modal -->
+    <!-- ===== FOOTER PAGE MODALS ===== -->
     <div class="modalOverlay" id="footerPageModal">
         <div class="modalBox">
             <h3 id="footerPageTitle">Page</h3>
@@ -823,7 +538,7 @@
         </div>
     </div>
 
-    <!-- Chat Widget -->
+    <!-- ===== CHAT WIDGET ===== -->
     <div class="chat-widget">
         <div class="chat-box" id="chatBox">
             <div class="chat-header"><h4><i class="fa-solid fa-robot" style="color:var(--gold);"></i> BD win777 Support</h4><button class="close-chat" onclick="toggleChat()">✕</button></div>
@@ -839,7 +554,7 @@
         </button>
     </div>
 
-    <!-- Other Modals -->
+    <!-- ===== MODALS ===== -->
     <div class="modalOverlay" id="switchModal">
         <div class="modalBox"><h3>Account</h3><div class="profileRow" id="switchProfileRow" style="margin-bottom:10px;"></div><button class="closeModal" style="background:var(--purple);margin-top:0;" onclick="closeModal('switchModal');openModal('settingsModal');renderSettingsModal();">👤 Profile &amp; Security Settings</button><button class="closeModal" onclick="closeModal('switchModal')">Close</button></div>
     </div>
@@ -942,71 +657,21 @@
         </div>
     </div>
 
-    <!-- Toast -->
     <div class="toast" id="toast"></div>
 
-    <!-- Welcome Banner -->
+    <!-- ===== WELCOME BANNER ===== -->
     <div id="welcomeBanner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;max-width:520px;width:calc(100% - 28px);background:linear-gradient(135deg, rgba(245,166,35,0.12), rgba(138,63,252,0.12));border:1px solid rgba(245,166,35,0.3);border-radius:var(--radius);padding:14px 40px 14px 16px;box-shadow:var(--shadow);backdrop-filter:blur(8px);">
         <div style="font-weight:800;font-size:14px;margin-bottom:4px;">👋 Welcome to BD win777</div>
         <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">Play responsibly. Every game outcome comes from a single provably-fair RNG engine.</div>
         <button onclick="dismissWelcomeBanner()" title="Close" style="position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:none;background:var(--bg-input);color:#fff;font-size:14px;cursor:pointer;line-height:1;">✕</button>
     </div>
 
-</div> <!-- .wrap -->
+</div>
 
-<!-- ========================================================== -->
-<!-- SCRIPTS (unchanged)                                       -->
-<!-- ========================================================== -->
+<!-- ===== SCRIPTS ===== -->
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
 <script src="/js/user.js"></script>
-<script src="/js/main.js"></script>
-
-<!-- Additional Tab Switching (minimal) -->
-<script>
-    // Simple tab switcher (does not interfere with main.js)
-    function switchTab(tab) {
-        // Update active button
-        document.querySelectorAll('.nav-tabs button').forEach(btn => btn.classList.remove('active'));
-        document.querySelector(`.nav-tabs button[data-tab="${tab}"]`)?.classList.add('active');
-
-        // Show/hide content
-        const sports = document.getElementById('sportsContent');
-        const live = document.getElementById('liveContent');
-        const promo = document.getElementById('promoContent');
-        const gamesCard = document.getElementById('gamesCard');
-
-        // Hide all extra sections
-        sports.style.display = 'none';
-        live.style.display = 'none';
-        promo.style.display = 'none';
-
-        // Show the selected one; for casino, show the gamesCard
-        if (tab === 'sports') {
-            sports.style.display = 'block';
-            gamesCard.style.display = 'none';
-        } else if (tab === 'live') {
-            live.style.display = 'block';
-            gamesCard.style.display = 'none';
-        } else if (tab === 'promo') {
-            promo.style.display = 'block';
-            gamesCard.style.display = 'none';
-        } else { // casino
-            gamesCard.style.display = 'block';
-        }
-        // Ensure the gamesCard is shown only for casino
-        if (tab !== 'casino') {
-            // but we already set display none above for sports/live/promo
-        } else {
-            gamesCard.style.display = 'block';
-        }
-    }
-    // Default: show casino (gamesCard)
-    document.addEventListener('DOMContentLoaded', function() {
-        switchTab('casino');
-    });
-</script>
-
 </body>
 </html>
