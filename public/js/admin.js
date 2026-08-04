@@ -1,5 +1,5 @@
 // ============================================================
-// admin.js – Full Admin Panel Logic (Real Firebase + Resend)
+// admin.js – Full Admin Panel (Firestore + Resend API)
 // ============================================================
 
 // ===== FIREBASE CONFIG =====
@@ -18,40 +18,20 @@ if (!firebase.apps.length) {
 }
 const db = firebase.firestore();
 
-// ===== RESEND API KEY (replace with your actual key) =====
-const RESEND_API_KEY = 're_KrasF8wn_LAVd6bp6guNkR4f9tLNU4GvH'; // <-- USER MUST REPLACE
-
 // ===== STATE =====
 let adminState = {
     users: [],
     requests: [],
-    games: [],
-    promotions: [],
-    bannedIPs: [],
-    adminSettings: {
-        allowDeposits: true,
-        allowWithdraws: true,
-        referralEnabled: true,
-        referralBonusPercent: 30,
-        minBet: 20,
-        supportNote: ''
-    },
-    bonusSettings: {
-        welcomeBonusEnabled: true,
-        welcomeBonusAmount: 100,
-        depositBonusEnabled: true,
-        depositBonusPercent: 50,
-        minDepositForBonus: 200,
-        maxBonusAmount: 2000,
-        wageringRequirement: 5
-    },
-    rateLimit: {
-        enabled: true,
-        perMinute: 10,
-        cooldown: 3
-    },
-    announcement: { text: '', bg: '#f5a623', color: '#111' }
+    games: [],          // loaded from Firestore
+    promotions: [],     // loaded from Firestore
+    adminSettings: {},
+    bonusSettings: {},
+    rateLimit: {},
+    announcement: { text: '', bg: '#f5a623', color: '#111' },
+    bannedIPs: []       // loaded from Firestore
 };
+
+const MIN_BET = 20;
 
 // ===== HELPERS =====
 function fmt(n) {
@@ -69,102 +49,6 @@ function showToast(msg, type = 'info') {
     t.className = `toast show ${type}`;
     clearTimeout(window.toastTimer);
     window.toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
-}
-
-// ===== EMAIL SENDER (Resend API) =====
-async function sendEmailWithResend(to, subject, html) {
-    try {
-        const response = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${RESEND_API_KEY}`
-            },
-            body: JSON.stringify({
-                from: 'admin@bdwin777.site',
-                to: [to],
-                subject: subject,
-                html: html
-            })
-        });
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || 'Resend API error');
-        }
-        return await response.json();
-    } catch (err) {
-        console.error('Email send error:', err);
-        throw err;
-    }
-}
-
-// ===== IP BAN MANAGEMENT =====
-async function loadBannedIPs() {
-    try {
-        const snap = await db.collection('settings').doc('ipBans').get();
-        if (snap.exists) {
-            adminState.bannedIPs = snap.data().bannedIPs || [];
-        } else {
-            adminState.bannedIPs = [];
-        }
-    } catch (e) {
-        adminState.bannedIPs = [];
-    }
-}
-
-async function saveBannedIPs() {
-    try {
-        await db.collection('settings').doc('ipBans').set({ bannedIPs: adminState.bannedIPs }, { merge: true });
-    } catch (e) {
-        showToast('Failed to save IP bans', 'error');
-    }
-}
-
-async function banIP(ip, reason = 'Banned by admin') {
-    if (!ip) return;
-    const existing = adminState.bannedIPs.find(b => b.ip === ip);
-    if (existing) {
-        showToast('IP already banned', 'error');
-        return;
-    }
-    adminState.bannedIPs.push({ ip, reason, timestamp: Date.now() });
-    await saveBannedIPs();
-    renderIPBanList();
-    showToast(`IP ${ip} banned`, 'success');
-}
-
-async function unbanIP(ip) {
-    adminState.bannedIPs = adminState.bannedIPs.filter(b => b.ip !== ip);
-    await saveBannedIPs();
-    renderIPBanList();
-    showToast(`IP ${ip} unbanned`, 'success');
-}
-
-function isIPBanned(ip) {
-    return adminState.bannedIPs.some(b => b.ip === ip);
-}
-
-async function checkAndTimeoutIP(ip, durationMinutes = 30) {
-    // If IP is banned, we can also set a temporary timeout
-    // We'll store in Firestore under 'ipTimeouts'
-    const timeoutRef = db.collection('settings').doc('ipTimeouts');
-    await db.runTransaction(async (tx) => {
-        const snap = await tx.get(timeoutRef);
-        let timeouts = snap.exists ? snap.data().timeouts || {} : {};
-        timeouts[ip] = { until: Date.now() + durationMinutes * 60000 };
-        tx.set(timeoutRef, { timeouts }, { merge: true });
-    });
-    showToast(`IP ${ip} timed out for ${durationMinutes} minutes`, 'success');
-}
-
-async function loadIPTimeouts() {
-    try {
-        const snap = await db.collection('settings').doc('ipTimeouts').get();
-        if (snap.exists) {
-            return snap.data().timeouts || {};
-        }
-        return {};
-    } catch (e) { return {}; }
 }
 
 // ===== LOGIN =====
@@ -217,14 +101,6 @@ firebase.auth().onAuthStateChanged(async (user) => {
                 document.getElementById('adminName').textContent = doc.data().name || 'Admin';
                 await loadAllData();
                 initCharts();
-                // Record admin login IP (for demo, we use a placeholder)
-                // In production, you'd get IP from request headers, but on client-side we can't.
-                // We'll just log the action.
-                await db.collection('logs').add({
-                    action: 'admin_login',
-                    uid: user.uid,
-                    timestamp: Date.now()
-                });
                 return;
             }
         } catch (e) {}
@@ -244,17 +120,16 @@ async function loadAllData() {
         loadSettings(),
         loadBonusSettings(),
         loadRateLimitSettings(),
-        loadGamesFromFirestore(),
-        loadPromotionsFromFirestore(),
-        loadBannedIPs(),
-        loadAnnouncement()
+        loadGames(),
+        loadPromotions(),
+        loadAnnouncement(),
+        loadBannedIPs()
     ]);
     renderDashboard();
     renderUserList();
     renderRequestList();
     renderGameList();
     renderPromoList();
-    renderIPBanList();
     populateBroadcastTargets();
     updateLastUpdated();
     updateLiveUserCount();
@@ -262,12 +137,12 @@ async function loadAllData() {
 }
 
 // ============================================================
-// ===== USERS =====
+//  USERS
 // ============================================================
 async function loadUsers() {
     try {
         const snap = await db.collection('users').get();
-        adminState.users = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+        adminState.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (e) {
         adminState.users = [];
         showToast('Could not load users', 'error');
@@ -323,15 +198,13 @@ function renderUserList() {
         if (s.banned) badges.push('<span class="badge-status badge-banned">BANNED</span>');
         if (s.frozen) badges.push('<span class="badge-status badge-frozen">FROZEN</span>');
         if (u.role === 'admin') badges.push('<span class="badge-status badge-admin">ADMIN</span>');
-        // IP info
-        const ipInfo = u.lastIP ? `IP: ${u.lastIP}` : '';
         return `
             <div class="user-card">
                 <div class="row">
                     <span><input type="checkbox" class="bulk-check" data-uid="${u.uid}" /> ${u.avatar || '🙂'} ${u.name} ${badges.join('')}</span>
                     <span class="balance">${fmt(totalBal)} ৳ ${u.bonusBalance > 0 ? '(+'+fmt(u.bonusBalance)+' bonus)' : ''}</span>
                 </div>
-                <div class="email">${u.email || ''} · ref: ${u.referralCode || '—'} · joined: ${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'} · ${ipInfo}</div>
+                <div class="email">${u.email || ''} · ref: ${u.referralCode || '—'} · joined: ${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'} · IP: ${u.ip || '—'}</div>
                 <div class="adjust-row">
                     <input type="number" id="adj-${u.uid}" placeholder="Amount" step="1" />
                     <button onclick="adjustBalance('${u.uid}', parseFloat(document.getElementById('adj-${u.uid}').value)||0)"><i class="fas fa-plus"></i></button>
@@ -349,7 +222,7 @@ function renderUserList() {
                     <button class="${s.withdrawFrozen?'success':'danger'}" onclick="toggleWithdrawFreeze('${u.uid}', ${!!s.withdrawFrozen})">${s.withdrawFrozen?'✅ Unfreeze wd':'🚫 Freeze wd'}</button>
                     <button class="${s.banned?'success':'danger'}" onclick="toggleBan('${u.uid}', ${!!s.banned})">${s.banned?'✅ Unban':'🚫 Ban'}</button>
                     <button class="${s.frozen?'success':'danger'}" onclick="toggleFreeze('${u.uid}', ${!!s.frozen})">${s.frozen?'✅ Unfreeze':'🔒 Freeze'}</button>
-                    ${u.lastIP ? `<button onclick="banIP('${u.lastIP}', 'Banned from user ${u.name}')">🚫 Ban IP</button>` : ''}
+                    <button class="danger" onclick="banIP('${u.ip}')">🚫 Ban IP</button>
                 </div>
             </div>
         `;
@@ -420,15 +293,50 @@ async function setStatus(uid, field, value) {
             uid, message: `Your account status changed: ${field} ${value ? 'enabled' : 'disabled'}`,
             type: 'system', timestamp: Date.now(), read: false
         });
-        // Send email notification if email exists
-        if (u && u.email) {
-            try {
-                await sendEmailWithResend(u.email, 'Account Status Change',
-                    `<p>Your account status has been updated: ${field} is now ${value ? 'enabled' : 'disabled'}.</p><p>Reason: ${reason}</p>`);
-            } catch (e) { console.error('Email send failed:', e); }
-        }
     } catch (e) {
         showToast('Could not update', 'error');
+    }
+}
+
+// ===== IP BANNING =====
+async function loadBannedIPs() {
+    try {
+        const snap = await db.collection('bannedIPs').get();
+        adminState.bannedIPs = snap.docs.map(d => d.data().ip);
+    } catch (e) {
+        adminState.bannedIPs = [];
+    }
+}
+
+async function banIP(ip) {
+    if (!ip || ip === '—') { showToast('No IP to ban', 'error'); return; }
+    if (adminState.bannedIPs.includes(ip)) { showToast('IP already banned', 'error'); return; }
+    try {
+        await db.collection('bannedIPs').add({ ip, timestamp: Date.now() });
+        adminState.bannedIPs.push(ip);
+        showToast(`IP ${ip} banned`, 'success');
+        // Optionally ban all users with that IP
+        const usersWithIP = adminState.users.filter(u => u.ip === ip);
+        for (const u of usersWithIP) {
+            await setStatus(u.uid, 'banned', true);
+        }
+        loadUsers();
+        renderUserList();
+    } catch (e) {
+        showToast('Could not ban IP', 'error');
+    }
+}
+
+async function unbanIP(ip) {
+    try {
+        const snap = await db.collection('bannedIPs').where('ip', '==', ip).get();
+        const batch = db.batch();
+        snap.docs.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+        adminState.bannedIPs = adminState.bannedIPs.filter(i => i !== ip);
+        showToast(`IP ${ip} unbanned`, 'success');
+    } catch (e) {
+        showToast('Could not unban IP', 'error');
     }
 }
 
@@ -449,22 +357,22 @@ async function viewProfile(uid) {
     document.getElementById('pStatus').textContent = statusText;
     document.getElementById('pJoined').textContent = user.createdAt ? new Date(user.createdAt).toLocaleString() : '—';
     document.getElementById('pReferral').textContent = user.referralCode || '—';
-    document.getElementById('pIP').textContent = user.lastIP || '—';
+    document.getElementById('pIP').textContent = user.ip || '—';
     document.getElementById('pDevice').textContent = user.device || '—';
 
-    // Load transaction history from Firestore
+    // Fetch real transactions
     try {
-        const txSnap = await db.collection('transactions')
+        const snap = await db.collection('transactions')
             .where('uid', '==', uid)
             .orderBy('timestamp', 'desc')
             .limit(20)
             .get();
-        const txns = txSnap.docs.map(d => d.data());
+        const txns = snap.docs.map(d => d.data());
         document.getElementById('pTransactions').innerHTML = txns.length ? txns.map(t =>
             `<div>${t.type} ${fmt(t.amount)} ৳ ${new Date(t.timestamp).toLocaleString()}</div>`
-        ).join('') : '<div class="empty-state">No transactions</div>';
+        ).join('') : '<div style="color:var(--text-muted);">No transactions</div>';
     } catch (e) {
-        document.getElementById('pTransactions').innerHTML = '<div class="empty-state">Could not load transactions</div>';
+        document.getElementById('pTransactions').innerHTML = 'Could not load transactions';
     }
 
     document.getElementById('userProfileModal').style.display = 'flex';
@@ -486,7 +394,6 @@ async function profileAction(action) {
     } else if (action === 'delete') {
         if (confirm('Delete user permanently?')) {
             try {
-                // Also delete user's data? For safety, just delete the document.
                 await db.collection('users').doc(profileUid).delete();
                 showToast('User deleted', 'success');
                 closeProfile();
@@ -542,7 +449,7 @@ async function executeBulkAction() {
 }
 
 // ============================================================
-// ===== REQUESTS =====
+//  REQUESTS
 // ============================================================
 async function loadRequests() {
     try {
@@ -631,7 +538,7 @@ async function resolveRequest(id, approve) {
 }
 
 // ============================================================
-// ===== SETTINGS (Site, Bonus, Rate Limit) =====
+//  SETTINGS (Site, Bonus, Rate Limit)
 // ============================================================
 async function loadSettings() {
     try {
@@ -649,7 +556,7 @@ function renderSettingsForm() {
     document.getElementById('toggleWithdraws').classList.toggle('on', s.allowWithdraws !== false);
     document.getElementById('toggleReferral').classList.toggle('on', s.referralEnabled !== false);
     document.getElementById('settingReferralPct').value = s.referralBonusPercent ?? 30;
-    document.getElementById('settingMinBet').value = s.minBet ?? 20;
+    document.getElementById('settingMinBet').value = s.minBet ?? MIN_BET;
     document.getElementById('settingSupportNote').value = s.supportNote || '';
 }
 
@@ -664,7 +571,7 @@ async function saveSiteSettings() {
         allowWithdraws: document.getElementById('toggleWithdraws').classList.contains('on'),
         referralEnabled: document.getElementById('toggleReferral').classList.contains('on'),
         referralBonusPercent: parseInt(document.getElementById('settingReferralPct').value || '30', 10),
-        minBet: Math.max(1, parseInt(document.getElementById('settingMinBet').value || '20', 10)),
+        minBet: Math.max(1, parseInt(document.getElementById('settingMinBet').value || String(MIN_BET), 10)),
         supportNote: document.getElementById('settingSupportNote').value.trim()
     };
     try {
@@ -680,7 +587,7 @@ async function saveSiteSettings() {
     }
 }
 
-// Bonus Settings
+// Bonus
 async function loadBonusSettings() {
     try {
         const doc = await db.collection('settings').doc('global').get();
@@ -782,14 +689,14 @@ async function saveRateLimitSettings() {
 }
 
 // ============================================================
-// ===== GAMES (Firestore) =====
+//  GAMES (Firestore)
 // ============================================================
-async function loadGamesFromFirestore() {
+async function loadGames() {
     try {
         const snap = await db.collection('games').get();
         if (snap.empty) {
-            // Seed default games if none exist
-            const defaultGames = [
+            // Seed default games if empty
+            const defaults = [
                 { id: 'aviator', title: 'Aviator', desc: 'Cash out before it flies away', icon: '🚀', enabled: true, rtp: 97 },
                 { id: 'limbo', title: 'Limbo', desc: 'Pick a target, beat the number', icon: '🎯', enabled: true, rtp: 96 },
                 { id: 'wheel', title: 'Spin the Wheel', desc: 'Predict the exact segment', icon: '🎡', enabled: true, rtp: 95 },
@@ -801,14 +708,14 @@ async function loadGamesFromFirestore() {
                 { id: 'crystal', title: 'Crystal Burst', desc: 'Shatter a crystal combo', icon: '💎', enabled: true, rtp: 93 }
             ];
             const batch = db.batch();
-            defaultGames.forEach(g => {
+            defaults.forEach(g => {
                 const ref = db.collection('games').doc(g.id);
                 batch.set(ref, g);
             });
             await batch.commit();
-            adminState.games = defaultGames;
+            adminState.games = defaults;
         } else {
-            adminState.games = snap.docs.map(d => d.data());
+            adminState.games = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         }
         renderGameList();
     } catch (e) {
@@ -856,10 +763,10 @@ async function addGame() {
     const desc = document.getElementById('gameDesc').value.trim() || 'Custom game';
     const rtp = parseFloat(document.getElementById('gameRTP').value) || 95;
     if (!name) return;
-    const key = slugify(name) || `game-${Date.now()}`;
-    const newGame = { id: key, title: name, desc, icon, enabled: true, rtp };
+    const id = slugify(name) || `game_${Date.now()}`;
+    const newGame = { id, title: name, desc, icon, enabled: true, rtp };
     try {
-        await db.collection('games').doc(key).set(newGame);
+        await db.collection('games').doc(id).set(newGame);
         adminState.games.push(newGame);
         renderGameList();
         document.getElementById('gameName').value = '';
@@ -868,7 +775,7 @@ async function addGame() {
         document.getElementById('gameRTP').value = '';
         showToast(`Added ${name}`, 'success');
     } catch (e) {
-        showToast('Error adding game', 'error');
+        showToast('Could not add game', 'error');
     }
 }
 
@@ -880,7 +787,7 @@ async function toggleGame(id) {
         await db.collection('games').doc(id).update({ enabled: game.enabled });
         renderGameList();
     } catch (e) {
-        showToast('Error toggling game', 'error');
+        showToast('Could not toggle game', 'error');
     }
 }
 
@@ -892,14 +799,14 @@ async function removeGame(id) {
         renderGameList();
         showToast('Game removed', 'success');
     } catch (e) {
-        showToast('Error removing game', 'error');
+        showToast('Could not remove game', 'error');
     }
 }
 
 // ============================================================
-// ===== PROMOTIONS (Firestore) =====
+//  PROMOTIONS (Firestore)
 // ============================================================
-async function loadPromotionsFromFirestore() {
+async function loadPromotions() {
     try {
         const snap = await db.collection('promotions').get();
         adminState.promotions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -987,18 +894,20 @@ async function savePromo() {
     const ab = document.getElementById('promoAbToggle').classList.contains('on');
     if (!title || !desc || !start || !end) { showToast('Fill all fields', 'error'); return; }
 
-    const data = { title, desc, bonusPct, maxBonus, minDeposit, target, start, end, ab };
+    const promoData = { title, desc, bonusPct, maxBonus, minDeposit, target, start, end, ab };
     try {
-        await db.collection('promotions').doc(id).set(data, { merge: true });
-        // Update local state
+        await db.collection('promotions').doc(id).set(promoData, { merge: true });
         const existing = adminState.promotions.find(p => p.id === id);
-        if (existing) Object.assign(existing, data);
-        else adminState.promotions.push({ id, ...data });
+        if (existing) {
+            Object.assign(existing, promoData);
+        } else {
+            adminState.promotions.push({ id, ...promoData });
+        }
         renderPromoList();
         closePromoModal();
         showToast('Promotion saved', 'success');
     } catch (e) {
-        showToast('Error saving promotion', 'error');
+        showToast('Could not save promotion', 'error');
     }
 }
 
@@ -1014,12 +923,12 @@ async function deletePromo(id) {
         renderPromoList();
         showToast('Deleted', 'success');
     } catch (e) {
-        showToast('Error deleting', 'error');
+        showToast('Could not delete', 'error');
     }
 }
 
 // ============================================================
-// ===== COMMUNICATION =====
+//  COMMUNICATION (Broadcast, Email, Announcement)
 // ============================================================
 function populateBroadcastTargets() {
     const select = document.getElementById('broadcastTarget');
@@ -1065,72 +974,91 @@ async function sendBroadcast() {
     }
 }
 
+// ===== SEND EMAIL via Resend API (backend required) =====
 async function sendBulkEmail() {
     const target = document.getElementById('emailTarget').value;
     const subject = document.getElementById('emailSubject').value.trim();
     const body = document.getElementById('emailBody').value.trim();
     if (!subject || !body) { showToast('Fill subject and body', 'error'); return; }
 
-    let users = [];
+    // Collect recipient emails based on target
+    let emails = [];
     if (target === 'all') {
-        users = adminState.users;
+        emails = adminState.users.map(u => u.email).filter(e => e);
     } else if (target === 'active') {
-        // active = logged in within 7 days (mock)
-        users = adminState.users.filter(u => (u.lastActive || 0) > Date.now() - 7*86400000);
+        emails = adminState.users.filter(u => !u.status?.banned && !u.status?.frozen).map(u => u.email).filter(e => e);
     } else if (target === 'inactive') {
-        users = adminState.users.filter(u => (u.lastActive || 0) < Date.now() - 30*86400000);
+        // inactive > 30 days
+        const threshold = Date.now() - 30 * 86400000;
+        emails = adminState.users.filter(u => (u.lastActive || 0) < threshold).map(u => u.email).filter(e => e);
     }
+    if (!emails.length) { showToast('No recipients found', 'error'); return; }
 
-    if (!users.length) { showToast('No users in selected group', 'error'); return; }
-
-    let sent = 0;
-    for (const u of users) {
-        if (!u.email) continue;
-        try {
-            await sendEmailWithResend(u.email, subject, body);
-            sent++;
-        } catch (e) {
-            console.error(`Failed to send to ${u.email}:`, e);
+    // Call your backend endpoint that uses Resend API
+    try {
+        const response = await fetch('/api/email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                to: emails,
+                subject: subject,
+                html: body.replace(/\n/g, '<br>'),
+                from: 'promo@bdwin777.site' // change to your verified domain
+            })
+        });
+        const result = await response.json();
+        if (result.success) {
+            showToast(`Email sent to ${emails.length} recipients`, 'success');
+            document.getElementById('emailSubject').value = '';
+            document.getElementById('emailBody').value = '';
+        } else {
+            showToast('Email sending failed: ' + result.error, 'error');
         }
-        // small delay to avoid rate limit
-        await new Promise(resolve => setTimeout(resolve, 500));
+    } catch (e) {
+        showToast('Error sending email: ' + e.message, 'error');
     }
-    showToast(`Email sent to ${sent} users`, 'success');
-    document.getElementById('emailSubject').value = '';
-    document.getElementById('emailBody').value = '';
 }
 
-// Announcement
-function loadAnnouncement() {
+// ===== ANNOUNCEMENT (Firestore) =====
+async function loadAnnouncement() {
     try {
-        const raw = localStorage.getItem('bdwin_announcement');
-        if (raw) {
-            adminState.announcement = JSON.parse(raw);
-            document.getElementById('announceText').value = adminState.announcement.text;
-            document.getElementById('announceBg').value = adminState.announcement.bg;
-            document.getElementById('announceTextColor').value = adminState.announcement.color;
+        const doc = await db.collection('settings').doc('announcement').get();
+        if (doc.exists) {
+            adminState.announcement = doc.data();
+            document.getElementById('announceText').value = adminState.announcement.text || '';
+            document.getElementById('announceBg').value = adminState.announcement.bg || '#f5a623';
+            document.getElementById('announceTextColor').value = adminState.announcement.color || '#111';
             updateAnnouncePreview();
         }
     } catch (e) {}
 }
 
-function setAnnouncement() {
+async function setAnnouncement() {
     const text = document.getElementById('announceText').value.trim();
     const bg = document.getElementById('announceBg').value;
     const color = document.getElementById('announceTextColor').value;
     if (!text) { showToast('Enter announcement text', 'error'); return; }
-    adminState.announcement = { text, bg, color };
-    localStorage.setItem('bdwin_announcement', JSON.stringify(adminState.announcement));
-    updateAnnouncePreview();
-    showToast('Announcement set', 'success');
+    const data = { text, bg, color };
+    try {
+        await db.collection('settings').doc('announcement').set(data);
+        adminState.announcement = data;
+        updateAnnouncePreview();
+        showToast('Announcement set', 'success');
+    } catch (e) {
+        showToast('Could not save', 'error');
+    }
 }
 
-function clearAnnouncement() {
-    adminState.announcement = { text: '', bg: '#f5a623', color: '#111' };
-    localStorage.setItem('bdwin_announcement', JSON.stringify(adminState.announcement));
-    document.getElementById('announceText').value = '';
-    updateAnnouncePreview();
-    showToast('Cleared', 'success');
+async function clearAnnouncement() {
+    try {
+        await db.collection('settings').doc('announcement').delete();
+        adminState.announcement = { text: '', bg: '#f5a623', color: '#111' };
+        document.getElementById('announceText').value = '';
+        updateAnnouncePreview();
+        showToast('Cleared', 'success');
+    } catch (e) {
+        showToast('Could not clear', 'error');
+    }
 }
 
 function updateAnnouncePreview() {
@@ -1147,49 +1075,14 @@ function updateAnnouncePreview() {
 }
 
 // ============================================================
-// ===== IP BAN LIST UI =====
-// ============================================================
-function renderIPBanList() {
-    const container = document.getElementById('ipBanList');
-    if (!container) {
-        // Create the container if not exists (in Settings tab)
-        const settingsGrid = document.querySelector('.settings-grid');
-        if (settingsGrid) {
-            const card = document.createElement('div');
-            card.className = 'setting-card';
-            card.innerHTML = `
-                <h3>🚫 IP Ban Management</h3>
-                <div id="ipBanList"></div>
-                <div style="margin-top:8px;display:flex;gap:6px;">
-                    <input type="text" id="newIPInput" placeholder="IP address" style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:6px 10px;" />
-                    <button onclick="banIP(document.getElementById('newIPInput').value.trim(), 'Manual ban')" class="save-btn" style="width:auto;padding:6px 16px;margin-top:0;">Ban</button>
-                </div>
-            `;
-            settingsGrid.appendChild(card);
-        }
-    }
-    const el = document.getElementById('ipBanList');
-    if (!el) return;
-    if (!adminState.bannedIPs.length) {
-        el.innerHTML = '<div class="empty-state">No IPs banned.</div>';
-        return;
-    }
-    el.innerHTML = adminState.bannedIPs.map(b => `
-        <div class="system-status-item">
-            <span>${b.ip} ${b.reason ? '· '+b.reason : ''}</span>
-            <span><button onclick="unbanIP('${b.ip}')" class="btn-sm danger">Unban</button></span>
-        </div>
-    `).join('');
-}
-
-// ============================================================
-// ===== ANALYTICS & CHARTS (with random data for demo) =====
+//  ANALYTICS & CHARTS
 // ============================================================
 let revenueChart, dwChart, gamePopularityChart, userActivityChart;
 let analyticsRevenueChart, analyticsDWChart, analyticsGameChart, analyticsGrowthChart;
 
 function initCharts() {
-    // Dashboard charts - using random data but will be updated with real data later
+    // (Chart initialization code remains same as before – uses mock data for visualization)
+    // You can replace these with real data from Firestore later.
     const ctx1 = document.getElementById('revenueChart')?.getContext('2d');
     const ctx2 = document.getElementById('dwChart')?.getContext('2d');
     const ctx3 = document.getElementById('gamePopularityChart')?.getContext('2d');
@@ -1291,7 +1184,6 @@ function initCharts() {
 }
 
 function renderAnalytics() {
-    // Update charts with new random data
     const range = parseInt(document.getElementById('analyticsRange').value) || 30;
     const labels = Array.from({length:range}, (_,i) => `Day ${i+1}`);
     if (analyticsRevenueChart) {
@@ -1323,10 +1215,10 @@ function renderAnalytics() {
 }
 
 // ============================================================
-// ===== SYSTEM MONITORING =====
+//  SYSTEM MONITORING
 // ============================================================
 function checkSystemHealth() {
-    // Simulate server status - we can't really check from client, but we'll show placeholders
+    // Simulate server status (you can replace with actual ping)
     const services = [
         { name: 'Firebase Auth', status: 'up' },
         { name: 'Firestore DB', status: 'up' },
@@ -1334,50 +1226,37 @@ function checkSystemHealth() {
         { name: 'Payment Gateway', status: 'up' }
     ];
     const list = document.getElementById('serverStatusList');
-    if (list) {
-        list.innerHTML = services.map(s => `
-            <div class="system-status-item">
-                <span>${s.name}</span>
-                <span class="status ${s.status}">${s.status === 'up' ? '✅ Online' : '❌ Offline'}</span>
-            </div>
-        `).join('');
-    }
+    list.innerHTML = services.map(s => `
+        <div class="system-status-item">
+            <span>${s.name}</span>
+            <span class="status ${s.status}">${s.status === 'up' ? '✅ Online' : '❌ Offline'}</span>
+        </div>
+    `).join('');
 
-    // Error logs - fetch from Firestore 'logs' collection
-    const logsEl = document.getElementById('errorLogs');
-    if (logsEl) {
-        db.collection('logs')
-            .where('level', '==', 'error')
-            .orderBy('timestamp', 'desc')
-            .limit(10)
-            .get()
-            .then(snap => {
-                if (snap.empty) {
-                    logsEl.innerHTML = '<div class="empty-state">No errors</div>';
-                } else {
-                    logsEl.innerHTML = snap.docs.map(d => {
-                        const log = d.data();
-                        return `<div>${new Date(log.timestamp).toLocaleString()} - ${log.message}</div>`;
-                    }).join('');
-                }
-            })
-            .catch(() => {
-                logsEl.innerHTML = '<div class="empty-state">Could not load logs</div>';
-            });
-    }
+    // Error logs (fetch from Firestore 'errorLogs' collection)
+    db.collection('errorLogs')
+        .orderBy('timestamp', 'desc')
+        .limit(5)
+        .get()
+        .then(snap => {
+            const logs = snap.docs.map(d => d.data());
+            document.getElementById('errorLogs').innerHTML = logs.length ? logs.map(l =>
+                `<div>${new Date(l.timestamp).toLocaleString()} - ${l.message}</div>`
+            ).join('') : '<div class="empty-state">No errors logged.</div>';
+        })
+        .catch(() => {
+            document.getElementById('errorLogs').innerHTML = '<div class="empty-state">Could not load error logs.</div>';
+        });
 
-    // API Health - mock
-    const apiHealth = document.getElementById('apiHealthList');
-    if (apiHealth) {
-        const apis = [
-            { name: 'REST API', status: 'up' },
-            { name: 'WebSocket', status: 'up' },
-            { name: 'Cron Jobs', status: 'up' }
-        ];
-        apiHealth.innerHTML = apis.map(a =>
-            `<div class="api-health"><span class="api-name">${a.name}</span><span class="api-status ${a.status}">${a.status === 'up' ? '✅ Online' : '❌ Offline'}</span></div>`
-        ).join('');
-    }
+    // API Health (mock)
+    const apis = [
+        { name: 'REST API', status: 'up' },
+        { name: 'WebSocket', status: 'up' },
+        { name: 'Cron Jobs', status: 'up' }
+    ];
+    document.getElementById('apiHealthList').innerHTML = apis.map(a =>
+        `<div class="api-health"><span class="api-name">${a.name}</span><span class="api-status ${a.status}">${a.status === 'up' ? '✅ Online' : '❌ Offline'}</span></div>`
+    ).join('');
 
     // System stats
     document.getElementById('systemStats').innerHTML = `
@@ -1389,34 +1268,32 @@ function checkSystemHealth() {
 }
 
 function updateLiveUserCount() {
-    // In a real app, you'd use Firebase presence, but we'll just simulate
+    // Could be fetched from a realtime presence system; simulate for now
     const count = Math.floor(Math.random() * 50) + 10;
     document.getElementById('liveCount').textContent = count;
 }
 
-// ===== PAYOUT REPORT =====
-function generatePayoutReport() {
-    // Real calculation from actual user balances and transaction history
-    db.collection('transactions')
-        .get()
-        .then(snap => {
-            let deposits = 0, withdrawals = 0;
-            snap.docs.forEach(d => {
-                const t = d.data();
-                if (t.type === 'deposit') deposits += t.amount;
-                else if (t.type === 'withdraw') withdrawals += t.amount;
-            });
-            const net = deposits - withdrawals;
-            document.getElementById('payoutReportStatus').textContent = `Report: Deposits ${fmt(deposits)}, Withdrawals ${fmt(withdrawals)}, Net ${fmt(net)} ৳`;
-            document.getElementById('payoutReportStatus').style.color = 'var(--neon-green)';
-        })
-        .catch(() => {
-            showToast('Could not generate report', 'error');
-        });
+// ============================================================
+//  PAYOUT REPORT
+// ============================================================
+async function generatePayoutReport() {
+    try {
+        // Aggregate deposits and withdrawals from transactions
+        const deposits = await db.collection('transactions').where('type', '==', 'deposit').get();
+        const withdrawals = await db.collection('transactions').where('type', '==', 'withdraw').get();
+        const totalDeposits = deposits.docs.reduce((sum, d) => sum + (d.data().amount || 0), 0);
+        const totalWithdrawals = withdrawals.docs.reduce((sum, d) => sum + (d.data().amount || 0), 0);
+        const net = totalDeposits - totalWithdrawals;
+        document.getElementById('payoutReportStatus').textContent = `Report: Deposits ${fmt(totalDeposits)}, Withdrawals ${fmt(totalWithdrawals)}, Net ${fmt(net)} ৳`;
+        document.getElementById('payoutReportStatus').style.color = 'var(--neon-green)';
+    } catch (e) {
+        document.getElementById('payoutReportStatus').textContent = 'Could not generate report';
+        document.getElementById('payoutReportStatus').style.color = 'var(--neon-red)';
+    }
 }
 
 // ============================================================
-// ===== DASHBOARD =====
+//  DASHBOARD
 // ============================================================
 function renderDashboard() {
     const users = adminState.users;
@@ -1468,13 +1345,12 @@ async function renderActivityFeed() {
 }
 
 function addActivity(message, type = 'system') {
-    // Add to Firestore
+    // Store in Firestore for persistence
     db.collection('notifications').add({
         message,
         type,
         timestamp: Date.now(),
-        read: false,
-        uid: 'system'
+        read: false
     }).then(() => {
         renderActivityFeed();
     }).catch(() => {});
@@ -1485,7 +1361,7 @@ function updateLastUpdated() {
 }
 
 // ============================================================
-// ===== SIDEBAR TOGGLE & TAB SWITCHING =====
+//  SIDEBAR & TAB SWITCHING
 // ============================================================
 function toggleSidebar() {
     document.getElementById('sidebar').classList.toggle('open');
@@ -1504,15 +1380,11 @@ function switchTab(tabId) {
     if (tabId === 'requests') renderRequestList();
     if (tabId === 'analytics') renderAnalytics();
     if (tabId === 'system') checkSystemHealth();
-    if (tabId === 'settings') {
-        renderIPBanList();
-        renderSettingsForm();
-        renderBonusSettingsForm();
-        renderRateLimitForm();
-    }
 }
 
-// ===== AUTO-REFRESH =====
+// ============================================================
+//  AUTO-REFRESH
+// ============================================================
 setInterval(() => {
     if (document.getElementById('adminPanel').style.display !== 'none') {
         loadUsers();
@@ -1526,7 +1398,7 @@ setInterval(() => {
 }, 30000);
 
 // ============================================================
-// ===== INIT =====
+//  INIT
 // ============================================================
 document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('click', (e) => {
