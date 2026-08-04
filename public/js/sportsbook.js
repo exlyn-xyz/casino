@@ -1,430 +1,340 @@
 // ============================================================
-// Sportsbook Frontend Logic
+// sportsbook.js – 1xBet-style sportsbook frontend
 // ============================================================
 
-// ===== State =====
-let currentSport = null;
-let betSlip = [];
+// ---- Firebase & Global state ----
+let currentSport = 'soccer';
+let selections = []; // { matchId, matchName, selection, odds, market }
+let sbUser = null;
 
-// ===== DOM Elements =====
-const sportsList = document.getElementById('sports-list');
-const oddsDisplay = document.getElementById('odds-display');
-const betSlipContent = document.getElementById('bet-slip-content');
-const betSlipFooter = document.querySelector('.bet-slip-footer');
-const totalStakeEl = document.getElementById('total-stake');
+// ---- DOM refs ----
+const balanceEl = document.getElementById('sportsbookBalance');
+const matchesContainer = document.getElementById('sbMatchesContainer');
+const slipSelections = document.getElementById('sbSlipSelections');
+const totalOddsEl = document.getElementById('sbTotalOdds');
+const potentialWinEl = document.getElementById('sbPotentialWin');
+const stakeInput = document.getElementById('sbStake');
+const placeBetBtn = document.getElementById('sbPlaceBetBtn');
+const slipMessage = document.getElementById('sbSlipMessage');
 
-// ===== Load Sports =====
-async function loadSports() {
-    try {
-        sportsList.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
-        
-        const response = await fetch('/api/sports');
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        
-        const data = await response.json();
-        if (!data.success) throw new Error(data.error || 'Failed to load sports');
-        
-        renderSports(data.sports);
-    } catch (error) {
-        console.error('Load sports error:', error);
-        sportsList.innerHTML = `
-            <div class="emptyNote" style="padding:20px;">
-                <i class="fas fa-exclamation-triangle" style="color:var(--neon-red);display:block;margin-bottom:8px;"></i>
-                Failed to load sports. 
-                <button onclick="loadSports()" style="background:var(--bg-panel2);border:1px solid var(--border);color:#fff;padding:6px 16px;border-radius:6px;cursor:pointer;margin-top:8px;">
-                    <i class="fas fa-sync"></i> Retry
-                </button>
-            </div>
-        `;
-    }
-}
-
-function renderSports(sports) {
-    if (!sports || !sports.length) {
-        sportsList.innerHTML = '<div class="emptyNote">No sports available.</div>';
-        return;
-    }
-    
-    sportsList.innerHTML = sports.map(sport => `
-        <div class="sport-item ${currentSport === sport.id ? 'active' : ''}" 
-             onclick="loadOdds('${sport.id}')">
-            <span class="icon">${sport.icon || '🏅'}</span>
-            <span class="name">${sport.name}</span>
-            ${sport.popular ? '<span class="popular-badge">Popular</span>' : ''}
+// ---- Load sports list ----
+function loadSports() {
+    const sports = [
+        { id: 'soccer', name: 'Soccer', icon: '⚽' },
+        { id: 'cricket', name: 'Cricket', icon: '🏏' },
+        { id: 'tennis', name: 'Tennis', icon: '🎾' }
+    ];
+    const sidebar = document.getElementById('sbSportsList');
+    sidebar.innerHTML = sports.map(s => `
+        <div class="sb-sport-item ${s.id === currentSport ? 'active' : ''}" data-sport="${s.id}" onclick="loadSport('${s.id}')">
+            <span class="sport-icon">${s.icon}</span>
+            ${s.name}
         </div>
     `).join('');
 }
-// ===== Copy Bet =====
-async function copyBet(sourceUserId, betId, stake) {
-    if (!sourceUserId || !betId) {
-        showToast('Invalid bet to copy', 'error');
-        return;
-    }
 
-    // Get current user ID (from Firebase)
-    const userId = 'demo-user'; // Replace with actual user ID
+// ---- Load matches for a sport ----
+async function loadSport(sport) {
+    currentSport = sport;
+    // Update sidebar active state
+    document.querySelectorAll('.sb-sport-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.sport === sport);
+    });
+    // Update filter bar
+    document.querySelectorAll('#sbFilterBar span').forEach(el => {
+        el.classList.toggle('filter-active', el.textContent.trim().toLowerCase().includes(sport));
+    });
+
+    matchesContainer.innerHTML = '<div class="sb-loading">Loading matches...</div>';
 
     try {
-        const response = await fetch('/api/bet/copy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                userId: userId,
-                sourceUserId: sourceUserId,
-                betId: betId,
-                stake: stake || 20 // Default stake if not provided
-            })
-        });
-
+        const response = await fetch(`/api/odds/${sport}?markets=h2h,totals,spreads,outrights,player_props`);
+        if (!response.ok) throw new Error('Network error');
         const data = await response.json();
-        
         if (data.success) {
-            showToast(`Bet copied successfully! Staked ${data.stakeUsed} ৳`, 'success');
-            
-            // Add to bet slip automatically
-            if (data.copiedBet) {
-                addToBetSlip(
-                    data.copiedBet.id,
-                    data.copiedBet.match,
-                    data.copiedBet.selection,
-                    data.copiedBet.odds
-                );
-            }
+            renderMatches(data.events);
         } else {
-            showToast('Failed to copy bet: ' + data.error, 'error');
+            matchesContainer.innerHTML = '<div class="sb-loading">No matches available for this sport.</div>';
         }
     } catch (error) {
-        console.error('Copy bet error:', error);
-        showToast('Failed to copy bet', 'error');
+        console.error('Load matches error:', error);
+        matchesContainer.innerHTML = '<div class="sb-loading">Failed to load matches. Please try again.</div>';
     }
 }
 
-// ===== Add Copy Button to Match Cards =====
-function renderOddsWithCopyButton(event) {
-    const bookmakers = event.bookmakers || [];
-    if (!bookmakers.length) return '<div class="emptyNote" style="font-size:11px;padding:8px;">No odds available</div>';
-    
-    const markets = bookmakers[0]?.markets || [];
-    const h2hMarket = markets.find(m => m.key === 'h2h');
-    
-    if (!h2hMarket || !h2hMarket.outcomes) {
-        return '<div class="emptyNote" style="font-size:11px;padding:8px;">No head-to-head odds</div>';
+// ---- Render matches ----
+function renderMatches(events) {
+    if (!events || events.length === 0) {
+        matchesContainer.innerHTML = '<div class="sb-loading">No upcoming matches.</div>';
+        return;
     }
-    
-    // Also add a copy button for the match
-    return `
-        <div class="match-actions">
-            <button class="copy-match-btn" onclick="copyMatch('${event.id}')" style="background:var(--bg-panel2);border:1px solid var(--border);color:var(--text-muted);padding:4px 12px;border-radius:6px;font-size:11px;cursor:pointer;margin-bottom:8px;">
-                <i class="fas fa-copy"></i> Copy This Bet
-            </button>
-        </div>
-        <div class="match-odds">
-            ${h2hMarket.outcomes.map(outcome => `
-                <div class="odd-btn" onclick="addToBetSlip('${event.id}', '${event.homeTeam} vs ${event.awayTeam}', '${outcome.name}', ${outcome.price})">
-                    <span class="label">${outcome.name}</span>
-                    <span class="value">${outcome.price.toFixed(2)}</span>
+
+    let html = '';
+    events.forEach(event => {
+        const home = event.homeTeam;
+        const away = event.awayTeam;
+        const scores = event.scores || [];
+        const homeScore = scores.find(s => s.name === home)?.score || '';
+        const awayScore = scores.find(s => s.name === away)?.score || '';
+        const isLive = homeScore !== '' && awayScore !== '' && !event.completed;
+        const status = event.completed ? 'Finished' : (isLive ? 'Live' : 'Scheduled');
+
+        // Get best odds for h2h market (home, draw, away)
+        const bestOdds = event.bestOdds || {};
+        const homeOdds = bestOdds['h2h_' + home] || 0;
+        const drawOdds = bestOdds['h2h_Draw'] || 0;
+        const awayOdds = bestOdds['h2h_' + away] || 0;
+
+        const matchId = event.id;
+
+        html += `
+            <div class="sb-match-card" data-matchid="${matchId}">
+                <div class="sb-match-header">
+                    <span>${event.sportTitle || currentSport}</span>
+                    <span class="${status === 'Live' ? 'sb-status-live' : 'sb-status-scheduled'}">${status}</span>
                 </div>
-            `).join('')}
-        </div>
-    `;
-}
-
-// ===== Copy Match (copy all selections) =====
-async function copyMatch(eventId) {
-    // In production, fetch the match details from the API
-    // For demo, we'll just show a prompt
-    const stake = prompt('Enter stake amount for this copy:', '20');
-    if (!stake) return;
-    
-    // Get the first bet from the match (simplified)
-    showToast('Copy feature: Select a specific outcome to copy', 'info');
-}
-
-// ===== Copy Specific Bet from History =====
-function renderBetHistoryWithCopy(history) {
-    if (!history || !history.length) {
-        return '<div class="emptyNote">No bet history found</div>';
-    }
-    
-    return history.map(bet => `
-        <div class="history-item">
-            <div class="match">${bet.match}</div>
-            <div class="details">
-                <span>${bet.selection}</span>
-                <span>${bet.odds.toFixed(2)}x</span>
-                <span>${bet.stake} ৳</span>
-                <span class="status ${bet.status}">${bet.status}</span>
-                ${bet.isCopy ? '<span class="copy-badge">📋 Copied</span>' : ''}
-            </div>
-            ${bet.status === 'won' ? `
-                <button class="copy-btn" onclick="copyBet('${bet.userId}', '${bet.id}', ${bet.stake})">
-                    <i class="fas fa-copy"></i> Copy
-                </button>
-            ` : ''}
-        </div>
-    `).join('');
-}
-
-// ===== Load Odds =====
-async function loadOdds(sportId) {
-    currentSport = sportId;
-    
-    // Update active state
-    document.querySelectorAll('.sport-item').forEach(el => {
-        el.classList.toggle('active', el.dataset.sport === sportId);
-    });
-    
-    oddsDisplay.innerHTML = `
-        <div class="loading-spinner">
-            <i class="fas fa-spinner fa-spin"></i>
-            Loading odds...
-        </div>
-    `;
-    
-    try {
-        const url = `/api/odds/${sportId}?markets=h2h,totals,spreads`;
-        const response = await fetch(url);
-        
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.error || `HTTP ${response.status}`);
-        }
-        
-        const data = await response.json();
-        if (!data.success) throw new Error(data.error || 'Failed to load odds');
-        
-        renderOdds(data);
-    } catch (error) {
-        console.error('Load odds error:', error);
-        oddsDisplay.innerHTML = `
-            <div class="emptyNote" style="padding:30px;">
-                <i class="fas fa-exclamation-triangle" style="color:var(--neon-red);display:block;margin-bottom:8px;font-size:24px;"></i>
-                Failed to load odds: ${error.message}
-                <button onclick="loadOdds('${sportId}')" style="background:var(--bg-panel2);border:1px solid var(--border);color:#fff;padding:6px 16px;border-radius:6px;cursor:pointer;margin-top:8px;">
-                    <i class="fas fa-sync"></i> Retry
-                </button>
+                <div class="sb-match-teams">
+                    <span>${home}</span>
+                    <span class="sb-score">${isLive ? `${homeScore} : ${awayScore}` : ''}</span>
+                    <span>${away}</span>
+                </div>
+                <div class="sb-odds-row">
+                    ${homeOdds ? `<div class="sb-odd-btn" onclick="addSelection('${matchId}', '${home}', ${homeOdds}, 'h2h')">
+                        <span class="sb-odd-label">${home}</span>
+                        <span class="sb-odd-value">${homeOdds.toFixed(2)}</span>
+                    </div>` : ''}
+                    ${drawOdds ? `<div class="sb-odd-btn" onclick="addSelection('${matchId}', 'Draw', ${drawOdds}, 'h2h')">
+                        <span class="sb-odd-label">Draw</span>
+                        <span class="sb-odd-value">${drawOdds.toFixed(2)}</span>
+                    </div>` : ''}
+                    ${awayOdds ? `<div class="sb-odd-btn" onclick="addSelection('${matchId}', '${away}', ${awayOdds}, 'h2h')">
+                        <span class="sb-odd-label">${away}</span>
+                        <span class="sb-odd-value">${awayOdds.toFixed(2)}</span>
+                    </div>` : ''}
+                </div>
+                <div class="sb-match-time">
+                    ${!isLive && !event.completed ? `Scheduled: ${new Date(event.commenceTime).toLocaleString()}` : ''}
+                </div>
             </div>
         `;
-    }
-}
-
-function renderOdds(data) {
-    const events = data.events || [];
-    
-    if (!events.length) {
-        oddsDisplay.innerHTML = `
-            <div class="emptyNote" style="padding:30px;">
-                <i class="fas fa-info-circle" style="display:block;margin-bottom:8px;font-size:24px;"></i>
-                No matches available for this sport.
-            </div>
-        `;
-        return;
-    }
-    
-    oddsDisplay.innerHTML = events.map(event => `
-        <div class="match-card">
-            <div class="match-header">
-                <div class="match-title">${event.homeTeam} vs ${event.awayTeam}</div>
-                <div class="match-time">${formatTime(event.commenceTime)}</div>
-            </div>
-            <div class="match-odds">
-                ${renderOddsButtons(event)}
-            </div>
-        </div>
-    `).join('');
-}
-
-function renderOddsButtons(event) {
-    const bookmakers = event.bookmakers || [];
-    if (!bookmakers.length) return '<div class="emptyNote" style="font-size:11px;padding:8px;">No odds available</div>';
-    
-    // Get the first bookmaker's odds (or combine best odds)
-    const markets = bookmakers[0]?.markets || [];
-    const h2hMarket = markets.find(m => m.key === 'h2h');
-    
-    if (!h2hMarket || !h2hMarket.outcomes) {
-        return '<div class="emptyNote" style="font-size:11px;padding:8px;">No head-to-head odds</div>';
-    }
-    
-    return h2hMarket.outcomes.map(outcome => `
-        <div class="odd-btn" onclick="addToBetSlip('${event.id}', '${event.homeTeam} vs ${event.awayTeam}', '${outcome.name}', ${outcome.price})">
-            <span class="label">${outcome.name}</span>
-            <span class="value">${outcome.price.toFixed(2)}</span>
-        </div>
-    `).join('');
-}
-
-function formatTime(timestamp) {
-    if (!timestamp) return 'TBD';
-    try {
-        const date = new Date(timestamp);
-        return date.toLocaleString('en-US', { 
-            month: 'short', 
-            day: 'numeric', 
-            hour: '2-digit', 
-            minute: '2-digit' 
-        });
-    } catch {
-        return 'TBD';
-    }
-}
-
-// ===== Bet Slip =====
-function addToBetSlip(eventId, match, selection, odds) {
-    // Check if already in slip
-    const existing = betSlip.find(b => b.eventId === eventId && b.selection === selection);
-    if (existing) {
-        showToast('Selection already in bet slip', 'info');
-        return;
-    }
-    
-    betSlip.push({
-        eventId: eventId,
-        match: match,
-        selection: selection,
-        odds: odds,
-        stake: 0
     });
-    
-    updateBetSlip();
-    showToast(`Added ${selection} to bet slip`, 'success');
+    matchesContainer.innerHTML = html;
 }
 
-function updateBetSlip() {
-    if (!betSlip.length) {
-        betSlipContent.innerHTML = '<div class="emptyNote">No bets added yet</div>';
-        betSlipFooter.style.display = 'none';
+// ---- Bet Slip functions ----
+function addSelection(matchId, selectionName, odds, market) {
+    // Check if already added
+    const exists = selections.find(s => s.matchId === matchId && s.selection === selectionName);
+    if (exists) {
+        showToast('Selection already added', 'error');
         return;
     }
-    
-    betSlipContent.innerHTML = betSlip.map((bet, index) => `
-        <div class="bet-slip-item">
-            <button class="remove-btn" onclick="removeFromBetSlip(${index})"><i class="fas fa-times"></i></button>
-            <div class="match">${bet.match}</div>
-            <div class="selection">${bet.selection}</div>
-            <div class="odds-stake">
-                <span>Odds: ${bet.odds.toFixed(2)}</span>
-                <span>
-                    Stake: <input type="number" min="20" step="10" value="${bet.stake || 20}" 
-                           onchange="updateBetStake(${index}, this.value)" style="width:70px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:4px;padding:2px 4px;text-align:center;">
-                </span>
-            </div>
-        </div>
-    `).join('');
-    
-    const totalStake = betSlip.reduce((sum, b) => sum + (b.stake || 0), 0);
-    totalStakeEl.textContent = totalStake.toFixed(2) + ' ৳';
-    betSlipFooter.style.display = 'block';
-}
 
-function removeFromBetSlip(index) {
-    betSlip.splice(index, 1);
+    // For simplicity, we store match name from the DOM
+    const matchCard = document.querySelector(`.sb-match-card[data-matchid="${matchId}"]`);
+    const matchName = matchCard ? matchCard.querySelector('.sb-match-teams').textContent.trim().replace(/\d+:\d+/, '').trim() : 'Match';
+
+    selections.push({
+        matchId,
+        matchName,
+        selection: selectionName,
+        odds,
+        market
+    });
+
     updateBetSlip();
+    showToast(`${selectionName} added`, 'success');
 }
 
-function updateBetStake(index, value) {
-    const stake = parseFloat(value) || 0;
-    betSlip[index].stake = stake;
+function removeSelection(index) {
+    selections.splice(index, 1);
     updateBetSlip();
 }
 
 function clearBetSlip() {
-    betSlip = [];
+    selections = [];
     updateBetSlip();
 }
 
-// ===== Place Bets =====
-async function placeBets() {
-    const activeBets = betSlip.filter(b => b.stake > 0);
-    if (!activeBets.length) {
-        showToast('Please add stake amounts', 'error');
+function updateBetSlip() {
+    if (selections.length === 0) {
+        slipSelections.innerHTML = '<div class="emptyNote">No selections yet</div>';
+        totalOddsEl.textContent = '0.00';
+        potentialWinEl.textContent = '0.00';
+        placeBetBtn.disabled = true;
+        slipMessage.textContent = '';
         return;
     }
-    
-    // In production, get user ID from Firebase
-    const userId = 'demo-user'; // Replace with actual user ID
-    
-    try {
-        let placed = 0;
-        let failed = 0;
-        
-        for (const bet of activeBets) {
-            const response = await fetch('/api/bet/place', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    userId: userId,
-                    matchId: bet.eventId,
-                    sport: currentSport,
-                    selection: bet.selection,
-                    odds: bet.odds,
-                    stake: bet.stake
-                })
-            });
-            
-            const data = await response.json();
-            if (data.success) {
-                placed++;
-            } else {
-                failed++;
-                console.warn('Bet failed:', data.error);
-            }
-        }
-        
-        if (placed > 0) {
-            showToast(`Placed ${placed} bet(s) successfully!`, 'success');
-            clearBetSlip();
-        }
-        if (failed > 0) {
-            showToast(`${failed} bet(s) failed. Check console.`, 'error');
-        }
-    } catch (error) {
-        console.error('Place bets error:', error);
-        showToast('Failed to place bets: ' + error.message, 'error');
+
+    // Calculate total odds (multiply)
+    let totalOdds = selections.reduce((acc, s) => acc * s.odds, 1);
+    totalOdds = Math.round(totalOdds * 100) / 100;
+    totalOddsEl.textContent = totalOdds.toFixed(2);
+
+    // Show selections
+    slipSelections.innerHTML = selections.map((s, i) => `
+        <div class="sb-slip-selection">
+            <span>${s.matchName} - ${s.selection} (${s.odds.toFixed(2)})</span>
+            <span class="remove-sel" onclick="removeSelection(${i})">✕</span>
+        </div>
+    `).join('');
+
+    // Update stake and potential win
+    const stake = parseFloat(stakeInput.value) || 0;
+    if (stake > 0) {
+        const potential = stake * totalOdds;
+        potentialWinEl.textContent = potential.toFixed(2);
+        placeBetBtn.disabled = false;
+    } else {
+        potentialWinEl.textContent = '0.00';
+        placeBetBtn.disabled = true;
     }
 }
 
-// ===== Toast Notifications =====
-function showToast(message, type = 'info') {
-    const existing = document.querySelector('.toast');
-    if (existing) existing.remove();
-    
-    const toast = document.createElement('div');
-    toast.className = `toast show ${type}`;
-    toast.textContent = message;
-    toast.style.position = 'fixed';
-    toast.style.bottom = '80px';
-    toast.style.left = '50%';
-    toast.style.transform = 'translateX(-50%)';
-    toast.style.zIndex = '999';
-    document.body.appendChild(toast);
-    
-    setTimeout(() => {
-        toast.classList.remove('show');
-        setTimeout(() => toast.remove(), 300);
-    }, 3000);
+// ---- Place Bet ----
+async function placeBetSlip() {
+    const stake = parseFloat(stakeInput.value);
+    if (!stake || stake <= 0) {
+        slipMessage.textContent = 'Enter a valid stake';
+        return;
+    }
+
+    // Get user from Firebase
+    const user = firebase.auth().currentUser;
+    if (!user) {
+        slipMessage.textContent = 'Please log in';
+        return;
+    }
+
+    // For each selection, place a separate bet? Usually you place a single combined bet.
+    // We'll place a single accumulator bet (multiply odds).
+    const totalOdds = selections.reduce((acc, s) => acc * s.odds, 1);
+    const potential = stake * totalOdds;
+
+    // Build bet data
+    const betData = {
+        userId: user.uid,
+        match: selections.map(s => s.matchName).join(' + '),
+        selection: selections.map(s => s.selection).join(' + '),
+        odds: totalOdds,
+        stake: stake,
+        sport: currentSport,
+        market: 'accumulator'
+    };
+
+    try {
+        const response = await fetch('/api/bet/place', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(betData)
+        });
+        const result = await response.json();
+        if (result.success) {
+            showToast('Bet placed!', 'success');
+            clearBetSlip();
+            // Update balance display
+            refreshBalance();
+        } else {
+            slipMessage.textContent = result.error || 'Failed to place bet';
+        }
+    } catch (error) {
+        console.error('Place bet error:', error);
+        slipMessage.textContent = 'Network error';
+    }
 }
 
-// ===== Init =====
-document.addEventListener('DOMContentLoaded', () => {
-    loadSports();
-    
-    // Auto-load first sport if available
-    setTimeout(() => {
-        const firstSport = document.querySelector('.sport-item');
-        if (firstSport) {
-            const sportId = firstSport.dataset.sport || firstSport.textContent.trim().toLowerCase();
-            loadOdds(sportId);
+// ---- Copy Bet Slip (copies the current selections to another user) ----
+async function copyBetSlip() {
+    // In a real scenario, you'd select a user to copy to.
+    // For demo, we just alert.
+    alert('Copy feature: select a user to copy this bet slip to.');
+    // Actually you'd call /api/bet/copy with a sourceBetId (which we don't have)
+    // We'll implement a simplified version: just copy the selections to another user (user ID prompt)
+    const targetUserId = prompt('Enter the UID of the user to copy this bet to:');
+    if (!targetUserId) return;
+    // For now, we don't have a saved bet ID, so we'll create a new bet directly.
+    // Better: create a bet first, then copy it.
+    showToast('Copy feature needs a source bet ID. Place a bet first.', 'error');
+}
+
+// ---- Sell Bet (cashout) ----
+async function sellBet() {
+    // Get bet ID from user input or history
+    const betId = prompt('Enter the bet ID to sell (cashout):');
+    if (!betId) return;
+    const sellAmount = prompt('Enter amount to sell (cashout amount):');
+    if (!sellAmount || isNaN(sellAmount)) return;
+
+    const user = firebase.auth().currentUser;
+    if (!user) { showToast('Please log in', 'error'); return; }
+
+    try {
+        const response = await fetch('/api/bet/sell', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ betId, userId: user.uid, sellAmount: parseFloat(sellAmount) })
+        });
+        const result = await response.json();
+        if (result.success) {
+            showToast('Bet sold!', 'success');
+            refreshBalance();
+        } else {
+            showToast(result.error || 'Failed to sell', 'error');
         }
-    }, 500);
+    } catch (error) {
+        showToast('Network error', 'error');
+    }
+}
+
+// ---- Refresh balance ----
+async function refreshBalance() {
+    const user = firebase.auth().currentUser;
+    if (user) {
+        const doc = await db.collection('users').doc(user.uid).get();
+        if (doc.exists) {
+            const balance = doc.data().balance || 0;
+            balanceEl.textContent = balance.toFixed(2) + ' ৳';
+        }
+    }
+}
+
+// ---- Logout ----
+function logoutSportsbook() {
+    firebase.auth().signOut().then(() => {
+        window.location.href = '/';
+    });
+}
+
+// ---- Toast (reuse from main) ----
+function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+// ---- Event listeners ----
+stakeInput.addEventListener('input', updateBetSlip);
+
+// ---- Firebase Auth listener ----
+firebase.auth().onAuthStateChanged((user) => {
+    if (user) {
+        sbUser = user;
+        refreshBalance();
+        loadSports();
+        loadSport('soccer');
+    } else {
+        // Redirect to login or show message
+        document.body.innerHTML = '<div style="text-align:center;padding:50px;color:var(--gold);"><h2>Please log in to access the sportsbook</h2><a href="/" style="color:var(--gold);">Go to Home</a></div>';
+    }
 });
 
-// Expose functions globally
-window.loadOdds = loadOdds;
-window.loadSports = loadSports;
-window.addToBetSlip = addToBetSlip;
-window.removeFromBetSlip = removeFromBetSlip;
-window.updateBetStake = updateBetStake;
-window.clearBetSlip = clearBetSlip;
-window.placeBets = placeBets;
-window.showToast = showToast;
+// ---- Initial load ----
+document.addEventListener('DOMContentLoaded', () => {
+    // If Firebase not ready, wait
+    if (typeof firebase === 'undefined') {
+        setTimeout(() => location.reload(), 2000);
+    }
+});
