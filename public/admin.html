@@ -1,193 +1,258 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Panel – BD win777</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-  <link rel="stylesheet" href="/css/admin.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Panel · BD win777</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
 </head>
 <body>
-  <div id="app" class="admin-layout">
-    <!-- Sidebar -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-brand">
-        <img src="/logo.png" alt="BD win777" />
-        <span>Admin</span>
-      </div>
-      <nav class="sidebar-nav">
-        <a href="#" class="active" data-section="dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
-        <a href="#" data-section="users"><i class="fas fa-users"></i> Users</a>
-        <a href="#" data-section="financial"><i class="fas fa-coins"></i> Financial</a>
-        <a href="#" data-section="games"><i class="fas fa-gamepad"></i> Games</a>
-        <a href="#" data-section="system"><i class="fas fa-server"></i> System</a>
-        <a href="#" data-section="promotions"><i class="fas fa-gift"></i> Promotions</a>
-        <a href="#" data-section="communication"><i class="fas fa-bullhorn"></i> Communication</a>
-      </nav>
-      <div class="sidebar-footer">
-        <button id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
-      </div>
-    </aside>
+    <div id="app" class="admin-app">
 
-    <!-- Main content -->
-    <main class="main-content">
-      <header class="topbar">
-        <h1 id="pageTitle">Dashboard</h1>
-        <div class="topbar-right">
-          <span id="adminUser">Admin</span>
-          <span class="badge" id="onlineCount"><i class="fas fa-circle" style="color:#00e676;"></i> 0 online</span>
-        </div>
-      </header>
-
-      <section id="section-dashboard" class="section active">
-        <div class="dashboard-cards">
-          <div class="card stat-card"><h3>Total Users</h3><div class="number" id="statUsers">0</div></div>
-          <div class="card stat-card"><h3>Total Balance</h3><div class="number" id="statBalance">0 ৳</div></div>
-          <div class="card stat-card"><h3>Pending Requests</h3><div class="number" id="statPending">0</div></div>
-          <div class="card stat-card"><h3>Today Revenue</h3><div class="number" id="statRevenue">0 ৳</div></div>
-        </div>
-        <div class="chart-grid">
-          <div class="card chart-card"><h4>Revenue (last 7 days)</h4><canvas id="revenueChart"></canvas></div>
-          <div class="card chart-card"><h4>User Activity</h4><canvas id="activityChart"></canvas></div>
-          <div class="card chart-card"><h4>Game Performance</h4><canvas id="gameChart"></canvas></div>
-          <div class="card chart-card"><h4>Deposit / Withdrawal Trends</h4><canvas id="trendChart"></canvas></div>
-        </div>
-      </section>
-
-      <section id="section-users" class="section">
-        <div class="toolbar">
-          <div class="filters">
-            <input type="text" id="userSearch" placeholder="Search by name or email..." />
-            <select id="userStatusFilter"><option value="">All status</option><option value="banned">Banned</option><option value="frozen">Frozen</option><option value="active">Active</option></select>
-            <input type="number" id="userMinBal" placeholder="Min balance" />
-            <input type="number" id="userMaxBal" placeholder="Max balance" />
-            <input type="date" id="userJoinFrom" />
-            <input type="date" id="userJoinTo" />
-            <button id="applyUserFilters" class="btn-primary">Apply</button>
-          </div>
-          <div class="bulk-actions">
-            <button id="bulkFreeze" class="btn-warning"><i class="fas fa-snowflake"></i> Freeze</button>
-            <button id="bulkBan" class="btn-danger"><i class="fas fa-ban"></i> Ban</button>
-            <button id="bulkUnfreeze" class="btn-success"><i class="fas fa-undo"></i> Unfreeze</button>
-            <button id="bulkUnban" class="btn-success"><i class="fas fa-undo"></i> Unban</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table id="userTable">
-            <thead><tr><th><input type="checkbox" id="selectAllUsers" /></th><th>Avatar</th><th>Name</th><th>Email</th><th>Balance</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
-            <tbody id="userTableBody"></tbody>
-          </table>
-        </div>
-        <div id="userProfileView" class="profile-view" style="display:none;">
-          <h3>User Profile</h3>
-          <div id="profileContent"></div>
-          <button id="closeProfileView" class="btn-secondary">Close</button>
-        </div>
-      </section>
-
-      <section id="section-financial" class="section">
-        <div class="toolbar">
-          <button id="refreshTransactions" class="btn-primary"><i class="fas fa-sync"></i> Refresh</button>
-          <button id="exportPayouts" class="btn-success"><i class="fas fa-file-export"></i> Export Payouts</button>
-        </div>
-        <div class="financial-grid">
-          <div class="card">
-            <h4>Deposit / Withdrawal Fees</h4>
-            <div class="field"><label>Deposit fee (%)</label><input type="number" id="depositFee" step="0.1" min="0" /></div>
-            <div class="field"><label>Withdrawal fee (%)</label><input type="number" id="withdrawFee" step="0.1" min="0" /></div>
-            <button id="saveFees" class="btn-primary">Save Fees</button>
-          </div>
-          <div class="card">
-            <h4>Transaction History</h4>
-            <div class="table-wrap" style="max-height:300px;overflow-y:auto;">
-              <table id="transactionTable"><thead><tr><th>User</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody id="transactionBody"></tbody></table>
+        <!-- ===== LOGIN OVERLAY ===== -->
+        <div id="loginOverlay" class="login-overlay">
+            <div class="login-box">
+                <div class="login-logo">
+                    <img src="/logo.png" alt="BD win777" />
+                    <h1>BD win777</h1>
+                    <span>Admin Panel</span>
+                </div>
+                <form id="loginForm" onsubmit="return false;">
+                    <div class="field">
+                        <label><i class="fas fa-envelope"></i> Email</label>
+                        <input type="email" id="loginEmail" placeholder="admin@bdwin777.site" autofocus />
+                    </div>
+                    <div class="field">
+                        <label><i class="fas fa-lock"></i> Password</label>
+                        <input type="password" id="loginPassword" placeholder="••••••••" />
+                    </div>
+                    <button type="submit" class="login-btn" onclick="adminLogin()">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </button>
+                    <div id="loginError" class="login-error"></div>
+                    <div class="login-hint">Only authorised administrators may enter.</div>
+                </form>
+                <div id="loginLoading" style="display:none;">
+                    <div class="spinner"></div>
+                    <p>Authenticating…</p>
+                </div>
             </div>
-          </div>
-          <div class="card">
-            <h4>Payout Reports</h4>
-            <div id="payoutSummary">Loading...</div>
-          </div>
-        </div>
-      </section>
+</div>
 
-      <section id="section-games" class="section">
-        <div class="toolbar">
-          <button id="refreshGames" class="btn-primary"><i class="fas fa-sync"></i> Refresh</button>
-        </div>
-        <div class="game-settings-grid">
-          <div id="gameSettingsList"></div>
-        </div>
-        <div class="game-analytics">
-          <h4>Game Analytics</h4>
-          <div id="gameAnalyticsContent">Loading...</div>
-        </div>
-      </section>
+        <!-- ===== MAIN ADMIN PANEL ===== -->
+        <div id="adminPanel" style="display:none;">
+            <!-- Top Bar -->
+            <header class="admin-header">
+                <div class="header-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+                    <h1><i class="fas fa-crown" style="color:var(--gold);"></i> Admin Panel</h1>
+                </div>
+                <div class="header-right">
+                    <span id="adminUser"><i class="fas fa-user-circle"></i> <span id="adminName">Admin</span></span>
+                    <button class="logout-btn" onclick="adminLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                </div>
+            </header>
 
-      <section id="section-system" class="section">
-        <div class="system-grid">
-          <div class="card"><h4>Server Status</h4><div id="serverStatus"><i class="fas fa-check-circle" style="color:#00e676;"></i> Online</div></div>
-          <div class="card"><h4>Real‑time Users</h4><div id="realtimeUserCount">0</div></div>
-          <div class="card"><h4>Error Log</h4><div id="errorLog" style="max-height:200px;overflow-y:auto;font-size:12px;background:#0f1319;padding:8px;border-radius:6px;">No errors.</div></div>
-          <div class="card"><h4>API Health</h4><div id="apiHealth"><i class="fas fa-check-circle" style="color:#00e676;"></i> All systems go</div></div>
-        </div>
-      </section>
+            <div class="admin-body">
+                <!-- Sidebar -->
+                <nav class="admin-sidebar" id="sidebar">
+                    <ul>
+                        <li class="active" data-tab="dashboard" onclick="switchTab('dashboard')">
+                            <i class="fas fa-chart-pie"></i> <span>Dashboard</span>
+                        </li>
+                        <li data-tab="users" onclick="switchTab('users')">
+                            <i class="fas fa-users"></i> <span>Users</span>
+                        </li>
+                        <li data-tab="requests" onclick="switchTab('requests')">
+                            <i class="fas fa-file-invoice"></i> <span>Requests</span>
+                        </li>
+                        <li data-tab="settings" onclick="switchTab('settings')">
+                            <i class="fas fa-sliders-h"></i> <span>Settings</span>
+                        </li>
+                        <li data-tab="games" onclick="switchTab('games')">
+                            <i class="fas fa-gamepad"></i> <span>Games</span>
+                        </li>
+                        <li data-tab="broadcast" onclick="switchTab('broadcast')">
+                            <i class="fas fa-bullhorn"></i> <span>Broadcast</span>
+                        </li>
+                    </ul>
+                </nav>
 
-      <section id="section-promotions" class="section">
-        <div class="toolbar">
-          <button id="newPromotionBtn" class="btn-primary"><i class="fas fa-plus"></i> New Promotion</button>
-        </div>
-        <div id="promotionsList"></div>
-        <div id="promotionEditor" style="display:none;">
-          <h3 id="promoEditorTitle">Create Promotion</h3>
-          <div class="field"><label>Name</label><input type="text" id="promoName" /></div>
-          <div class="field"><label>Description</label><textarea id="promoDesc"></textarea></div>
-          <div class="field"><label>Type</label><select id="promoType"><option value="welcome">Welcome Bonus</option><option value="deposit">Deposit Bonus</option><option value="cashback">Cashback</option></select></div>
-          <div class="field"><label>Amount / Percentage</label><input type="number" id="promoAmount" step="0.01" /></div>
-          <div class="field"><label>Target Users</label><select id="promoTarget"><option value="all">All</option><option value="new">New Users</option><option value="specific">Specific Users</option></select></div>
-          <div class="field" id="promoSpecificUsersField" style="display:none;"><label>User IDs (comma separated)</label><input type="text" id="promoSpecificUsers" /></div>
-          <div class="field"><label>Start Date</label><input type="datetime-local" id="promoStart" /></div>
-          <div class="field"><label>End Date</label><input type="datetime-local" id="promoEnd" /></div>
-          <button id="savePromotion" class="btn-primary">Save</button>
-          <button id="cancelPromotion" class="btn-secondary">Cancel</button>
-        </div>
-      </section>
+                <!-- Content -->
+                <main class="admin-content">
+                    <!-- ===== DASHBOARD ===== -->
+                    <section id="tab-dashboard" class="tab-pane active">
+                        <div class="section-header">
+                            <h2><i class="fas fa-chart-line"></i> Dashboard</h2>
+                            <span class="last-updated" id="lastUpdated">Updating…</span>
+                        </div>
+                        <div class="stats-grid" id="statsGrid">
+                            <!-- Filled by JS -->
+                        </div>
+                        <div class="section-header" style="margin-top:24px;">
+                            <h2><i class="fas fa-clock"></i> Recent Activity</h2>
+                        </div>
+                        <div class="activity-feed" id="activityFeed">
+                            <div class="empty-state">Loading activity…</div>
+                        </div>
+                    </section>
 
-      <section id="section-communication" class="section">
-        <div class="toolbar">
-          <button id="sendBulkEmail" class="btn-primary"><i class="fas fa-envelope"></i> Send Bulk Email</button>
-          <button id="createAnnouncement" class="btn-warning"><i class="fas fa-bullhorn"></i> Create Announcement</button>
-        </div>
-        <div class="comm-grid">
-          <div class="card">
-            <h4>In‑App Notification Templates</h4>
-            <div id="notificationTemplates">
-              <div class="template-item"><button class="use-template" data-template="Welcome! Get 100% bonus on first deposit.">Welcome Bonus</button></div>
-              <div class="template-item"><button class="use-template" data-template="Your withdrawal has been approved.">Withdrawal Approved</button></div>
-              <div class="template-item"><button class="use-template" data-template="New game available! Check it out.">New Game</button></div>
-              <div class="template-item"><button class="use-template" data-template="Maintenance scheduled tonight at 2 AM.">Maintenance</button></div>
-            </div>
-          </div>
-          <div class="card">
-            <h4>Announcement Banners</h4>
-            <div id="announcementBanners"></div>
-            <div class="field" style="margin-top:10px;">
-              <label>New Announcement</label>
-              <input type="text" id="announcementText" placeholder="Announcement text..." />
-              <button id="addAnnouncement" class="btn-primary">Add</button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
+                    <!-- ===== USERS ===== -->
+                    <section id="tab-users" class="tab-pane">
+                        <div class="section-header">
+                            <h2><i class="fas fa-users"></i> Player Management</h2>
+                            <button class="btn-refresh" onclick="loadAllUsers()"><i class="fas fa-sync"></i></button>
+                        </div>
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="userSearch" placeholder="Search by name or email…" oninput="renderUserList()" />
+                        </div>
+                        <div id="userList"></div>
+                    </section>
 
-  <!-- Toast container -->
-  <div id="toastContainer"></div>
+                    <!-- ===== REQUESTS ===== -->
+                    <section id="tab-requests" class="tab-pane">
+                        <div class="section-header">
+                            <h2><i class="fas fa-file-invoice"></i> Pending Requests</h2>
+                            <button class="btn-refresh" onclick="loadRequests()"><i class="fas fa-sync"></i></button>
+                        </div>
+                        <div id="requestList"></div>
+                    </section>
 
-  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
-  <script src="/js/admin.js"></script>
+                    <!-- ===== SETTINGS ===== -->
+                    <section id="tab-settings" class="tab-pane">
+                        <div class="section-header">
+                            <h2><i class="fas fa-sliders-h"></i> Site Settings</h2>
+                        </div>
+                        <div class="settings-grid">
+                            <!-- Site Controls -->
+                            <div class="setting-card">
+                                <h3>⚡ Site Controls</h3>
+                                <div class="setting-row">
+                                    <span>Deposits enabled</span>
+                                    <div class="toggle" id="toggleDeposits" onclick="toggleSetting('allowDeposits')"><div class="knob"></div></div>
+                                </div>
+                                <div class="setting-row">
+                                    <span>Withdrawals enabled</span>
+                                    <div class="toggle" id="toggleWithdraws" onclick="toggleSetting('allowWithdraws')"><div class="knob"></div></div>
+                                </div>
+                                <div class="setting-row">
+                                    <span>Referral bonus enabled</span>
+                                    <div class="toggle" id="toggleReferral" onclick="toggleSetting('referralEnabled')"><div class="knob"></div></div>
+                                </div>
+                                <div class="setting-field">
+                                    <label>Referral bonus % (referrer)</label>
+                                    <input type="number" id="settingReferralPct" min="0" max="100" step="1" />
+                                </div>
+                                <div class="setting-field">
+                                    <label>Minimum bet (৳)</label>
+                                    <input type="number" id="settingMinBet" min="1" step="1" />
+                                </div>
+                                <div class="setting-field">
+                                    <label>Support contact note</label>
+                                    <input type="text" id="settingSupportNote" placeholder="e.g. WhatsApp +880..." />
+                                </div>
+                                <button class="save-btn" onclick="saveSiteSettings()"><i class="fas fa-save"></i> Save Site Settings</button>
+                                <div id="settingsStatus" class="status-msg"></div>
+                            </div>
+
+                            <!-- Bonus Controls -->
+                            <div class="setting-card">
+                                <h3>🎁 Bonus Controls</h3>
+                                <div class="setting-row">
+                                    <span>Welcome Bonus enabled</span>
+                                    <div class="toggle" id="toggleWelcomeBonus" onclick="toggleBonusSetting('welcomeBonusEnabled')"><div class="knob"></div></div>
+                                </div>
+                                <div class="setting-field">
+                                    <label>Welcome Bonus Amount (৳)</label>
+                                    <input type="number" id="welcomeBonusAmount" min="0" step="10" value="100" />
+                                </div>
+                                <div class="setting-row">
+                                    <span>Deposit Bonus enabled</span>
+                                    <div class="toggle" id="toggleDepositBonus" onclick="toggleBonusSetting('depositBonusEnabled')"><div class="knob"></div></div>
+                                </div>
+                                <div class="setting-field">
+                                    <label>Deposit Bonus %</label>
+                                    <input type="number" id="depositBonusPercent" min="0" max="200" step="5" value="50" />
+                                </div>
+                                <div class="setting-field">
+                                    <label>Min Deposit for Bonus (৳)</label>
+                                    <input type="number" id="minDepositForBonus" min="0" step="50" value="200" />
+                                </div>
+                                <div class="setting-field">
+                                    <label>Max Bonus Amount (৳)</label>
+                                    <input type="number" id="maxBonusAmount" min="0" step="50" value="2000" />
+                                </div>
+                                <div class="setting-field">
+                                    <label>Wagering Requirement (x)</label>
+                                    <input type="number" id="wageringRequirement" min="0" step="1" value="5" />
+                                </div>
+                                <button class="save-btn" onclick="saveBonusSettings()"><i class="fas fa-save"></i> Save Bonus Settings</button>
+                                <div id="bonusStatus" class="status-msg"></div>
+                            </div>
+
+                            <!-- Rate Limiting -->
+                            <div class="setting-card">
+                                <h3>⏱ Rate Limiting</h3>
+                                <div class="setting-row">
+                                    <span>Rate Limiting enabled</span>
+                                    <div class="toggle" id="toggleRateLimit" onclick="toggleRateLimitSetting()"><div class="knob"></div></div>
+                                </div>
+                                <div class="setting-field">
+                                    <label>Max Actions per Minute</label>
+                                    <input type="number" id="rateLimitPerMinute" min="1" max="60" value="10" />
+                                </div>
+                                <div class="setting-field">
+                                    <label>Cooldown (seconds)</label>
+                                    <input type="number" id="rateLimitCooldown" min="1" max="60" value="3" />
+                                </div>
+                                <button class="save-btn" onclick="saveRateLimitSettings()"><i class="fas fa-save"></i> Save Rate Limit Settings</button>
+                                <div id="rateLimitStatus" class="status-msg"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ===== GAMES ===== -->
+                    <section id="tab-games" class="tab-pane">
+                        <div class="section-header">
+                            <h2><i class="fas fa-gamepad"></i> Game Management</h2>
+                        </div>
+                        <div id="gameList"></div>
+                        <div class="add-game">
+                            <input type="text" id="gameName" placeholder="Game name" />
+                            <input type="text" id="gameIcon" placeholder="Icon (emoji or HTML)" />
+                            <input type="text" id="gameDesc" placeholder="Description" />
+                            <button class="add-btn" onclick="addGame()"><i class="fas fa-plus"></i> Add</button>
+                        </div>
+                    </section>
+
+                    <!-- ===== BROADCAST ===== -->
+                    <section id="tab-broadcast" class="tab-pane">
+                        <div class="section-header">
+                            <h2><i class="fas fa-bullhorn"></i> Broadcast Message</h2>
+                        </div>
+                        <div class="broadcast-box">
+                            <select id="broadcastTarget">
+                                <option value="all">All players</option>
+                            </select>
+                            <textarea id="broadcastMessage" placeholder="Type your message here…"></textarea>
+                            <button class="send-btn" onclick="sendBroadcast()"><i class="fas fa-paper-plane"></i> Send Broadcast</button>
+                        </div>
+                    </section>
+                </main>
+</div>
+</div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+    <script src="/js/admin.js"></script>
 </body>
 </html>
