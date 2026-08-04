@@ -277,11 +277,10 @@
         <p>&copy; 2026 BD win777. Play responsibly.</p>
     </footer>
 
-    <!-- ===== FIREBASE AUTH CHECK ===== -->
+    <!-- ===== FIREBASE AUTH CHECK WITH TOKEN VERIFICATION ===== -->
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
     <script>
-        // Firebase config (same as main app)
         const firebaseConfig = {
             apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
             authDomain: 'kmhiu-2693c.firebaseapp.com',
@@ -292,11 +291,19 @@
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 
-        // If already logged in, go directly to dashboard
-        firebase.auth().onAuthStateChanged((user) => {
+        firebase.auth().onAuthStateChanged(async (user) => {
             if (user) {
-                window.location.href = '/dashboard';
+                try {
+                    // Force token refresh – only redirect if token is valid
+                    await user.getIdToken(true);
+                    // If we get here, the user is genuinely authenticated
+                    window.location.href = '/dashboard';
+                } catch (error) {
+                    // Token invalid or user not fully authenticated – stay on landing
+                    console.log('Not authenticated, staying on landing');
+                }
             }
+            // else: user is null – stay on landing
         });
     </script>
 </body>
