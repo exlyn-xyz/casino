@@ -1,52 +1,43 @@
 // api/bet/sell.js
-// Sell/cashout a bet before settlement
+const admin = require('firebase-admin');
+if (!admin.apps.length) {
+  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+  admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount),
+    projectId: 'kmhiu-2693c'
+  });
+}
+const db = admin.firestore();
 
 module.exports = async function handler(req, res) {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    
-    if (req.method === 'OPTIONS') {
-        return res.status(200).end();
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    const { betId, userId, sellAmount } = req.body;
+    if (!betId || !userId || !sellAmount) {
+      return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    if (req.method !== 'POST') {
-        return res.status(405).json({ error: 'Method not allowed' });
-    }
+    const betRef = db.collection('bets').doc(betId);
+    const userRef = db.collection('users').doc(userId);
 
-    try {
-        const { betId, userId } = req.body;
-        
-        if (!betId || !userId) {
-            return res.status(400).json({ 
-                success: false,
-                error: 'betId and userId are required' 
-            });
-        }
+    await db.runTransaction(async (tx) => {
+      const betDoc = await tx.get(betRef);
+      if (!betDoc.exists) throw new Error('Bet not found');
+      const bet = betDoc.data();
+      if (bet.userId !== userId) throw new Error('Not your bet');
+      if (bet.status !== 'pending') throw new Error('Bet already settled');
 
-        // In production:
-        // 1. Verify bet exists and belongs to user
-        // 2. Check if bet is still active
-        // 3. Calculate cashout value (usually less than potential payout)
-        // 4. Refund to user balance
-        // 5. Update bet status to 'cashed_out'
+      // Add sellAmount to user balance
+      tx.update(userRef, { balance: admin.firestore.FieldValue.increment(sellAmount) });
+      // Mark bet as cashed (or partially cashed – we can store cashout amount)
+      tx.update(betRef, { status: 'cashed', cashoutAmount: sellAmount });
+    });
 
-        // Mock response
-        const cashoutAmount = 75.50; // Example cashout value
-
-        res.status(200).json({
-            success: true,
-            betId: betId,
-            userId: userId,
-            cashoutAmount: cashoutAmount,
-            status: 'cashed_out',
-            message: `Bet cashed out for ${cashoutAmount.toFixed(2)} ৳`
-        });
-    } catch (error) {
-        console.error('Cashout error:', error);
-        res.status(500).json({ 
-            success: false,
-            error: 'Failed to cashout bet', 
-            details: error.message 
-        });
-    }
+    res.status(200).json({ success: true, message: 'Bet sold' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 };
