@@ -996,14 +996,14 @@ async function sendBulkEmail() {
 
     // Call your backend endpoint that uses Resend API
     try {
-        const response = await fetch('/api/email', {
+        const response = await fetch('/api/send-email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 to: emails,
                 subject: subject,
                 html: body.replace(/\n/g, '<br>'),
-                from: 'promo@bdwin777.site' // change to your verified domain
+                from: 'admin@bdwin777.site' // change to your verified domain
             })
         });
         const result = await response.json();
