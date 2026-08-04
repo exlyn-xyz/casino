@@ -138,7 +138,7 @@ app.post('*', async (req, res) => {
         verified: false
       });
 
-      const verificationLink = `https://bdwin777.site/verify?token=${token}`;
+      const verificationLink = `https://bdwin777.site/api/verify?token=${token}`;
       const subject = 'Verify your email for BD win777';
       const html = generateVerificationEmail(name || 'Player', verificationLink);
       await sendResendEmail(to, subject, html);
