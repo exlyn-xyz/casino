@@ -19,7 +19,7 @@ if (!firebase.apps.length) {
 const db = firebase.firestore();
 
 // ===== RESEND API KEY (replace with your actual key) =====
-const RESEND_API_KEY = 're_123456789'; // <-- USER MUST REPLACE
+const RESEND_API_KEY = 're_KrasF8wn_LAVd6bp6guNkR4f9tLNU4GvH'; // <-- USER MUST REPLACE
 
 // ===== STATE =====
 let adminState = {
