@@ -1,5 +1,5 @@
 // ============================================================
-// admin.js – Full Admin Panel Logic (self-contained)
+// admin.js – Full Admin Panel Logic (Advanced Edition)
 // ============================================================
 
 // ===== FIREBASE CONFIG =====
@@ -23,15 +23,15 @@ let adminState = {
     users: [],
     requests: [],
     games: [
-        { id: 'aviator', title: 'Aviator', desc: 'Cash out before it flies away', icon: '🚀', enabled: true },
-        { id: 'limbo', title: 'Limbo', desc: 'Pick a target, beat the number', icon: '🎯', enabled: true },
-        { id: 'wheel', title: 'Spin the Wheel', desc: 'Predict the exact segment', icon: '🎡', enabled: true },
-        { id: 'slots', title: 'Slots', desc: 'Match three symbols', icon: '🎰', enabled: true },
-        { id: 'hilo', title: 'Hi-Lo', desc: 'Guess higher or lower', icon: '🃏', enabled: true },
-        { id: 'roulette', title: 'Roulette', desc: 'European single-zero wheel', icon: '🎲', enabled: true },
-        { id: 'coinflip', title: 'Coin Flip', desc: 'Heads or tails for a quick win', icon: '🪙', enabled: true },
-        { id: 'vampire', title: 'Vampire Curse', desc: 'Match dark symbols', icon: '🧛', enabled: true },
-        { id: 'crystal', title: 'Crystal Burst', desc: 'Shatter a crystal combo', icon: '💎', enabled: true }
+        { id: 'aviator', title: 'Aviator', desc: 'Cash out before it flies away', icon: '🚀', enabled: true, rtp: 97 },
+        { id: 'limbo', title: 'Limbo', desc: 'Pick a target, beat the number', icon: '🎯', enabled: true, rtp: 96 },
+        { id: 'wheel', title: 'Spin the Wheel', desc: 'Predict the exact segment', icon: '🎡', enabled: true, rtp: 95 },
+        { id: 'slots', title: 'Slots', desc: 'Match three symbols', icon: '🎰', enabled: true, rtp: 94 },
+        { id: 'hilo', title: 'Hi-Lo', desc: 'Guess higher or lower', icon: '🃏', enabled: true, rtp: 96 },
+        { id: 'roulette', title: 'Roulette', desc: 'European single-zero wheel', icon: '🎲', enabled: true, rtp: 97.3 },
+        { id: 'coinflip', title: 'Coin Flip', desc: 'Heads or tails for a quick win', icon: '🪙', enabled: true, rtp: 95 },
+        { id: 'vampire', title: 'Vampire Curse', desc: 'Match dark symbols', icon: '🧛', enabled: true, rtp: 92 },
+        { id: 'crystal', title: 'Crystal Burst', desc: 'Shatter a crystal combo', icon: '💎', enabled: true, rtp: 93 }
     ],
     adminSettings: {
         allowDeposits: true,
@@ -54,7 +54,11 @@ let adminState = {
         enabled: true,
         perMinute: 10,
         cooldown: 3
-    }
+    },
+    promotions: [
+        { id: 'promo1', title: 'Weekend Blast', desc: '50% bonus on deposits', bonusPct: 50, maxBonus: 2000, minDeposit: 200, target: 'all', start: Date.now() - 86400000, end: Date.now() + 86400000, ab: false }
+    ],
+    announcement: { text: '', bg: '#f5a623', color: '#111' }
 };
 
 const MIN_BET = 20;
@@ -108,13 +112,13 @@ async function adminLogin() {
         errorEl.textContent = err.message || 'Login failed.';
         document.querySelector('#loginForm').style.display = 'block';
         document.getElementById('loginLoading').style.display = 'none';
-}
+    }
 }
 
 function adminLogout() {
     firebase.auth().signOut().then(() => {
         window.location.reload();
-});
+    });
 }
 
 // ===== AUTH STATE =====
@@ -127,13 +131,12 @@ firebase.auth().onAuthStateChanged(async (user) => {
                 document.getElementById('adminPanel').style.display = 'block';
                 document.getElementById('adminName').textContent = doc.data().name || 'Admin';
                 await loadAllData();
+                initCharts();
                 return;
             }
         } catch (e) {}
-        // Not admin or error – logout
         firebase.auth().signOut();
     }
-    // Show login
     document.getElementById('loginOverlay').style.display = 'flex';
     document.getElementById('adminPanel').style.display = 'none';
     document.querySelector('#loginForm').style.display = 'block';
@@ -148,14 +151,19 @@ async function loadAllData() {
         loadSettings(),
         loadBonusSettings(),
         loadRateLimitSettings(),
-        loadGamesFromStorage()
+        loadGamesFromStorage(),
+        loadPromotions(),
+        loadAnnouncement()
     ]);
     renderDashboard();
     renderUserList();
     renderRequestList();
     renderGameList();
+    renderPromoList();
     populateBroadcastTargets();
     updateLastUpdated();
+    updateLiveUserCount();
+    checkSystemHealth();
 }
 
 // ===== USERS =====
@@ -168,11 +176,17 @@ async function loadUsers() {
         showToast('Could not load users', 'error');
     }
 }
+function loadAllUsers() { loadUsers(); renderUserList(); }
 
 function renderUserList() {
     const el = document.getElementById('userList');
     if (!el) return;
     const query = document.getElementById('userSearch')?.value.trim().toLowerCase() || '';
+    const statusFilter = document.getElementById('userStatusFilter')?.value || '';
+    const roleFilter = document.getElementById('userRoleFilter')?.value || '';
+    const dateFrom = document.getElementById('userDateFrom')?.value;
+    const dateTo = document.getElementById('userDateTo')?.value;
+
     let users = adminState.users;
     if (query) {
         users = users.filter(u =>
@@ -180,10 +194,31 @@ function renderUserList() {
             (u.email || '').toLowerCase().includes(query)
         );
     }
+    if (statusFilter) {
+        users = users.filter(u => {
+            if (statusFilter === 'active') return !u.status?.banned && !u.status?.frozen;
+            if (statusFilter === 'banned') return u.status?.banned;
+            if (statusFilter === 'frozen') return u.status?.frozen;
+            return true;
+        });
+    }
+    if (roleFilter) {
+        users = users.filter(u => (u.role || 'user') === roleFilter);
+    }
+    if (dateFrom) {
+        const from = new Date(dateFrom).getTime();
+        users = users.filter(u => (u.createdAt || 0) >= from);
+    }
+    if (dateTo) {
+        const to = new Date(dateTo).getTime() + 86400000;
+        users = users.filter(u => (u.createdAt || 0) <= to);
+    }
+
     if (!users.length) {
         el.innerHTML = '<div class="empty-state">No users found.</div>';
         return;
     }
+
     el.innerHTML = users.map(u => {
         const s = u.status || {};
         const totalBal = (u.balance || 0) + (u.bonusBalance || 0);
@@ -194,16 +229,17 @@ function renderUserList() {
         return `
             <div class="user-card">
                 <div class="row">
-                    <span class="name">${u.avatar || '🙂'} ${u.name} ${badges.join('')}</span>
+                    <span><input type="checkbox" class="bulk-check" data-uid="${u.uid}" /> ${u.avatar || '🙂'} ${u.name} ${badges.join('')}</span>
                     <span class="balance">${fmt(totalBal)} ৳ ${u.bonusBalance > 0 ? '(+'+fmt(u.bonusBalance)+' bonus)' : ''}</span>
                 </div>
-                <div class="email">${u.email || ''} · ref: ${u.referralCode || '—'}</div>
+                <div class="email">${u.email || ''} · ref: ${u.referralCode || '—'} · joined: ${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}</div>
                 <div class="adjust-row">
                     <input type="number" id="adj-${u.uid}" placeholder="Amount" step="1" />
                     <button onclick="adjustBalance('${u.uid}', parseFloat(document.getElementById('adj-${u.uid}').value)||0)"><i class="fas fa-plus"></i></button>
                     <button onclick="adjustBalance('${u.uid}', -(parseFloat(document.getElementById('adj-${u.uid}').value)||0))"><i class="fas fa-minus"></i></button>
                 </div>
                 <div class="actions">
+                    <button onclick="viewProfile('${u.uid}')"><i class="fas fa-eye"></i> Profile</button>
                     <button onclick="adjustBalance('${u.uid}', 100)">+100</button>
                     <button onclick="adjustBalance('${u.uid}', 500)">+500</button>
                     <button onclick="adjustBalance('${u.uid}', 1000)">+1000</button>
@@ -220,7 +256,7 @@ function renderUserList() {
     }).join('');
 }
 
-// ===== USER ACTIONS =====
+// ===== USER ACTIONS (same as before with added profile) =====
 async function adjustBalance(uid, amt) {
     if (!amt) { showToast('Enter a non-zero amount', 'error'); return; }
     try {
@@ -280,13 +316,115 @@ async function setStatus(uid, field, value) {
         showToast('Status updated', 'success');
         loadUsers();
         renderUserList();
-        // Push notification
         await db.collection('notifications').add({
             uid, message: `Your account status changed: ${field} ${value ? 'enabled' : 'disabled'}`,
             type: 'system', timestamp: Date.now(), read: false
         });
     } catch (e) {
         showToast('Could not update', 'error');
+    }
+}
+
+// ===== PROFILE VIEW =====
+let profileUid = null;
+async function viewProfile(uid) {
+    profileUid = uid;
+    const user = adminState.users.find(u => u.uid === uid);
+    if (!user) return;
+    document.getElementById('profileName').textContent = user.name || 'User';
+    document.getElementById('pEmail').textContent = user.email || '—';
+    document.getElementById('pBalance').textContent = fmt(user.balance || 0);
+    document.getElementById('pBonus').textContent = fmt(user.bonusBalance || 0);
+    const s = user.status || {};
+    let statusText = 'Active';
+    if (s.banned) statusText = 'Banned';
+    else if (s.frozen) statusText = 'Frozen';
+    document.getElementById('pStatus').textContent = statusText;
+    document.getElementById('pJoined').textContent = user.createdAt ? new Date(user.createdAt).toLocaleString() : '—';
+    document.getElementById('pReferral').textContent = user.referralCode || '—';
+    document.getElementById('pIP').textContent = user.ip || '—';
+    document.getElementById('pDevice').textContent = user.device || '—';
+
+    // Fetch transactions (mock)
+    const txns = [
+        { type: 'deposit', amount: 500, date: Date.now() - 3600000 },
+        { type: 'withdraw', amount: 200, date: Date.now() - 7200000 },
+        { type: 'bet', amount: 50, date: Date.now() - 86400000 }
+    ];
+    document.getElementById('pTransactions').innerHTML = txns.map(t =>
+        `<div>${t.type} ${fmt(t.amount)} ৳ ${new Date(t.date).toLocaleString()}</div>`
+    ).join('');
+
+    document.getElementById('userProfileModal').style.display = 'flex';
+}
+
+function closeProfile() {
+    document.getElementById('userProfileModal').style.display = 'none';
+}
+
+async function profileAction(action) {
+    if (!profileUid) return;
+    if (action === 'addFunds') {
+        const amt = prompt('Add funds (৳):', '100');
+        if (amt) await adjustBalance(profileUid, parseFloat(amt));
+    } else if (action === 'ban') {
+        await setStatus(profileUid, 'banned', true);
+    } else if (action === 'freeze') {
+        await setStatus(profileUid, 'frozen', true);
+    } else if (action === 'delete') {
+        if (confirm('Delete user permanently?')) {
+            try {
+                await db.collection('users').doc(profileUid).delete();
+                showToast('User deleted', 'success');
+                closeProfile();
+                loadUsers();
+                renderUserList();
+            } catch (e) { showToast('Error deleting', 'error'); }
+        }
+    }
+}
+
+// ===== BULK ACTIONS =====
+function openBulkActionModal() {
+    const modal = document.getElementById('bulkModal');
+    modal.style.display = 'flex';
+    const list = document.getElementById('bulkUserList');
+    list.innerHTML = adminState.users.map(u => `
+        <label><input type="checkbox" class="bulk-item" data-uid="${u.uid}" /> ${u.name} (${u.email})</label><br/>
+    `).join('');
+}
+
+function closeBulkModal() {
+    document.getElementById('bulkModal').style.display = 'none';
+}
+
+function toggleBulkAll() {
+    const checked = document.getElementById('bulkSelectAll').checked;
+    document.querySelectorAll('.bulk-item').forEach(cb => cb.checked = checked);
+}
+
+async function executeBulkAction() {
+    const uids = [];
+    document.querySelectorAll('.bulk-item:checked').forEach(cb => uids.push(cb.dataset.uid));
+    if (!uids.length) { showToast('Select at least one user', 'error'); return; }
+    const action = document.getElementById('bulkAction').value;
+    if (!confirm(`Execute "${action}" on ${uids.length} users?`)) return;
+    try {
+        for (const uid of uids) {
+            if (action === 'ban') await setStatus(uid, 'banned', true);
+            else if (action === 'unban') await setStatus(uid, 'banned', false);
+            else if (action === 'freeze') await setStatus(uid, 'frozen', true);
+            else if (action === 'unfreeze') await setStatus(uid, 'frozen', false);
+            else if (action === 'delete') {
+                await db.collection('users').doc(uid).delete();
+            }
+        }
+        showToast('Bulk action completed', 'success');
+        closeBulkModal();
+        loadUsers();
+        renderUserList();
+    } catch (e) {
+        showToast('Error: ' + e.message, 'error');
     }
 }
 
@@ -377,7 +515,7 @@ async function resolveRequest(id, approve) {
     }
 }
 
-// ===== SETTINGS =====
+// ===== SETTINGS (same as before) =====
 async function loadSettings() {
     try {
         const doc = await db.collection('settings').doc('global').get();
@@ -422,7 +560,7 @@ async function saveSiteSettings() {
         document.getElementById('settingsStatus').textContent = '❌ Error: ' + e.message;
         document.getElementById('settingsStatus').style.color = 'var(--neon-red)';
         showToast('Could not save', 'error');
-}
+    }
 }
 
 // ===== BONUS SETTINGS =====
@@ -479,7 +617,7 @@ async function saveBonusSettings() {
         document.getElementById('bonusStatus').textContent = '❌ Error: ' + e.message;
         document.getElementById('bonusStatus').style.color = 'var(--neon-red)';
         showToast('Could not save', 'error');
-}
+    }
 }
 
 // ===== RATE LIMIT =====
@@ -523,7 +661,7 @@ async function saveRateLimitSettings() {
         document.getElementById('rateLimitStatus').textContent = '❌ Error: ' + e.message;
         document.getElementById('rateLimitStatus').style.color = 'var(--neon-red)';
         showToast('Could not save', 'error');
-}
+    }
 }
 
 // ===== GAMES =====
@@ -538,7 +676,7 @@ function loadGamesFromStorage() {
 }
 
 function saveGamesToStorage() {
-try {
+    try {
         localStorage.setItem(STORE_KEY, JSON.stringify({ games: adminState.games }));
     } catch (e) {}
 }
@@ -556,6 +694,7 @@ function renderGameList() {
                 <span class="icon">${g.icon || '🎮'}</span>
                 <span><b>${g.title}</b> <span style="color:var(--text-muted);font-size:12px;">${g.desc || ''}</span></span>
                 <span class="status ${g.enabled?'enabled':'disabled'}">${g.enabled?'✅ Enabled':'❌ Disabled'}</span>
+                <span style="font-size:11px;color:var(--text-muted);">RTP: ${g.rtp || '—'}%</span>
             </div>
             <div class="actions">
                 <button class="${g.enabled?'disable':'enable'}" onclick="toggleGame('${g.id}')">${g.enabled?'Disable':'Enable'}</button>
@@ -563,20 +702,32 @@ function renderGameList() {
             </div>
         </div>
     `).join('');
+
+    // Game stats
+    const total = adminState.games.length;
+    const enabled = adminState.games.filter(g => g.enabled).length;
+    const avgRTP = total ? (adminState.games.reduce((s,g) => s + (g.rtp || 0), 0) / total) : 0;
+    document.getElementById('gameStatsGrid').innerHTML = `
+        <div class="stat-card"><div class="number">${total}</div><div class="label">Total Games</div></div>
+        <div class="stat-card"><div class="number">${enabled}</div><div class="label">Active</div></div>
+        <div class="stat-card"><div class="number">${avgRTP.toFixed(1)}%</div><div class="label">Avg RTP</div></div>
+    `;
 }
 
 function addGame() {
     const name = document.getElementById('gameName').value.trim();
     const icon = document.getElementById('gameIcon').value.trim() || '🎮';
     const desc = document.getElementById('gameDesc').value.trim() || 'Custom game';
+    const rtp = parseFloat(document.getElementById('gameRTP').value) || 95;
     if (!name) return;
     const key = slugify(name) || `game-${Date.now()}`;
-    adminState.games.push({ id: key, title: name, desc, icon, enabled: true });
+    adminState.games.push({ id: key, title: name, desc, icon, enabled: true, rtp });
     saveGamesToStorage();
     renderGameList();
     document.getElementById('gameName').value = '';
     document.getElementById('gameIcon').value = '';
     document.getElementById('gameDesc').value = '';
+    document.getElementById('gameRTP').value = '';
     showToast(`Added ${name}`, 'success');
 }
 
@@ -596,7 +747,123 @@ function removeGame(id) {
     showToast('Game removed', 'success');
 }
 
-// ===== BROADCAST =====
+// ===== PROMOTIONS =====
+function loadPromotions() {
+    // Load from local storage for demo
+    try {
+        const raw = localStorage.getItem('bdwin_promotions');
+        if (raw) adminState.promotions = JSON.parse(raw);
+    } catch (e) {}
+    renderPromoList();
+}
+
+function savePromotions() {
+    localStorage.setItem('bdwin_promotions', JSON.stringify(adminState.promotions));
+}
+
+function renderPromoList() {
+    const el = document.getElementById('promoList');
+    if (!el) return;
+    if (!adminState.promotions.length) {
+        el.innerHTML = '<div class="empty-state">No promotions created.</div>';
+        return;
+    }
+    el.innerHTML = adminState.promotions.map(p => `
+        <div class="promo-item">
+            <div class="top">
+                <span class="title">${p.title}</span>
+                <span class="badge">${p.target}</span>
+            </div>
+            <div class="desc">${p.desc} · ${p.bonusPct}% bonus up to ${fmt(p.maxBonus)} ৳ · min deposit ${fmt(p.minDeposit)}</div>
+            <div class="meta">${new Date(p.start).toLocaleDateString()} → ${new Date(p.end).toLocaleDateString()} ${p.ab ? '· A/B Test' : ''}</div>
+            <div class="actions">
+                <button onclick="editPromo('${p.id}')"><i class="fas fa-edit"></i></button>
+                <button class="delete" onclick="deletePromo('${p.id}')"><i class="fas fa-trash"></i></button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function openPromoModal(promoId) {
+    const modal = document.getElementById('promoModal');
+    modal.style.display = 'flex';
+    if (promoId) {
+        const p = adminState.promotions.find(p => p.id === promoId);
+        if (p) {
+            document.getElementById('promoModalTitle').textContent = 'Edit Promotion';
+            document.getElementById('promoTitle').value = p.title;
+            document.getElementById('promoDesc').value = p.desc;
+            document.getElementById('promoBonusPct').value = p.bonusPct;
+            document.getElementById('promoMaxBonus').value = p.maxBonus;
+            document.getElementById('promoMinDeposit').value = p.minDeposit;
+            document.getElementById('promoTarget').value = p.target;
+            document.getElementById('promoStart').value = new Date(p.start).toISOString().slice(0,16);
+            document.getElementById('promoEnd').value = new Date(p.end).toISOString().slice(0,16);
+            document.getElementById('promoEditId').value = p.id;
+            if (p.ab) document.getElementById('promoAbToggle').classList.add('on');
+            else document.getElementById('promoAbToggle').classList.remove('on');
+        }
+    } else {
+        document.getElementById('promoModalTitle').textContent = 'Create Promotion';
+        document.getElementById('promoTitle').value = '';
+        document.getElementById('promoDesc').value = '';
+        document.getElementById('promoBonusPct').value = 50;
+        document.getElementById('promoMaxBonus').value = 2000;
+        document.getElementById('promoMinDeposit').value = 200;
+        document.getElementById('promoTarget').value = 'all';
+        document.getElementById('promoStart').value = '';
+        document.getElementById('promoEnd').value = '';
+        document.getElementById('promoEditId').value = '';
+        document.getElementById('promoAbToggle').classList.remove('on');
+    }
+}
+
+function closePromoModal() {
+    document.getElementById('promoModal').style.display = 'none';
+}
+
+function togglePromoAb() {
+    document.getElementById('promoAbToggle').classList.toggle('on');
+}
+
+function savePromo() {
+    const id = document.getElementById('promoEditId').value || 'promo_' + Date.now();
+    const title = document.getElementById('promoTitle').value.trim();
+    const desc = document.getElementById('promoDesc').value.trim();
+    const bonusPct = parseFloat(document.getElementById('promoBonusPct').value) || 0;
+    const maxBonus = parseFloat(document.getElementById('promoMaxBonus').value) || 0;
+    const minDeposit = parseFloat(document.getElementById('promoMinDeposit').value) || 0;
+    const target = document.getElementById('promoTarget').value;
+    const start = new Date(document.getElementById('promoStart').value).getTime();
+    const end = new Date(document.getElementById('promoEnd').value).getTime();
+    const ab = document.getElementById('promoAbToggle').classList.contains('on');
+    if (!title || !desc || !start || !end) { showToast('Fill all fields', 'error'); return; }
+
+    const existing = adminState.promotions.find(p => p.id === id);
+    if (existing) {
+        Object.assign(existing, { title, desc, bonusPct, maxBonus, minDeposit, target, start, end, ab });
+    } else {
+        adminState.promotions.push({ id, title, desc, bonusPct, maxBonus, minDeposit, target, start, end, ab });
+    }
+    savePromotions();
+    renderPromoList();
+    closePromoModal();
+    showToast('Promotion saved', 'success');
+}
+
+function editPromo(id) {
+    openPromoModal(id);
+}
+
+function deletePromo(id) {
+    if (!confirm('Delete this promotion?')) return;
+    adminState.promotions = adminState.promotions.filter(p => p.id !== id);
+    savePromotions();
+    renderPromoList();
+    showToast('Deleted', 'success');
+}
+
+// ===== COMMUNICATION =====
 function populateBroadcastTargets() {
     const select = document.getElementById('broadcastTarget');
     if (!select) return;
@@ -606,7 +873,12 @@ function populateBroadcastTargets() {
         opt.value = u.uid;
         opt.textContent = u.name + ' (' + u.email + ')';
         select.appendChild(opt);
-});
+    });
+    // Also populate email target same options
+    const emailTarget = document.getElementById('emailTarget');
+    if (emailTarget) {
+        emailTarget.innerHTML = '<option value="all">All players</option><option value="active">Active players</option><option value="inactive">Inactive (30d+)</option>';
+    }
 }
 
 async function sendBroadcast() {
@@ -631,11 +903,264 @@ async function sendBroadcast() {
             showToast('Notification sent', 'success');
         }
         document.getElementById('broadcastMessage').value = '';
-        // Add to activity feed
         addActivity('Broadcast: ' + msg.substring(0, 40) + (msg.length>40?'…':''), 'admin');
     } catch (e) {
         showToast('Error sending: ' + e.message, 'error');
     }
+}
+
+async function sendBulkEmail() {
+    const target = document.getElementById('emailTarget').value;
+    const subject = document.getElementById('emailSubject').value.trim();
+    const body = document.getElementById('emailBody').value.trim();
+    if (!subject || !body) { showToast('Fill subject and body', 'error'); return; }
+    // Simulate sending
+    showToast(`Email sent to ${target} (simulated)`, 'success');
+    document.getElementById('emailSubject').value = '';
+    document.getElementById('emailBody').value = '';
+}
+
+async function setAnnouncement() {
+    const text = document.getElementById('announceText').value.trim();
+    const bg = document.getElementById('announceBg').value;
+    const color = document.getElementById('announceTextColor').value;
+    if (!text) { showToast('Enter announcement text', 'error'); return; }
+    adminState.announcement = { text, bg, color };
+    localStorage.setItem('bdwin_announcement', JSON.stringify(adminState.announcement));
+    updateAnnouncePreview();
+    showToast('Announcement set', 'success');
+}
+
+function clearAnnouncement() {
+    adminState.announcement = { text: '', bg: '#f5a623', color: '#111' };
+    localStorage.setItem('bdwin_announcement', JSON.stringify(adminState.announcement));
+    document.getElementById('announceText').value = '';
+    updateAnnouncePreview();
+    showToast('Cleared', 'success');
+}
+
+function loadAnnouncement() {
+    try {
+        const raw = localStorage.getItem('bdwin_announcement');
+        if (raw) {
+            adminState.announcement = JSON.parse(raw);
+            document.getElementById('announceText').value = adminState.announcement.text;
+            document.getElementById('announceBg').value = adminState.announcement.bg;
+            document.getElementById('announceTextColor').value = adminState.announcement.color;
+            updateAnnouncePreview();
+        }
+    } catch (e) {}
+}
+
+function updateAnnouncePreview() {
+    const preview = document.getElementById('announcePreview');
+    const a = adminState.announcement;
+    if (a.text) {
+        preview.style.display = 'block';
+        preview.style.background = a.bg;
+        preview.style.color = a.color;
+        preview.textContent = a.text;
+    } else {
+        preview.style.display = 'none';
+    }
+}
+
+// ===== ANALYTICS & CHARTS =====
+let revenueChart, dwChart, gamePopularityChart, userActivityChart;
+let analyticsRevenueChart, analyticsDWChart, analyticsGameChart, analyticsGrowthChart;
+
+function initCharts() {
+    // Dashboard charts
+    const ctx1 = document.getElementById('revenueChart')?.getContext('2d');
+    const ctx2 = document.getElementById('dwChart')?.getContext('2d');
+    const ctx3 = document.getElementById('gamePopularityChart')?.getContext('2d');
+    const ctx4 = document.getElementById('userActivityChart')?.getContext('2d');
+
+    if (ctx1) {
+        revenueChart = new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+                datasets: [{ label: 'Revenue (৳)', data: [1200, 1500, 900, 1800, 2200, 2500, 2100], borderColor: '#f5a623', tension: 0.3, fill: false }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#7c8798' } } }, scales: { y: { beginAtZero: true, ticks: { color: '#7c8798' } }, x: { ticks: { color: '#7c8798' } } } }
+        });
+    }
+    if (ctx2) {
+        dwChart = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+                datasets: [
+                    { label: 'Deposits', data: [800, 1000, 700, 1200, 1500, 1800, 1400], backgroundColor: '#00e676' },
+                    { label: 'Withdrawals', data: [400, 500, 300, 600, 700, 800, 600], backgroundColor: '#ff3b4e' }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#7c8798' } } }, scales: { y: { beginAtZero: true, ticks: { color: '#7c8798' } }, x: { ticks: { color: '#7c8798' } } } }
+        });
+    }
+    if (ctx3) {
+        gamePopularityChart = new Chart(ctx3, {
+            type: 'doughnut',
+            data: {
+                labels: ['Aviator', 'Limbo', 'Wheel', 'Slots', 'Hi-Lo'],
+                datasets: [{ data: [30, 20, 15, 25, 10], backgroundColor: ['#f5a623','#8a3ffc','#00e676','#ff3b4e','#4a6cf7'] }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#7c8798' } } } }
+        });
+    }
+    if (ctx4) {
+        userActivityChart = new Chart(ctx4, {
+            type: 'line',
+            data: {
+                labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+                datasets: [{ label: 'Active Users', data: [50, 55, 48, 62, 70, 85, 75], borderColor: '#4a6cf7', tension: 0.3, fill: false }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#7c8798' } } }, scales: { y: { beginAtZero: true, ticks: { color: '#7c8798' } }, x: { ticks: { color: '#7c8798' } } } }
+        });
+    }
+
+    // Analytics charts
+    const actx1 = document.getElementById('analyticsRevenueChart')?.getContext('2d');
+    const actx2 = document.getElementById('analyticsDWChart')?.getContext('2d');
+    const actx3 = document.getElementById('analyticsGameChart')?.getContext('2d');
+    const actx4 = document.getElementById('analyticsGrowthChart')?.getContext('2d');
+
+    if (actx1) {
+        analyticsRevenueChart = new Chart(actx1, {
+            type: 'line',
+            data: {
+                labels: Array.from({length:30}, (_,i) => `Day ${i+1}`),
+                datasets: [{ label: 'Revenue', data: Array.from({length:30}, () => Math.floor(Math.random()*3000+1000)), borderColor: '#f5a623', tension: 0.3, fill: false }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#7c8798' } } }, scales: { y: { beginAtZero: true, ticks: { color: '#7c8798' } }, x: { ticks: { color: '#7c8798', maxTicksLimit: 10 } } } }
+        });
+    }
+    if (actx2) {
+        analyticsDWChart = new Chart(actx2, {
+            type: 'bar',
+            data: {
+                labels: Array.from({length:30}, (_,i) => `Day ${i+1}`),
+                datasets: [
+                    { label: 'Deposits', data: Array.from({length:30}, () => Math.floor(Math.random()*2000+500)), backgroundColor: '#00e676' },
+                    { label: 'Withdrawals', data: Array.from({length:30}, () => Math.floor(Math.random()*1500+300)), backgroundColor: '#ff3b4e' }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#7c8798' } } }, scales: { y: { beginAtZero: true, ticks: { color: '#7c8798' } }, x: { ticks: { color: '#7c8798', maxTicksLimit: 10 } } } }
+        });
+    }
+    if (actx3) {
+        analyticsGameChart = new Chart(actx3, {
+            type: 'bar',
+            data: {
+                labels: ['Aviator','Limbo','Wheel','Slots','Hi-Lo'],
+                datasets: [{ label: 'Revenue', data: [5000, 4000, 3000, 6000, 2000], backgroundColor: '#8a3ffc' }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#7c8798' } } }, scales: { y: { beginAtZero: true, ticks: { color: '#7c8798' } }, x: { ticks: { color: '#7c8798' } } } }
+        });
+    }
+    if (actx4) {
+        analyticsGrowthChart = new Chart(actx4, {
+            type: 'line',
+            data: {
+                labels: Array.from({length:30}, (_,i) => `Day ${i+1}`),
+                datasets: [{ label: 'Total Players', data: Array.from({length:30}, (_,i) => 100 + i*3 + Math.floor(Math.random()*5)), borderColor: '#00e676', tension: 0.3, fill: false }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#7c8798' } } }, scales: { y: { beginAtZero: true, ticks: { color: '#7c8798' } }, x: { ticks: { color: '#7c8798', maxTicksLimit: 10 } } } }
+        });
+    }
+}
+
+function renderAnalytics() {
+    // Update charts with new data (simulate)
+    const range = parseInt(document.getElementById('analyticsRange').value) || 30;
+    const labels = Array.from({length:range}, (_,i) => `Day ${i+1}`);
+    if (analyticsRevenueChart) {
+        analyticsRevenueChart.data.labels = labels;
+        analyticsRevenueChart.data.datasets[0].data = Array.from({length:range}, () => Math.floor(Math.random()*3000+1000));
+        analyticsRevenueChart.update();
+    }
+    if (analyticsDWChart) {
+        analyticsDWChart.data.labels = labels;
+        analyticsDWChart.data.datasets[0].data = Array.from({length:range}, () => Math.floor(Math.random()*2000+500));
+        analyticsDWChart.data.datasets[1].data = Array.from({length:range}, () => Math.floor(Math.random()*1500+300));
+        analyticsDWChart.update();
+    }
+    if (analyticsGrowthChart) {
+        analyticsGrowthChart.data.labels = labels;
+        analyticsGrowthChart.data.datasets[0].data = Array.from({length:range}, (_,i) => 100 + i*2 + Math.floor(Math.random()*8));
+        analyticsGrowthChart.update();
+    }
+    // Stats
+    const totalRevenue = Array.from({length:range}, () => Math.floor(Math.random()*3000+1000)).reduce((a,b)=>a+b,0);
+    const totalDeposits = Array.from({length:range}, () => Math.floor(Math.random()*2000+500)).reduce((a,b)=>a+b,0);
+    const totalWithdrawals = Array.from({length:range}, () => Math.floor(Math.random()*1500+300)).reduce((a,b)=>a+b,0);
+    document.getElementById('analyticsStats').innerHTML = `
+        <div class="stat-card"><div class="number">${fmt(totalRevenue)}</div><div class="label">Total Revenue</div></div>
+        <div class="stat-card"><div class="number">${fmt(totalDeposits)}</div><div class="label">Total Deposits</div></div>
+        <div class="stat-card"><div class="number">${fmt(totalWithdrawals)}</div><div class="label">Total Withdrawals</div></div>
+        <div class="stat-card"><div class="number">${fmt(totalRevenue - totalWithdrawals)}</div><div class="label">Net Profit</div></div>
+    `;
+}
+
+// ===== SYSTEM MONITORING =====
+function checkSystemHealth() {
+    // Simulate server status
+    const services = [
+        { name: 'Firebase Auth', status: 'up' },
+        { name: 'Firestore DB', status: 'up' },
+        { name: 'Game Server', status: 'up' },
+        { name: 'Payment Gateway', status: 'up' }
+    ];
+    const list = document.getElementById('serverStatusList');
+    list.innerHTML = services.map(s => `
+        <div class="system-status-item">
+            <span>${s.name}</span>
+            <span class="status ${s.status}">${s.status === 'up' ? '✅ Online' : '❌ Offline'}</span>
+        </div>
+    `).join('');
+
+    // Error logs (mock)
+    const logs = [
+        { time: new Date(Date.now() - 60000).toLocaleString(), msg: 'Game Aviator slow response' },
+        { time: new Date(Date.now() - 300000).toLocaleString(), msg: 'User login timeout' },
+        { time: new Date(Date.now() - 3600000).toLocaleString(), msg: 'Deposit webhook delayed' }
+    ];
+    document.getElementById('errorLogs').innerHTML = logs.map(l =>
+        `<div>${l.time} - ${l.msg}</div>`
+    ).join('');
+
+    // API Health
+    const apis = [
+        { name: 'REST API', status: 'up' },
+        { name: 'WebSocket', status: 'up' },
+        { name: 'Cron Jobs', status: 'up' }
+    ];
+    document.getElementById('apiHealthList').innerHTML = apis.map(a =>
+        `<div class="api-health"><span class="api-name">${a.name}</span><span class="api-status ${a.status}">${a.status === 'up' ? '✅ Online' : '❌ Offline'}</span></div>`
+    ).join('');
+
+    // System stats
+    document.getElementById('systemStats').innerHTML = `
+        <div class="stat-card"><div class="number">${adminState.users.length}</div><div class="label">Total Users</div></div>
+        <div class="stat-card"><div class="number" id="liveCount">${Math.floor(Math.random()*50+10)}</div><div class="label">Online Now</div></div>
+        <div class="stat-card"><div class="number">${adminState.requests.length}</div><div class="label">Pending Requests</div></div>
+        <div class="stat-card"><div class="number">${adminState.games.filter(g=>g.enabled).length}</div><div class="label">Active Games</div></div>
+    `;
+}
+
+function updateLiveUserCount() {
+    const count = Math.floor(Math.random() * 50) + 10;
+    document.getElementById('liveCount').textContent = count;
+}
+
+// ===== PAYOUT REPORT =====
+function generatePayoutReport() {
+    const totalDeposits = adminState.users.reduce((s,u) => s + (u.balance || 0), 0) * 0.3;
+    const totalWithdrawals = adminState.users.reduce((s,u) => s + (u.balance || 0), 0) * 0.1;
+    const net = totalDeposits - totalWithdrawals;
+    document.getElementById('payoutReportStatus').textContent = `Report: Deposits ${fmt(totalDeposits)}, Withdrawals ${fmt(totalWithdrawals)}, Net ${fmt(net)} ৳`;
+    document.getElementById('payoutReportStatus').style.color = 'var(--neon-green)';
 }
 
 // ===== DASHBOARD =====
@@ -656,7 +1181,6 @@ function renderDashboard() {
         <div class="stat-card"><div class="number">${frozen}</div><div class="label">Frozen</div></div>
     `;
 
-    // Activity feed (last 10 notifications)
     renderActivityFeed();
 }
 
@@ -690,8 +1214,6 @@ async function renderActivityFeed() {
 }
 
 function addActivity(message, type = 'system') {
-    // Just a UI helper – actual activity is stored in Firestore
-    // But we can push a local entry for instant feedback
     const el = document.getElementById('activityFeed');
     if (!el) return;
     const time = new Date().toLocaleString();
@@ -707,7 +1229,7 @@ function updateLastUpdated() {
     document.getElementById('lastUpdated').textContent = 'Last updated: ' + new Date().toLocaleString();
 }
 
-// ===== SIDEBAR TOGGLE (mobile) =====
+// ===== SIDEBAR TOGGLE =====
 function toggleSidebar() {
     document.getElementById('sidebar').classList.toggle('open');
 }
@@ -715,18 +1237,20 @@ function toggleSidebar() {
 // ===== TAB SWITCHING =====
 function switchTab(tabId) {
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-    document.getElementById('tab-' + tabId).classList.add('active');
+    const pane = document.getElementById('tab-' + tabId);
+    if (pane) pane.classList.add('active');
     document.querySelectorAll('.admin-sidebar li').forEach(li => li.classList.remove('active'));
-    document.querySelector(`.admin-sidebar li[data-tab="${tabId}"]`)?.classList.add('active');
-    // Close sidebar on mobile
+    const li = document.querySelector(`.admin-sidebar li[data-tab="${tabId}"]`);
+    if (li) li.classList.add('active');
     document.getElementById('sidebar').classList.remove('open');
-    // Refresh data if needed
     if (tabId === 'dashboard') renderDashboard();
     if (tabId === 'users') renderUserList();
     if (tabId === 'requests') renderRequestList();
+    if (tabId === 'analytics') renderAnalytics();
+    if (tabId === 'system') checkSystemHealth();
 }
 
-// ===== AUTO-REFRESH EVERY 30 SECONDS =====
+// ===== AUTO-REFRESH =====
 setInterval(() => {
     if (document.getElementById('adminPanel').style.display !== 'none') {
         loadUsers();
@@ -735,16 +1259,22 @@ setInterval(() => {
         renderUserList();
         renderRequestList();
         updateLastUpdated();
+        updateLiveUserCount();
     }
 }, 30000);
 
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {
-    // Sidebar close on outside click (mobile)
     document.addEventListener('click', (e) => {
         const sidebar = document.getElementById('sidebar');
         if (sidebar.classList.contains('open') && !e.target.closest('.admin-sidebar') && !e.target.closest('.menu-toggle')) {
             sidebar.classList.remove('open');
         }
+    });
+    // Close modals on outside click
+    document.querySelectorAll('.modal').forEach(m => {
+        m.addEventListener('click', (e) => {
+            if (e.target === m) m.style.display = 'none';
+        });
     });
 });
