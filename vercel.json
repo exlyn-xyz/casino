@@ -12,7 +12,8 @@
     }
   ],
   "routes": [
-    { "src": "/sportsbook", "dest": "/public/sportsbook.html" },
+    { "source": "/login", "destination": "/public/login.html" },
+    { "source": "/register", "destination": "/public/register.html" },
     { "src": "/api/odds","dest": "/api/odds/*.js" },
     { "src": "/admin", "dest": "/public/admin.html" },
     { "src": "/api/(.*)", "dest": "/api/$1" },
