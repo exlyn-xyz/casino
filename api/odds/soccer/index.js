@@ -9,7 +9,7 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
 
   try {
-    const { region = 'eu', markets = 'h2h,totals,spreads,outrights,player_props' } = req.query;
+    const { region = 'eu', markets = 'h2h,totals,spreads' } = req.query;
     
     // The Odds API sport key for soccer is 'soccer' (or 'soccer_epl' for specific leagues)
     // We'll use the generic 'soccer' to get all leagues
