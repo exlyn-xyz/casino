@@ -1,0 +1,24 @@
+{
+    "name": "BD win777",
+    "short_name": "BD win777",
+    "description": "Play exciting casino games with provably fair RNG.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#0a0c10",
+    "theme_color": "#f5a623",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "/logo.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
