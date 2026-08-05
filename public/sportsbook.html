@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>Sportsbook – BD win777</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/sportsbook.css" />
+</head>
+<body>
+    <div id="sb-app">
+        <!-- Top Navigation (same as index) -->
+        <div class="topbar sb-topbar">
+            <div class="brand" onclick="window.location.href='/'">
+                <img class="brandLogo" src="/logo.png" alt="BD win777" />BD win777
+            </div>
+            <div class="topRight">
+                <div class="whoami" onclick="window.location.href='/'">
+                    <div class="av" id="sbWhoAv"><i class="fa-solid fa-user"></i></div>
+                    <span id="sbWhoName">Guest</span>
+                </div>
+                <div class="bdtBadge" id="sbBalance">0.00 ৳</div>
+                <button class="iconBtn" onclick="window.location.href='/'"><i class="fa-solid fa-home"></i></button>
+            </div>
+        </div>
+
+        <!-- Main Sportsbook Layout -->
+        <div class="sb-main">
+            <!-- Left Sidebar: Sports -->
+            <aside class="sb-sidebar" id="sbSidebar">
+                <div class="sb-sport-list" id="sportList">
+                    <!-- Dynamically loaded -->
+                </div>
+            </aside>
+
+            <!-- Center: Events & Odds -->
+            <section class="sb-events" id="sbEvents">
+                <div class="sb-event-header">
+                    <h2 id="sbSportTitle">Football</h2>
+                    <span id="sbEventCount">0 events</span>
+                </div>
+                <div class="sb-event-list" id="eventList">
+                    <!-- Events rendered here -->
+                </div>
+            </section>
+
+            <!-- Right: Bet Slip -->
+            <aside class="sb-betslip" id="sbBetSlip">
+                <div class="sb-betslip-header">
+                    <h3>Bet Slip</h3>
+                    <button class="sb-clear-btn" onclick="clearBetSlip()">Clear</button>
+                </div>
+                <div class="sb-selections" id="betSelections">
+                    <p class="sb-empty">No selections added</p>
+                </div>
+                <div class="sb-betslip-footer">
+                    <div class="sb-bet-type">
+                        <label>Bet type:</label>
+                        <select id="betType" onchange="updatePayout()">
+                            <option value="single">Single</option>
+                            <option value="double">Double</option>
+                            <option value="triple">Triple</option>
+                            <option value="accumulator">Accumulator</option>
+                        </select>
+                    </div>
+                    <div class="sb-stake-row">
+                        <label>Stake (৳):</label>
+                        <input type="number" id="stakeInput" min="20" step="10" value="20" oninput="updatePayout()" />
+                    </div>
+                    <div class="sb-odds-row">
+                        <span>Total odds: <b id="totalOdds">0.00</b></span>
+                        <span>Potential payout: <b id="potentialPayout">0.00</b> ৳</span>
+                    </div>
+                    <button class="sb-place-btn" id="placeBetBtn" onclick="placeBet()">Place Bet</button>
+                    <div id="betStatus" class="sb-status"></div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Confirmation modal (for odds change) -->
+        <div class="sb-modal" id="oddsConfirmModal" style="display:none;">
+            <div class="sb-modal-content">
+                <h3>Odds have changed</h3>
+                <p>New odds: <span id="newOddsDisplay"></span></p>
+                <p>Your payout will be: <span id="newPayoutDisplay"></span> ৳</p>
+                <button id="confirmBetBtn" class="sb-confirm-btn">Accept & Place</button>
+                <button id="cancelBetBtn" class="sb-cancel-btn">Cancel</button>
+            </div>
+        </div>
+
+        <div class="toast" id="sbToast"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+    <script src="/js/sportsbook.js"></script>
+</body>
+</html>
