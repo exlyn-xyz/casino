@@ -122,6 +122,28 @@ function renderTurnstile() {
     }
   });
 }
+async function verifyTurnstile(token) {
+  if (!token) {
+    showToast('Please complete the CAPTCHA.', 'error');
+    return false;
+  }
+  try {
+    const res = await fetch('/api/verify-captcha', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      showToast('CAPTCHA verification failed. Please try again.', 'error');
+      return false;
+    }
+    return true;
+  } catch (e) {
+    showToast('Could not verify CAPTCHA. Please try again.', 'error');
+    return false;
+  }
+}
 
 function renderAuthForm() {
     const el = document.getElementById('authForm');
