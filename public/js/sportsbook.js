@@ -1,5 +1,5 @@
 // ============================================================
-// sportsbook.js – Full client with all markets and history
+// sportsbook.js – Full client with all features
 // ============================================================
 
 // Firebase setup
@@ -20,8 +20,9 @@ let userData = null;
 let selectedSport = 'soccer_epl';
 let events = [];
 let betSlip = [];
-let expandedEventId = null;
 let pendingBet = null;
+let loadedBetData = null;
+let currentTab = 'prematch';
 
 // DOM refs
 const sportListEl = document.getElementById('sportList');
@@ -117,6 +118,10 @@ async function apiFetch(endpoint, options = {}) {
 async function loadSports() {
     try {
         const sports = await apiFetch('events');
+        if (sports.length === 0) {
+            sportListEl.innerHTML = '<div class="sb-empty">No sports available</div>';
+            return;
+        }
         sportListEl.innerHTML = sports.map(s => `
             <div class="sb-sport-item ${s.key === selectedSport ? 'active' : ''}"
                  data-sport="${s.key}"
@@ -144,11 +149,13 @@ function selectSport(sportKey) {
 async function loadEvents(sportKey) {
     try {
         const data = await apiFetch(`events?sport=${sportKey}`);
-        events = data;
-        document.getElementById('sbEventCount').textContent = data.length + ' events';
-        renderEvents(data);
+        events = data || [];
+        document.getElementById('sbEventCount').textContent = events.length + ' events';
+        renderEvents(events);
     } catch (e) {
         showToast('Failed to load events', 'error');
+        events = [];
+        renderEvents([]);
     }
 }
 
@@ -159,21 +166,15 @@ function renderEvents(events) {
     }
     eventListEl.innerHTML = events.map(ev => {
         const h2h = ev.odds.find(m => m.key === 'h2h');
-        const spreads = ev.odds.find(m => m.key === 'spreads');
-        const totals = ev.odds.find(m => m.key === 'totals');
-
         const homeOdd = h2h?.outcomes.find(o => o.name === ev.homeTeam)?.price || '-';
         const awayOdd = h2h?.outcomes.find(o => o.name === ev.awayTeam)?.price || '-';
         const drawOdd = h2h?.outcomes.find(o => o.name === 'Draw')?.price || '-';
 
         return `
             <div class="sb-event-card" data-event="${ev.id}">
-                <div class="sb-event-info" style="flex:1;">
-                    <div class="teams">
-                        <span style="cursor:pointer;" onclick="toggleExpand('${ev.id}')">
-                            <i class="fas fa-chevron-down" id="expandIcon_${ev.id}"></i>
-                            ${ev.awayTeam} vs ${ev.homeTeam}
-                        </span>
+                <div class="sb-event-info">
+                    <div class="teams" onclick="openEventDetail('${ev.id}')">
+                        ${ev.awayTeam} vs ${ev.homeTeam}
                     </div>
                     <div class="league">${ev.sportKey}</div>
                 </div>
@@ -184,7 +185,7 @@ function renderEvents(events) {
                             onclick="addSelection('${ev.id}','Draw','h2h',${drawOdd},'Draw')">${drawOdd}</button>
                     <button class="sb-odd-btn ${isSelected(ev.id, 'h2h', ev.awayTeam) ? 'selected' : ''}" 
                             onclick="addSelection('${ev.id}','${ev.awayTeam}','h2h',${awayOdd},'${ev.awayTeam}')">${awayOdd}</button>
-                    <button class="expand-toggle" onclick="toggleExpand('${ev.id}')"><i class="fas fa-plus-circle"></i></button>
+                    <button class="expand-toggle" onclick="event.stopPropagation();toggleExpand('${ev.id}')"><i class="fas fa-plus-circle"></i></button>
                 </div>
                 <div class="sb-expanded-markets" id="expand_${ev.id}"></div>
             </div>
@@ -196,7 +197,7 @@ function isSelected(eventId, marketKey, team) {
     return betSlip.some(s => s.eventId === eventId && s.marketKey === marketKey && s.team === team);
 }
 
-// ===== EXPAND / COLLAPSE =====
+// ===== EXPAND / COLLAPSE (in-line markets) =====
 function toggleExpand(eventId) {
     const container = document.getElementById(`expand_${eventId}`);
     if (!container) return;
@@ -204,18 +205,14 @@ function toggleExpand(eventId) {
     if (isOpen) {
         container.classList.remove('open');
         container.innerHTML = '';
-        document.getElementById(`expandIcon_${eventId}`).className = 'fas fa-chevron-down';
         return;
     }
+    // Close others
     document.querySelectorAll('.sb-expanded-markets.open').forEach(el => {
         el.classList.remove('open');
         el.innerHTML = '';
     });
-    document.querySelectorAll('.expand-toggle i').forEach(icon => {
-        icon.className = 'fas fa-chevron-down';
-    });
     container.classList.add('open');
-    document.getElementById(`expandIcon_${eventId}`).className = 'fas fa-chevron-up';
 
     const ev = events.find(e => e.id === eventId);
     if (!ev) return;
@@ -237,6 +234,52 @@ function toggleExpand(eventId) {
     container.innerHTML = html;
 }
 
+// ===== EVENT DETAIL MODAL (full markets) =====
+function openEventDetail(eventId) {
+    const ev = events.find(e => e.id === eventId);
+    if (!ev) return;
+    document.getElementById('eventDetailTitle').textContent = `${ev.awayTeam} vs ${ev.homeTeam}`;
+    let html = '';
+    ev.odds.forEach(market => {
+        const marketName = market.key.toUpperCase();
+        html += `<div style="margin:8px 0;background:var(--bg-panel2);border-radius:6px;padding:10px;">`;
+        html += `<h4 style="color:var(--gold);margin:0 0 6px;">${marketName}</h4>`;
+        market.outcomes.forEach(outcome => {
+            const label = outcome.name;
+            const price = outcome.price;
+            if (price) {
+                const selected = isSelected(eventId, market.key, label);
+                html += `<button class="sb-odd-btn ${selected ? 'selected' : ''}" 
+                                onclick="addSelection('${eventId}','${label}','${market.key}',${price},'${label}')">${label} ${price}</button>`;
+            }
+        });
+        html += `</div>`;
+    });
+    document.getElementById('eventDetailMarkets').innerHTML = html;
+    document.getElementById('eventDetailModal').style.display = 'flex';
+}
+
+function closeEventDetail() {
+    document.getElementById('eventDetailModal').style.display = 'none';
+}
+
+// ===== TABS: Pre‑match / Live =====
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.sb-tab').forEach(el => {
+        el.classList.toggle('active', el.dataset.tab === tab);
+    });
+    // For live, we could filter events by status if available.
+    // Here we just show all events, but you can add logic later.
+    if (tab === 'live') {
+        // For demo, show a message
+        document.getElementById('sbEventCount').textContent = 'Live events not available yet';
+        eventListEl.innerHTML = '<div class="sb-empty">Live events coming soon. Check pre‑match.</div>';
+    } else {
+        loadEvents(selectedSport);
+    }
+}
+
 // ===== BET SLIP =====
 function addSelection(eventId, label, marketKey, odd, team) {
     if (!currentUser) { showToast('Please log in', 'error'); return; }
@@ -249,30 +292,21 @@ function addSelection(eventId, label, marketKey, odd, team) {
     betSlip.push({ eventId, label, marketKey, odd, team });
     renderBetSlip();
     updatePayout();
-    // Update UI highlights
-    document.querySelectorAll('.sb-odd-btn').forEach(btn => btn.classList.remove('selected'));
-    betSlip.forEach(s => {
-        const btn = document.querySelector(`.sb-odd-btn[data-event="${s.eventId}"][data-team="${s.team}"]`);
-        if (btn) btn.classList.add('selected');
-    });
+    updateHighlights();
 }
 
 function removeSelection(index) {
     betSlip.splice(index, 1);
     renderBetSlip();
     updatePayout();
-    document.querySelectorAll('.sb-odd-btn').forEach(btn => btn.classList.remove('selected'));
-    betSlip.forEach(s => {
-        const btn = document.querySelector(`.sb-odd-btn[data-event="${s.eventId}"][data-team="${s.team}"]`);
-        if (btn) btn.classList.add('selected');
-    });
+    updateHighlights();
 }
 
 function clearBetSlip() {
     betSlip = [];
     renderBetSlip();
     updatePayout();
-    document.querySelectorAll('.sb-odd-btn').forEach(el => el.classList.remove('selected'));
+    updateHighlights();
 }
 
 function renderBetSlip() {
@@ -286,6 +320,14 @@ function renderBetSlip() {
             <span class="remove" onclick="removeSelection(${i})">✕</span>
         </div>
     `).join('');
+}
+
+function updateHighlights() {
+    document.querySelectorAll('.sb-odd-btn').forEach(el => el.classList.remove('selected'));
+    betSlip.forEach(s => {
+        const btn = document.querySelector(`.sb-odd-btn[data-event="${s.eventId}"][data-team="${s.team}"]`);
+        if (btn) btn.classList.add('selected');
+    });
 }
 
 function updatePayout() {
@@ -342,7 +384,6 @@ document.getElementById('confirmBetBtn').onclick = async function() {
             body: JSON.stringify(pendingBet)
         });
         if (result.success) {
-            // Show bet code
             showBetCodeModal(result.code);
             showToast(`Bet placed! Code: ${result.code}`, 'success');
             betStatus.textContent = `Bet placed (${result.code})`;
@@ -374,6 +415,70 @@ function closeBetCodeModal() {
     document.getElementById('betCodeModal').style.display = 'none';
 }
 
+// ===== PLACE BY CODE =====
+function openPlaceByCodeModal() {
+    document.getElementById('placeByCodeModal').style.display = 'flex';
+    document.getElementById('loadedBetInfo').style.display = 'none';
+    document.getElementById('codeBetStatus').textContent = '';
+    document.getElementById('betCodeInput').value = '';
+}
+function closePlaceByCodeModal() {
+    document.getElementById('placeByCodeModal').style.display = 'none';
+}
+
+async function loadBetByCode() {
+    const code = document.getElementById('betCodeInput').value.trim().toUpperCase();
+    if (!code || code.length !== 5) {
+        document.getElementById('codeBetStatus').textContent = 'Enter a valid 5‑character code.';
+        return;
+    }
+    document.getElementById('codeBetStatus').textContent = 'Loading...';
+    try {
+        const data = await apiFetch(`get-bet?code=${code}`);
+        if (data.error) {
+            document.getElementById('codeBetStatus').textContent = data.error;
+            return;
+        }
+        loadedBetData = data;
+        // Show selections
+        let html = `<div style="font-weight:700;">Bet type: ${data.betType} | Odds: ${data.totalOdds}</div>`;
+        html += '<div style="margin:6px 0;">Selections:</div>';
+        data.selections.forEach(s => {
+            html += `<div style="font-size:13px;padding:4px 0;border-bottom:1px solid var(--border);">${s.label} @ ${s.odd}</div>`;
+        });
+        document.getElementById('loadedBetDetails').innerHTML = html;
+        document.getElementById('codeStakeInput').value = data.stake || 20;
+        document.getElementById('loadedBetInfo').style.display = 'block';
+        document.getElementById('codeBetStatus').textContent = '';
+    } catch (e) {
+        document.getElementById('codeBetStatus').textContent = 'Error loading bet: ' + e.message;
+    }
+}
+
+async function placeBetByCode() {
+    if (!loadedBetData) { showToast('Load a bet first', 'error'); return; }
+    const stake = parseFloat(document.getElementById('codeStakeInput').value);
+    if (stake < 20) { showToast('Minimum stake 20 ৳', 'error'); return; }
+    document.getElementById('codeBetStatus').textContent = 'Placing...';
+    try {
+        const result = await apiFetch('place-by-code', {
+            method: 'POST',
+            body: JSON.stringify({ code: loadedBetData.code, stake })
+        });
+        if (result.success) {
+            showBetCodeModal(result.code);
+            showToast(`Bet placed! Code: ${result.code}`, 'success');
+            userData.balance = result.newBalance;
+            updateBalanceDisplay();
+            closePlaceByCodeModal();
+        } else {
+            document.getElementById('codeBetStatus').textContent = 'Failed: ' + (result.error || 'Unknown error');
+        }
+    } catch (e) {
+        document.getElementById('codeBetStatus').textContent = 'Error: ' + e.message;
+    }
+}
+
 // ===== BET HISTORY =====
 function toggleHistory() {
     const modal = document.getElementById('historyModal');
@@ -394,7 +499,7 @@ async function loadHistory() {
     listEl.innerHTML = '<p class="sb-empty">Loading...</p>';
     try {
         const bets = await apiFetch(`history?status=${filter}`);
-        if (!bets.length) {
+        if (!bets || !bets.length) {
             listEl.innerHTML = '<p class="sb-empty">No bets found</p>';
             return;
         }
