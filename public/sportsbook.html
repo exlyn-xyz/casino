@@ -10,7 +10,7 @@
 </head>
 <body>
     <div id="sb-app">
-        <!-- Top Navigation (same as index) -->
+        <!-- Top Navigation -->
         <div class="topbar sb-topbar">
             <div class="brand" onclick="window.location.href='/'">
                 <img class="brandLogo" src="/logo.png" alt="BD win777" />BD win777
@@ -34,14 +34,29 @@
                 </div>
             </aside>
 
-            <!-- Center: Events & Odds -->
+            <!-- Center: Events & History -->
             <section class="sb-events" id="sbEvents">
-                <div class="sb-event-header">
-                    <h2 id="sbSportTitle">Football</h2>
-                    <span id="sbEventCount">0 events</span>
+                <!-- Tab bar -->
+                <div class="sb-tabs">
+                    <button class="sb-tab active" data-tab="upcoming" onclick="switchTab('upcoming')">Upcoming</button>
+                    <button class="sb-tab" data-tab="history" onclick="switchTab('history')">Bet History</button>
                 </div>
-                <div class="sb-event-list" id="eventList">
-                    <!-- Events rendered here -->
+                <!-- Upcoming tab content -->
+                <div id="sbUpcoming" class="sb-tab-content active">
+                    <div class="sb-event-header">
+                        <h2 id="sbSportTitle">Football</h2>
+                        <span id="sbEventCount">0 events</span>
+                    </div>
+                    <div class="sb-event-list" id="eventList">
+                        <!-- Events rendered here -->
+                    </div>
+                </div>
+                <!-- History tab content -->
+                <div id="sbHistory" class="sb-tab-content" style="display:none;">
+                    <h2>Your Bet History</h2>
+                    <div id="betHistoryList">
+                        <p>Loading...</p>
+                    </div>
                 </div>
             </section>
 
@@ -78,7 +93,7 @@
             </aside>
         </div>
 
-        <!-- Confirmation modal (for odds change) -->
+        <!-- Confirmation modal -->
         <div class="sb-modal" id="oddsConfirmModal" style="display:none;">
             <div class="sb-modal-content">
                 <h3>Odds have changed</h3>
