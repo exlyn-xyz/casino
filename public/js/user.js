@@ -3,7 +3,6 @@
 // ============================================================
 
 // ===== GLOBALS =====
-const TURNSTILE_SITE_KEY = '0x4AAAAAAEGxx7pqOn165klQ'; // Replace with your actual site key
 const MIN_BET = 20;
 const HOUSE_EDGE_PERCENT = 3;
 const RTP = 1 - HOUSE_EDGE_PERCENT / 100;
@@ -12,6 +11,10 @@ const LIMBO_HISTORY_KEY = 'limboHistory';
 const STORE_KEY = 'bdwin777_state';
 const CHAT_API_URL = '/api/chat';
 const RESEND_API_URL = '/api/email';
+
+// ===== TURNSTILE =====
+const TURNSTILE_SITE_KEY = '0x4AAAAAAEGxx7pqOn165klQ'; 
+let turnstileWidgetId = null;
 
 let currentUser = null;
 let currentProfile = () => null;
@@ -47,16 +50,16 @@ function createInitialState() {
     };
 }
 
-// ===== FIREBASE INIT (placeholder – replace with your config) =====
+// ===== FIREBASE INIT =====
 function initFirebase() {
     try {
         const firebaseConfig = {
             apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
-    authDomain: 'kmhiu-2693c.firebaseapp.com',
-    projectId: 'kmhiu-2693c',
-    storageBucket: 'kmhiu-2693c.firebasestorage.app',
-    messagingSenderId: '642375941060',
-    appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
+            authDomain: 'kmhiu-2693c.firebaseapp.com',
+            projectId: 'kmhiu-2693c',
+            storageBucket: 'kmhiu-2693c.firebasestorage.app',
+            messagingSenderId: '642375941060',
+            appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
         };
         firebase.initializeApp(firebaseConfig);
         db = firebase.firestore();
@@ -84,6 +87,55 @@ function initFirebase() {
     } catch (e) { console.warn('Firebase init skipped (offline mode)'); }
 }
 
+// ===== TURNSTILE RENDERER =====
+function renderTurnstile() {
+    const container = document.getElementById('turnstile-container');
+    if (!container) return;
+    // Clear previous widget
+    if (turnstileWidgetId) {
+        turnstile.reset(turnstileWidgetId);
+        turnstileWidgetId = null;
+    }
+    container.innerHTML = '';
+    // Render new widget (visible by default)
+    turnstileWidgetId = turnstile.render(container, {
+        sitekey: TURNSTILE_SITE_KEY,
+        callback: function(token) {
+            window.turnstileToken = token;
+        },
+        'expired-callback': function() {
+            window.turnstileToken = null;
+        },
+        'error-callback': function() {
+            window.turnstileToken = null;
+        }
+    });
+}
+
+// ===== TURNSTILE VERIFICATION (backend) =====
+async function verifyTurnstile(token) {
+    if (!token) {
+        showToast('Please complete the CAPTCHA.', 'error');
+        return false;
+    }
+    try {
+        const res = await fetch('/api/verify-captcha', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token })
+        });
+        const data = await res.json();
+        if (!data.success) {
+            showToast('CAPTCHA verification failed. Please try again.', 'error');
+            return false;
+        }
+        return true;
+    } catch (e) {
+        showToast('Could not verify CAPTCHA. Please try again.', 'error');
+        return false;
+    }
+}
+
 // ===== AUTH =====
 function setAuthMode(mode) {
     state.authMode = mode;
@@ -106,51 +158,6 @@ function togglePwVisibility(id, btn) {
     input.type = showing ? 'password' : 'text';
     btn.innerHTML = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
 }
-function renderTurnstile() {
-  const container = document.getElementById('turnstile-container');
-  if (!container) return;
-  // Clear any previous widget
-  if (turnstileWidgetId) {
-    turnstile.reset(turnstileWidgetId);
-    turnstileWidgetId = null;
-  }
-  container.innerHTML = '';
-  // Render new widget
-  turnstileWidgetId = turnstile.render(container, {
-    sitekey: TURNSTILE_SITE_KEY,
-    callback: function(token) {
-      window.turnstileToken = token;
-    },
-    'expired-callback': function() {
-      window.turnstileToken = null;
-    },
-    'error-callback': function() {
-      window.turnstileToken = null;
-    }
-  });
-}
-async function verifyTurnstile(token) {
-  if (!token) {
-    showToast('Please complete the CAPTCHA.', 'error');
-    return false;
-  }
-  try {
-    const res = await fetch('/api/verify-captcha', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token })
-    });
-    const data = await res.json();
-    if (!data.success) {
-      showToast('CAPTCHA verification failed. Please try again.', 'error');
-      return false;
-    }
-    return true;
-  } catch (e) {
-    showToast('Could not verify CAPTCHA. Please try again.', 'error');
-    return false;
-  }
-}
 
 function renderAuthForm() {
     const el = document.getElementById('authForm');
@@ -161,7 +168,7 @@ function renderAuthForm() {
     if (loginBtn) loginBtn.classList.toggle('active', !isRegister);
     if (registerBtn) registerBtn.classList.toggle('active', isRegister);
 
-    // 1. Build the HTML string (no function calls inside)
+    // Build HTML
     el.innerHTML = `
         <div class="authGrid">
             ${isRegister ? `<div class="authField"><label>Username</label><div class="inputWrap"><i class="fld-icon fa-solid fa-user"></i><input id="authUsername" placeholder="Choose a username"></div></div>` : ''}
@@ -175,10 +182,11 @@ function renderAuthForm() {
         <div class="authFootNote">${isRegister ? 'By creating an account you agree to play responsibly. We\'ll email you a verification link right after signup.' : 'Forgot your password? Contact support from the Deposit/Withdraw screen note.'}</div>
     `;
 
-    // 2. Now render the Turnstile widget into its container (which is outside the form)
+    // Render Turnstile widget below the form
     renderTurnstile();
 }
 
+// ---- REGISTER ----
 async function registerAccount() {
     if (!checkRateLimit()) return;
     const username = document.getElementById('authUsername')?.value.trim() || '';
@@ -187,12 +195,16 @@ async function registerAccount() {
     const password = document.getElementById('authPassword').value;
     const confirm = document.getElementById('authConfirm')?.value || '';
     const referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
-    const token = window.turnstileToken;
-  const ok = await verifyTurnstile(token);
-  if (!ok) return;
+
     if (!username || !email || !password || password !== confirm) { showToast('Please complete the form correctly.', 'error'); return; }
     if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
     if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
+
+    // 🔒 Verify Turnstile
+    const token = window.turnstileToken;
+    const ok = await verifyTurnstile(token);
+    if (!ok) return;
+
     try {
         const cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
         const uid = cred.user.uid;
@@ -225,22 +237,38 @@ async function registerAccount() {
         } else {
             showToast('Account created! Check your email for verification link.', 'success');
         }
+        // Reset Turnstile after success
+        if (turnstileWidgetId) {
+            turnstile.reset(turnstileWidgetId);
+            window.turnstileToken = null;
+        }
     } catch (err) {
         showToast(err.message || 'Could not create account', 'error');
     }
 }
 
+// ---- LOGIN ----
 function loginAccount() {
     if (!checkRateLimit()) return;
     const email = document.getElementById('authEmail')?.value.trim() || '';
     const password = document.getElementById('authPassword').value;
-    const token = window.turnstileToken;
-  const ok = await verifyTurnstile(token);
-  if (!ok) return;
     if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
-    firebase.auth().signInWithEmailAndPassword(email, password)
-        .then(() => { showToast('Welcome back!', 'success'); })
-        .catch(err => { showToast(err.message || 'Invalid email or password', 'error'); });
+
+    // 🔒 Verify Turnstile
+    const token = window.turnstileToken;
+    verifyTurnstile(token).then(ok => {
+        if (!ok) return;
+        firebase.auth().signInWithEmailAndPassword(email, password)
+            .then(() => {
+                showToast('Welcome back!', 'success');
+                // Reset Turnstile after success
+                if (turnstileWidgetId) {
+                    turnstile.reset(turnstileWidgetId);
+                    window.turnstileToken = null;
+                }
+            })
+            .catch(err => { showToast(err.message || 'Invalid email or password', 'error'); });
+    });
 }
 
 function logoutAccount() {
