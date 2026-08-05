@@ -1,9 +1,7 @@
-const fetch = require('node-fetch');
-
 const API_KEY = '1c726b4e647c6d48d2a093241b453ab7';
 const BASE_URL = 'https://api.the-odds-api.com/v4';
 
-// Helper to call The Odds API
+// Native fetch (Node 18+)
 async function callOddsApi(endpoint, params = {}) {
     params.apiKey = API_KEY;
     const url = new URL(`${BASE_URL}${endpoint}`);
@@ -16,13 +14,11 @@ async function callOddsApi(endpoint, params = {}) {
     return response.json();
 }
 
-// Get list of sports
 async function getSports() {
     const data = await callOddsApi('/sports', {});
     return data.map(s => ({ key: s.key, group: s.group, title: s.title }));
 }
 
-// Get events with odds for a specific sport
 async function getEvents(sportKey, regions = 'us,eu', markets = 'h2h,spreads,totals') {
     const data = await callOddsApi(`/sports/${sportKey}/odds`, {
         regions,
@@ -36,7 +32,6 @@ async function getEvents(sportKey, regions = 'us,eu', markets = 'h2h,spreads,tot
         awayTeam: event.away_team,
         commenceTime: event.commence_time,
         bookmakers: event.bookmakers,
-        // We'll simplify: take the first bookmaker's odds for each market
         odds: event.bookmakers[0]?.markets || []
     }));
 }
