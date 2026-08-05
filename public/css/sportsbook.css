@@ -208,6 +208,55 @@
     width: 90%;
     text-align: center;
 }
+/* Tabs */
+.sb-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+.sb-tab {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 8px 16px;
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: 0.2s;
+}
+.sb-tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+}
+.sb-tab:hover { color: var(--text); }
+.sb-tab-content.active { display: block; }
+.sb-tab-content { display: none; }
+
+/* History */
+.bet-history-item {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin-bottom: 8px;
+}
+.bet-history-item .top {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+}
+.bet-history-item .details {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+.bet-history-item .status {
+    font-weight: 700;
+}
+.status.won { color: var(--green); }
+.status.lost { color: var(--neon-red); }
+.status.pending { color: var(--gold); }
 .sb-modal-content h3 { color: var(--gold); margin-bottom: 12px; }
 .sb-confirm-btn, .sb-cancel-btn {
     padding: 8px 24px;
