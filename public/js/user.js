@@ -175,6 +175,9 @@ async function registerAccount() {
     const password = document.getElementById('authPassword').value;
     const confirm = document.getElementById('authConfirm')?.value || '';
     const referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
+    const token = window.turnstileToken;
+  const ok = await verifyTurnstile(token);
+  if (!ok) return;
     if (!username || !email || !password || password !== confirm) { showToast('Please complete the form correctly.', 'error'); return; }
     if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
     if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
@@ -219,6 +222,9 @@ function loginAccount() {
     if (!checkRateLimit()) return;
     const email = document.getElementById('authEmail')?.value.trim() || '';
     const password = document.getElementById('authPassword').value;
+    const token = window.turnstileToken;
+  const ok = await verifyTurnstile(token);
+  if (!ok) return;
     if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
     firebase.auth().signInWithEmailAndPassword(email, password)
         .then(() => { showToast('Welcome back!', 'success'); })
