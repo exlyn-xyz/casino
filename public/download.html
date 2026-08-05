@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Download App – BD win777</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <style>
+        /* Additional page-specific overrides */
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .download-wrapper {
+            max-width: 800px;
+            width: 100%;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 40px 30px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+        .download-wrapper .logo {
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            border: 2px solid var(--gold);
+            object-fit: cover;
+            margin-bottom: 16px;
+        }
+        .download-wrapper h1 {
+            font-size: 28px;
+            color: var(--gold);
+            margin: 0 0 8px;
+        }
+        .download-wrapper .subtitle {
+            color: var(--text-muted);
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin: 24px 0 32px;
+        }
+        .feature-item {
+            background: var(--bg-panel2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px 10px;
+        }
+        .feature-item i {
+            font-size: 28px;
+            color: var(--gold);
+            margin-bottom: 8px;
+            display: block;
+        }
+        .feature-item span {
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .download-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-input);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px 28px;
+            color: var(--text);
+            font-weight: 700;
+            font-size: 18px;
+            text-decoration: none;
+            transition: var(--transition);
+            min-width: 200px;
+            justify-content: center;
+        }
+        .download-btn:hover {
+            border-color: var(--gold);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(245,166,35,0.2);
+        }
+        .download-btn .icon {
+            font-size: 32px;
+        }
+        .download-btn .label {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            line-height: 1.3;
+        }
+        .download-btn .label small {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+        .download-btn.android {
+            background: #3ddc84;
+            border-color: #3ddc84;
+            color: #111;
+        }
+        .download-btn.android:hover {
+            background: #2bb673;
+            border-color: #2bb673;
+        }
+        .download-btn.ios {
+            background: #000;
+            border-color: #555;
+            color: #fff;
+        }
+        .download-btn.ios:hover {
+            background: #1a1a1a;
+            border-color: #777;
+        }
+        .version-note {
+            margin-top: 24px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        .version-note a {
+            color: var(--gold);
+            text-decoration: none;
+        }
+        .version-note a:hover {
+            text-decoration: underline;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 30px;
+            color: var(--text-muted);
+            font-size: 14px;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            padding: 8px 20px;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+        }
+        .back-link:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+        @media (max-width: 600px) {
+            .download-wrapper { padding: 24px 16px; }
+            .download-btn { min-width: 140px; padding: 12px 18px; font-size: 15px; }
+            .feature-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div class="download-wrapper">
+        <!-- Logo -->
+        <img src="/logo.png" alt="BD win777" class="logo" />
+        <h1>BD win777 App</h1>
+        <p class="subtitle">Experience the best casino games on your phone. Faster, smoother, always on.</p>
+
+        <!-- Features -->
+        <div class="feature-grid">
+            <div class="feature-item">
+                <i class="fas fa-rocket"></i>
+                <span>Lightning-fast</span>
+            </div>
+            <div class="feature-item">
+                <i class="fas fa-shield-halved"></i>
+                <span>Provably Fair</span>
+            </div>
+            <div class="feature-item">
+                <i class="fas fa-wallet"></i>
+                <span>Secure payments</span>
+            </div>
+            <div class="feature-item">
+                <i class="fas fa-headset"></i>
+                <span>24/7 Support</span>
+            </div>
+        </div>
+
+        <!-- Download buttons -->
+        <div class="download-buttons">
+            <a href="/app/BD-win777.apk" class="download-btn android" download>
+                <span class="icon"><i class="fab fa-android"></i></span>
+                <span class="label">
+                    Android APK
+                    <small>v2.1.0 · 28 MB</small>
+                </span>
+            </a>
+            <a href="#" class="download-btn ios" onclick="event.preventDefault(); alert('iOS version coming soon!');">
+                <span class="icon"><i class="fab fa-apple"></i></span>
+                <span class="label">
+                    iOS (TestFlight)
+                    <small>Coming soon</small>
+                </span>
+            </a>
+        </div>
+
+        <div class="version-note">
+            <p>📱 <strong>Android 5.0+</strong> required. The APK is signed and verified. <br />
+            <a href="#" onclick="event.preventDefault(); showQR()">Scan QR code</a> to download directly.</p>
+        </div>
+
+        <!-- Optional QR code (hidden until clicked) -->
+        <div id="qrContainer" style="display:none; margin: 16px auto; max-width: 200px;">
+            <!-- You can generate a QR code linking to the APK URL using a service like https://api.qrserver.com -->
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://bdwin777.site/app/BD-win777.apk" alt="QR Code" style="width:100%; border-radius:12px; border:1px solid var(--border);" />
+            <p style="font-size:12px; color:var(--text-muted); margin-top:6px;">Scan with your phone camera</p>
+        </div>
+
+        <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Back to Home</a>
+    </div>
+
+    <script>
+        function showQR() {
+            const container = document.getElementById('qrContainer');
+            container.style.display = container.style.display === 'none' ? 'block' : 'none';
+        }
+    </script>
+</body>
+</html>
