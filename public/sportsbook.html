@@ -22,25 +22,32 @@
                 </div>
                 <div class="bdtBadge" id="sbBalance">0.00 ৳</div>
                 <button class="iconBtn" onclick="toggleHistory()" title="Bet History"><i class="fa-solid fa-receipt"></i></button>
-                <button class="iconBtn" onclick="openBetCodeModal()" title="Place by Code"><i class="fa-solid fa-code"></i></button>
+                <button class="iconBtn" onclick="openPlaceByCodeModal()" title="Place by Code"><i class="fa-solid fa-code"></i></button>
                 <button class="iconBtn" onclick="window.location.href='/'"><i class="fa-solid fa-home"></i></button>
             </div>
         </div>
 
         <!-- Main Layout -->
         <div class="sb-main">
+            <!-- Left Sidebar: Sports -->
             <aside class="sb-sidebar" id="sbSidebar">
                 <div class="sb-sport-list" id="sportList"></div>
             </aside>
 
+            <!-- Center: Events with tabs -->
             <section class="sb-events" id="sbEvents">
                 <div class="sb-event-header">
                     <h2 id="sbSportTitle">Football</h2>
+                    <div class="sb-tabs">
+                        <button class="sb-tab active" data-tab="prematch" onclick="switchTab('prematch')">Pre‑match</button>
+                        <button class="sb-tab" data-tab="live" onclick="switchTab('live')">Live</button>
+                    </div>
                     <span id="sbEventCount">0 events</span>
                 </div>
                 <div class="sb-event-list" id="eventList"></div>
             </section>
 
+            <!-- Right: Bet Slip -->
             <aside class="sb-betslip" id="sbBetSlip">
                 <div class="sb-betslip-header">
                     <h3>Bet Slip</h3>
@@ -73,6 +80,17 @@
             </aside>
         </div>
 
+        <!-- Event Detail Modal (full market view) -->
+        <div class="sb-modal" id="eventDetailModal" style="display:none;">
+            <div class="sb-modal-content" style="max-width:700px;max-height:80vh;overflow-y:auto;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">
+                    <h3 id="eventDetailTitle">Match</h3>
+                    <button onclick="closeEventDetail()" style="background:none;border:none;color:var(--text-muted);font-size:24px;">✕</button>
+                </div>
+                <div id="eventDetailMarkets" style="margin-top:12px;"></div>
+            </div>
+        </div>
+
         <!-- Odds confirmation modal -->
         <div class="sb-modal" id="oddsConfirmModal" style="display:none;">
             <div class="sb-modal-content">
@@ -84,7 +102,7 @@
             </div>
         </div>
 
-        <!-- Bet code modal (shown after successful bet) -->
+        <!-- Bet code modal (after successful bet) -->
         <div class="sb-modal" id="betCodeModal" style="display:none;">
             <div class="sb-modal-content" style="text-align:center;max-width:400px;">
                 <h3>✅ Bet Placed!</h3>
@@ -102,7 +120,7 @@
             <div class="sb-modal-content" style="max-width:500px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">
                     <h3>🔗 Place Bet by Code</h3>
-                    <button onclick="closePlaceByCode()" style="background:none;border:none;color:var(--text-muted);font-size:24px;">✕</button>
+                    <button onclick="closePlaceByCodeModal()" style="background:none;border:none;color:var(--text-muted);font-size:24px;">✕</button>
                 </div>
                 <div style="margin:16px 0;">
                     <label style="font-size:13px;color:var(--text-muted);">Enter bet slip code:</label>
