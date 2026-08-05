@@ -19,7 +19,7 @@ let currentUser = null;
 let userData = null;
 let selectedSport = 'soccer_epl';
 let events = [];
-let betSlip = []; // each: { eventId, marketKey, odd, label, team, selectionName }
+let betSlip = [];
 let expandedEventId = null;
 let pendingBet = null;
 
@@ -71,7 +71,6 @@ function getSportDisplayName(key) {
         'tennis_wta': 'WTA Tennis',
         'cricket_ipl': 'IPL',
         'cricket_international': 'International Cricket',
-        // add more as needed
     };
     return names[key] || key.replace(/_/g, ' ').toUpperCase();
 }
@@ -163,13 +162,9 @@ function renderEvents(events) {
         const spreads = ev.odds.find(m => m.key === 'spreads');
         const totals = ev.odds.find(m => m.key === 'totals');
 
-        // Build main odds (1X2)
         const homeOdd = h2h?.outcomes.find(o => o.name === ev.homeTeam)?.price || '-';
         const awayOdd = h2h?.outcomes.find(o => o.name === ev.awayTeam)?.price || '-';
         const drawOdd = h2h?.outcomes.find(o => o.name === 'Draw')?.price || '-';
-
-        // Check if this event has any selections in bet slip
-        const hasSelection = betSlip.some(s => s.eventId === ev.id);
 
         return `
             <div class="sb-event-card" data-event="${ev.id}">
@@ -191,20 +186,17 @@ function renderEvents(events) {
                             onclick="addSelection('${ev.id}','${ev.awayTeam}','h2h',${awayOdd},'${ev.awayTeam}')">${awayOdd}</button>
                     <button class="expand-toggle" onclick="toggleExpand('${ev.id}')"><i class="fas fa-plus-circle"></i></button>
                 </div>
-                <div class="sb-expanded-markets" id="expand_${ev.id}">
-                    <!-- Expanded markets will be inserted here -->
-                </div>
+                <div class="sb-expanded-markets" id="expand_${ev.id}"></div>
             </div>
         `;
     }).join('');
 }
 
-// Check if selection already in slip
 function isSelected(eventId, marketKey, team) {
     return betSlip.some(s => s.eventId === eventId && s.marketKey === marketKey && s.team === team);
 }
 
-// ===== EXPAND / COLLAPSE EVENT =====
+// ===== EXPAND / COLLAPSE =====
 function toggleExpand(eventId) {
     const container = document.getElementById(`expand_${eventId}`);
     if (!container) return;
@@ -215,7 +207,6 @@ function toggleExpand(eventId) {
         document.getElementById(`expandIcon_${eventId}`).className = 'fas fa-chevron-down';
         return;
     }
-    // Close any other open
     document.querySelectorAll('.sb-expanded-markets.open').forEach(el => {
         el.classList.remove('open');
         el.innerHTML = '';
@@ -226,11 +217,8 @@ function toggleExpand(eventId) {
     container.classList.add('open');
     document.getElementById(`expandIcon_${eventId}`).className = 'fas fa-chevron-up';
 
-    // Find event data
     const ev = events.find(e => e.id === eventId);
     if (!ev) return;
-
-    // Build market groups
     let html = '';
     ev.odds.forEach(market => {
         const marketName = market.key.toUpperCase();
@@ -253,20 +241,16 @@ function toggleExpand(eventId) {
 function addSelection(eventId, label, marketKey, odd, team) {
     if (!currentUser) { showToast('Please log in', 'error'); return; }
     if (odd === '-' || odd <= 0) { showToast('No valid odds', 'error'); return; }
-    // Check if same selection already exists
     const existing = betSlip.findIndex(s => s.eventId === eventId && s.marketKey === marketKey && s.team === team);
     if (existing !== -1) {
-        // Remove it (toggle)
         removeSelection(existing);
         return;
     }
     betSlip.push({ eventId, label, marketKey, odd, team });
     renderBetSlip();
     updatePayout();
-    // Update UI
-    document.querySelectorAll('.sb-odd-btn').forEach(btn => {
-        btn.classList.remove('selected');
-    });
+    // Update UI highlights
+    document.querySelectorAll('.sb-odd-btn').forEach(btn => btn.classList.remove('selected'));
     betSlip.forEach(s => {
         const btn = document.querySelector(`.sb-odd-btn[data-event="${s.eventId}"][data-team="${s.team}"]`);
         if (btn) btn.classList.add('selected');
@@ -277,7 +261,6 @@ function removeSelection(index) {
     betSlip.splice(index, 1);
     renderBetSlip();
     updatePayout();
-    // Re-highlight
     document.querySelectorAll('.sb-odd-btn').forEach(btn => btn.classList.remove('selected'));
     betSlip.forEach(s => {
         const btn = document.querySelector(`.sb-odd-btn[data-event="${s.eventId}"][data-team="${s.team}"]`);
@@ -305,7 +288,6 @@ function renderBetSlip() {
     `).join('');
 }
 
-// ===== UPDATE PAYOUT =====
 function updatePayout() {
     const stake = parseFloat(stakeInput.value) || 0;
     const type = betTypeSelect.value;
@@ -335,14 +317,7 @@ async function placeBet() {
     placeBtn.disabled = true;
     betStatus.textContent = 'Verifying odds...';
 
-    // Re-fetch fresh odds for all selected events to confirm no change
     try {
-        // For each event, we can fetch fresh odds - we'll just use the current events data, but in production you'd call a dedicated endpoint.
-        // We'll simulate a check: compare with the current displayed odds.
-        let changed = false;
-        // We'll just check if any odd in betSlip is different from what's currently in the event list.
-        // For simplicity, we assume they are same.
-        // But we'll show the confirmation modal anyway.
         const payout = stake * totalOdds;
         document.getElementById('newOddsDisplay').textContent = totalOdds.toFixed(2);
         document.getElementById('newPayoutDisplay').textContent = payout.toFixed(2);
@@ -356,7 +331,6 @@ async function placeBet() {
     }
 }
 
-// Confirm bet
 document.getElementById('confirmBetBtn').onclick = async function() {
     document.getElementById('oddsConfirmModal').style.display = 'none';
     if (!pendingBet) return;
@@ -368,8 +342,10 @@ document.getElementById('confirmBetBtn').onclick = async function() {
             body: JSON.stringify(pendingBet)
         });
         if (result.success) {
-            showToast(`Bet placed! (ID: ${result.betId})`, 'success');
-            betStatus.textContent = 'Bet placed successfully!';
+            // Show bet code
+            showBetCodeModal(result.code);
+            showToast(`Bet placed! Code: ${result.code}`, 'success');
+            betStatus.textContent = `Bet placed (${result.code})`;
             userData.balance = result.newBalance;
             updateBalanceDisplay();
             clearBetSlip();
@@ -388,6 +364,15 @@ document.getElementById('cancelBetBtn').onclick = function() {
     pendingBet = null;
     betStatus.textContent = 'Bet cancelled';
 };
+
+// ===== BET CODE MODAL =====
+function showBetCodeModal(code) {
+    document.getElementById('betCodeDisplay').textContent = code;
+    document.getElementById('betCodeModal').style.display = 'flex';
+}
+function closeBetCodeModal() {
+    document.getElementById('betCodeModal').style.display = 'none';
+}
 
 // ===== BET HISTORY =====
 function toggleHistory() {
@@ -420,6 +405,7 @@ async function loadHistory() {
                     <span style="color:${b.status === 'settled' ? 'var(--green)' : b.status === 'pending' ? 'var(--gold)' : 'var(--text-muted)'};">${b.status}</span>
                 </div>
                 <div style="font-size:13px;color:var(--text-muted);">
+                    Code: <span style="color:var(--gold);font-weight:700;">${b.code || 'N/A'}</span> | 
                     Stake: ${b.stake} ৳ | Odds: ${b.totalOdds.toFixed(2)} | Payout: ${b.potentialPayout.toFixed(2)} ৳
                 </div>
                 <div style="font-size:12px;color:var(--text-muted);">${new Date(b.createdAt).toLocaleString()}</div>
