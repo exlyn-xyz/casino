@@ -29,9 +29,13 @@ module.exports = async (req, res) => {
         const data = doc.data();
         res.json({
             id: doc.id,
-            ...data,
-            // Don't send sensitive info
-            uid: undefined
+            selections: data.originalSelections || data.selections,
+            stake: data.stake,
+            betType: data.betType,
+            totalOdds: data.totalOdds,
+            potentialPayout: data.potentialPayout,
+            code: data.code,
+            createdAt: data.createdAt
         });
     } catch (error) {
         console.error('Get bet error:', error);
