@@ -18,7 +18,7 @@ async function getSports() {
         const data = await callOddsApi('/sports', {});
         return data.map(s => ({ key: s.key, group: s.group, title: s.title }));
     } catch (e) {
-        // Fallback sports if API fails
+        // Fallback sports
         return [
             { key: 'soccer_epl', title: 'Premier League' },
             { key: 'soccer_spain_la_liga', title: 'La Liga' },
@@ -48,7 +48,6 @@ async function getEvents(sportKey, regions = 'us,eu', markets = 'h2h,spreads,tot
             odds: event.bookmakers[0]?.markets || []
         }));
     } catch (e) {
-        // Return empty array for unsupported sports
         return [];
     }
 }
