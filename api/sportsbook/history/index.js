@@ -11,7 +11,6 @@ const db = admin.firestore();
 
 module.exports = async (req, res) => {
     try {
-        // Verify Firebase ID token
         const authHeader = req.headers.authorization;
         if (!authHeader || !authHeader.startsWith('Bearer ')) {
             return res.status(401).json({ error: 'Unauthorized' });
@@ -20,17 +19,22 @@ module.exports = async (req, res) => {
         const decoded = await admin.auth().verifyIdToken(idToken);
         const uid = decoded.uid;
 
-        // Fetch bets for this user, sorted newest first
-        const betsSnap = await db.collection('bets')
+        const { status, limit = 50 } = req.query;
+        let query = db.collection('bets')
             .where('uid', '==', uid)
             .orderBy('createdAt', 'desc')
-            .limit(50)
-            .get();
-
-        const bets = betsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        return res.json(bets);
+            .limit(parseInt(limit));
+        if (status && status !== 'all') {
+            query = query.where('status', '==', status);
+        }
+        const snapshot = await query.get();
+        const bets = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return { id: doc.id, ...data };
+        });
+        res.json(bets);
     } catch (error) {
-        console.error('History API error:', error);
+        console.error('History error:', error);
         res.status(500).json({ error: error.message });
     }
 };
