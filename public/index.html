@@ -20,6 +20,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/logo.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/logo.png" />
     <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Cloudflare Turnstile -->
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
@@ -69,6 +71,7 @@
                     <button id="authModeRegisterBtn" onclick="setAuthMode('register')">Register</button>
                 </div>
                 <div class="authBody" id="authForm"></div>
+                <!-- 🔥 Turnstile container – placed right after the form -->
                 <div id="turnstile-container" style="margin: 12px 0;"></div>
             </div>
 
