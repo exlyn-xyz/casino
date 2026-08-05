@@ -62,10 +62,8 @@ module.exports = async (req, res) => {
             return res.status(400).json({ error: 'Insufficient balance' });
         }
 
-        // Deduct balance
         await userRef.update({ balance: balance - stake });
 
-        // Generate unique bet code
         const code = await getUniqueBetCode();
 
         const betRecord = {
@@ -79,7 +77,6 @@ module.exports = async (req, res) => {
             createdAt: Date.now(),
             settled: false,
             code: code,
-            // Store original selections for sharing
             originalSelections: selections.map(s => ({
                 eventId: s.eventId,
                 label: s.label,
