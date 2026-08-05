@@ -17,10 +17,33 @@ let currentUser = null;
 let userData = null;
 
 // State
-let selectedSport = 'soccer_epl'; // default
+let selectedSport = 'soccer_epl';
 let events = [];
-let betSlip = []; // array of selection objects { eventId, marketKey, odd, label, team }
+let betSlip = []; // { eventId, marketKey, label, odd, team, point? }
 let pendingBet = null;
+let currentTab = 'upcoming';
+
+// Sport icons mapping
+const SPORT_ICONS = {
+    'soccer': '⚽',
+    'football': '⚽',
+    'americanfootball': '🏈',
+    'basketball': '🏀',
+    'baseball': '⚾',
+    'hockey': '🏒',
+    'tennis': '🎾',
+    'cricket': '🏏',
+    'rugby': '🏉',
+    'boxing': '🥊',
+    'mma': '🥊',
+    'golf': '⛳',
+    'racing': '🏎️',
+    'default': '🏆'
+};
+function getSportIcon(sportKey) {
+    const key = sportKey.split('_')[0];
+    return SPORT_ICONS[key] || SPORT_ICONS['default'];
+}
 
 // DOM refs
 const sportListEl = document.getElementById('sportList');
@@ -33,6 +56,7 @@ const betTypeSelect = document.getElementById('betType');
 const placeBtn = document.getElementById('placeBetBtn');
 const betStatus = document.getElementById('betStatus');
 const toast = document.getElementById('sbToast');
+const historyListEl = document.getElementById('betHistoryList');
 
 // ===== AUTH =====
 firebase.auth().onAuthStateChanged(user => {
@@ -47,7 +71,7 @@ firebase.auth().onAuthStateChanged(user => {
         document.getElementById('sbWhoName').textContent = user.displayName || user.email || 'User';
         document.getElementById('sbWhoAv').textContent = userData?.avatar || '👤';
     } else {
-        window.location.href = '/'; // redirect to main login
+        window.location.href = '/';
     }
 });
 
@@ -80,7 +104,7 @@ async function loadSports() {
             <div class="sb-sport-item ${s.key === selectedSport ? 'active' : ''}"
                  data-sport="${s.key}"
                  onclick="selectSport('${s.key}')">
-                <span class="icon">🏆</span>
+                <span class="icon">${getSportIcon(s.key)}</span>
                 ${s.title}
             </div>
         `).join('');
@@ -95,7 +119,8 @@ function selectSport(sportKey) {
     document.querySelectorAll('.sb-sport-item').forEach(el => {
         el.classList.toggle('active', el.dataset.sport === sportKey);
     });
-    loadEvents(sportKey);
+    // Only load events if we are on "upcoming" tab
+    if (currentTab === 'upcoming') loadEvents(sportKey);
 }
 
 // ===== EVENTS =====
@@ -116,49 +141,81 @@ function renderEvents(events) {
         return;
     }
     eventListEl.innerHTML = events.map(ev => {
-        // Extract odds (we'll assume first bookmaker, markets: h2h, spreads, totals)
-        const h2h = ev.odds.find(m => m.key === 'h2h');
-        const spreads = ev.odds.find(m => m.key === 'spreads');
-        const totals = ev.odds.find(m => m.key === 'totals');
+        const home = ev.homeTeam;
+        const away = ev.awayTeam;
+        // Markets
+        const h2h = ev.markets.h2h || [];
+        const spreads = ev.markets.spreads || [];
+        const totals = ev.markets.totals || [];
 
-        const homeOdd = h2h?.outcomes.find(o => o.name === ev.homeTeam)?.price || '-';
-        const awayOdd = h2h?.outcomes.find(o => o.name === ev.awayTeam)?.price || '-';
-        const drawOdd = h2h?.outcomes.find(o => o.name === 'Draw')?.price || '-';
+        // Build buttons for each market
+        let oddsHtml = '';
+        // 1X2
+        const homeOdd = h2h.find(o => o.name === home)?.price || '-';
+        const drawOdd = h2h.find(o => o.name === 'Draw')?.price || '-';
+        const awayOdd = h2h.find(o => o.name === away)?.price || '-';
+        oddsHtml += `
+            <div class="sb-market-group">
+                <span class="sb-market-label">1X2</span>
+                <button class="sb-odd-btn" onclick="addSelection('${ev.id}','h2h','${home}',${homeOdd},'${home}')">${home}</button>
+                <button class="sb-odd-btn" onclick="addSelection('${ev.id}','h2h','Draw',${drawOdd},'Draw')">Draw ${drawOdd}</button>
+                <button class="sb-odd-btn" onclick="addSelection('${ev.id}','h2h','${away}',${awayOdd},'${away}')">${away}</button>
+            </div>
+        `;
 
-        // For simplicity, we'll show only 1X2 odds as buttons
+        // Spreads (Handicap)
+        if (spreads.length) {
+            const spreadHtml = spreads.map(s => {
+                const label = s.name + (s.point !== undefined ? ` (${s.point > 0 ? '+' : ''}${s.point})` : '');
+                const odd = s.price;
+                return `<button class="sb-odd-btn" onclick="addSelection('${ev.id}','spreads','${label}',${odd},'${s.name}',${s.point})">${label} ${odd}</button>`;
+            }).join('');
+            oddsHtml += `<div class="sb-market-group"><span class="sb-market-label">Spread</span>${spreadHtml}</div>`;
+        }
+
+        // Totals (Over/Under)
+        if (totals.length) {
+            const totalHtml = totals.map(t => {
+                const label = t.name + (t.point !== undefined ? ` ${t.point}` : '');
+                const odd = t.price;
+                return `<button class="sb-odd-btn" onclick="addSelection('${ev.id}','totals','${label}',${odd},'${t.name}',${t.point})">${label} ${odd}</button>`;
+            }).join('');
+            oddsHtml += `<div class="sb-market-group"><span class="sb-market-label">Total</span>${totalHtml}</div>`;
+        }
+
         return `
             <div class="sb-event-card" data-event="${ev.id}">
                 <div class="sb-event-info">
-                    <div class="teams">${ev.awayTeam} vs ${ev.homeTeam}</div>
+                    <div class="teams">${away} vs ${home}</div>
                     <div class="league">${ev.sportKey}</div>
                 </div>
-                <div class="sb-odds-group">
-                    <button class="sb-odd-btn" data-event="${ev.id}" data-market="h2h" data-team="${ev.homeTeam}" data-odd="${homeOdd}" onclick="addSelection('${ev.id}','${ev.homeTeam}','h2h',${homeOdd},'${ev.homeTeam}')">${homeOdd}</button>
-                    <button class="sb-odd-btn" data-event="${ev.id}" data-market="h2h" data-team="Draw" data-odd="${drawOdd}" onclick="addSelection('${ev.id}','Draw','h2h',${drawOdd},'Draw')">${drawOdd}</button>
-                    <button class="sb-odd-btn" data-event="${ev.id}" data-market="h2h" data-team="${ev.awayTeam}" data-odd="${awayOdd}" onclick="addSelection('${ev.id}','${ev.awayTeam}','h2h',${awayOdd},'${ev.awayTeam}')">${awayOdd}</button>
+                <div class="sb-odds-container">
+                    ${oddsHtml}
                 </div>
             </div>
         `;
     }).join('');
 
     // Highlight selected odds in bet slip
+    document.querySelectorAll('.sb-odd-btn.selected').forEach(el => el.classList.remove('selected'));
     betSlip.forEach(sel => {
-        const btn = document.querySelector(`.sb-odd-btn[data-event="${sel.eventId}"][data-team="${sel.team}"]`);
+        // Find the button that matches
+        const btn = document.querySelector(`.sb-odd-btn[onclick*="'${sel.eventId}'"][onclick*="'${sel.marketKey}'"][onclick*="'${sel.team}'"]`);
         if (btn) btn.classList.add('selected');
     });
 }
 
 // ===== BET SLIP =====
-function addSelection(eventId, label, market, odd, team) {
+function addSelection(eventId, marketKey, label, odd, team, point = null) {
     if (!currentUser) { showToast('Please log in', 'error'); return; }
     if (odd === '-') { showToast('No odds available', 'error'); return; }
-    // Check if already added
-    const existing = betSlip.find(s => s.eventId === eventId && s.team === team);
+    // Check if already added (same event, market, team)
+    const existing = betSlip.find(s => s.eventId === eventId && s.marketKey === marketKey && s.team === team);
     if (existing) {
         showToast('Already added', 'info');
         return;
     }
-    betSlip.push({ eventId, label, market, odd, team });
+    betSlip.push({ eventId, marketKey, label, odd, team, point });
     renderBetSlip();
     updatePayout();
 }
@@ -167,6 +224,12 @@ function removeSelection(index) {
     betSlip.splice(index, 1);
     renderBetSlip();
     updatePayout();
+    // Remove highlight from the button
+    document.querySelectorAll('.sb-odd-btn.selected').forEach(el => el.classList.remove('selected'));
+    betSlip.forEach(sel => {
+        const btn = document.querySelector(`.sb-odd-btn[onclick*="'${sel.eventId}'"][onclick*="'${sel.marketKey}'"][onclick*="'${sel.team}'"]`);
+        if (btn) btn.classList.add('selected');
+    });
 }
 
 function clearBetSlip() {
@@ -193,26 +256,12 @@ function updatePayout() {
     const stake = parseFloat(stakeInput.value) || 0;
     const type = betTypeSelect.value;
     let totalOdds = 1;
-    // For accumulator, multiply all odds; for double/triple, we can combine combinations.
-    // For simplicity, we treat "accumulator" as all selections multiplied.
-    // For double/triple, we could generate combos, but we'll implement simple logic:
     if (type === 'single') {
-        // If only one selection, totalOdds = that odd; otherwise, user must choose exactly one.
         if (betSlip.length === 1) totalOdds = betSlip[0].odd;
-        else totalOdds = 0; // invalid
-    } else if (type === 'double') {
-        if (betSlip.length >= 2) {
-            // For double, we could allow the user to pick two, but we'll just multiply all selected (for accumulator-like)
-            // Actually, double means 2 selections combined. We'll multiply the first two (or all if more?).
-            // For simplicity, we'll multiply all selected if count >=2.
-            totalOdds = betSlip.reduce((acc, s) => acc * s.odd, 1);
-        } else totalOdds = 0;
-    } else if (type === 'triple') {
-        if (betSlip.length >= 3) {
-            totalOdds = betSlip.reduce((acc, s) => acc * s.odd, 1);
-        } else totalOdds = 0;
-    } else { // accumulator
-        if (betSlip.length >= 2) {
+        else totalOdds = 0;
+    } else {
+        // For double, triple, accumulator we multiply all
+        if (betSlip.length >= (type === 'double' ? 2 : type === 'triple' ? 3 : 2)) {
             totalOdds = betSlip.reduce((acc, s) => acc * s.odd, 1);
         } else totalOdds = 0;
     }
@@ -222,7 +271,48 @@ function updatePayout() {
     potentialPayoutEl.textContent = payout.toFixed(2);
 }
 
-// ===== PLACE BET WITH ODDS CONFIRMATION =====
+// ===== TABS =====
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.sb-tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+    document.getElementById('sbUpcoming').style.display = tab === 'upcoming' ? 'block' : 'none';
+    document.getElementById('sbHistory').style.display = tab === 'history' ? 'block' : 'none';
+    if (tab === 'upcoming') {
+        if (selectedSport) loadEvents(selectedSport);
+    } else if (tab === 'history') {
+        loadBetHistory();
+    }
+}
+
+async function loadBetHistory() {
+    try {
+        const bets = await apiFetch('history');
+        if (!bets.length) {
+            historyListEl.innerHTML = '<p class="sb-empty">No bets placed yet.</p>';
+            return;
+        }
+        historyListEl.innerHTML = bets.map(b => `
+            <div class="bet-history-item">
+                <div class="top">
+                    <span>${b.betType} – ${b.selections.length} selections</span>
+                    <span class="status ${b.status}">${b.status}</span>
+                </div>
+                <div class="details">
+                    Stake: ${b.stake} ৳ | Total odds: ${b.totalOdds.toFixed(2)} | Payout: ${b.potentialPayout.toFixed(2)} ৳
+                    <br><small>${new Date(b.createdAt).toLocaleString()}</small>
+                </div>
+                <div class="details" style="font-size:12px;">
+                    ${b.selections.map(s => `${s.label} @ ${s.odd}`).join(' | ')}
+                </div>
+            </div>
+        `).join('');
+    } catch (e) {
+        showToast('Failed to load history', 'error');
+        historyListEl.innerHTML = '<p class="sb-empty">Could not load history.</p>';
+    }
+}
+
+// ===== PLACE BET =====
 async function placeBet() {
     if (!currentUser) { showToast('Please log in', 'error'); return; }
     if (!betSlip.length) { showToast('Add selections first', 'error'); return; }
@@ -231,42 +321,18 @@ async function placeBet() {
     const totalOdds = parseFloat(totalOddsEl.textContent);
     if (totalOdds <= 0) { showToast('Invalid odds combination', 'error'); return; }
 
-    // Disable button
     placeBtn.disabled = true;
     betStatus.textContent = 'Checking odds...';
 
-    // Step 1: Re‑fetch odds for these events to verify they haven't changed
     try {
-        const eventIds = [...new Set(betSlip.map(s => s.eventId))];
-        // For each event, we could fetch fresh odds; but to keep it simple, we'll compare the current odds from the UI.
-        // In production, you should fetch fresh odds from the server.
-        // We'll simulate a delay and check if odds are still the same.
-        // For demonstration, we'll assume they are same, but we'll add a confirmation modal.
-        // We'll use a modal that shows the new odds (if changed) and asks for confirmation.
-
-        // Simulate fetching fresh odds for the first event (or all)
-        // For real, you'd call /api/sportsbook/odds?eventId=...
-        // We'll assume they match for now, but we'll show a confirmation anyway.
-        // Actually, we'll implement the confirmation flow.
-        const freshOdds = betSlip.map(s => ({ ...s, odd: s.odd })); // no change
-        // Check if any odds changed (we'll just compare)
-        let changed = false;
-        // For simplicity, we'll just show modal if any change (we'll randomly change some)
-        // But we'll do it properly: we'll call the server to get fresh odds.
-        // Since we don't have a dedicated odds endpoint yet, we'll use the events list.
-        // We'll just re-fetch all events and compare.
-        // We'll implement a server call to get current odds for these events.
-
-        // For now, we'll skip the comparison and just show a confirmation modal with the current odds.
-        // Let's build the modal with current info.
+        // Simulate odds check (in production, re-fetch from API)
+        // We'll show confirmation modal with current odds.
         const payout = stake * totalOdds;
         document.getElementById('newOddsDisplay').textContent = totalOdds.toFixed(2);
         document.getElementById('newPayoutDisplay').textContent = payout.toFixed(2);
         document.getElementById('oddsConfirmModal').style.display = 'flex';
 
-        // Store pending bet data
         pendingBet = { selections: betSlip, stake, betType: betTypeSelect.value, totalOdds };
-
         placeBtn.disabled = false;
         betStatus.textContent = '';
     } catch (e) {
@@ -275,7 +341,6 @@ async function placeBet() {
     }
 }
 
-// Confirm bet after modal
 document.getElementById('confirmBetBtn').onclick = async function() {
     document.getElementById('oddsConfirmModal').style.display = 'none';
     if (!pendingBet) return;
@@ -292,6 +357,8 @@ document.getElementById('confirmBetBtn').onclick = async function() {
             userData.balance = result.newBalance;
             updateBalanceDisplay();
             clearBetSlip();
+            // Reload history if we're on that tab
+            if (currentTab === 'history') loadBetHistory();
         } else {
             betStatus.textContent = 'Failed: ' + (result.error || 'Unknown error');
         }
