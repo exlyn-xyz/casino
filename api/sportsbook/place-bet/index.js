@@ -9,8 +9,6 @@ if (!admin.apps.length) {
 }
 const db = admin.firestore();
 
-// Generate a 5-digit alphanumeric code (e.g., "BV5CK")
-// Excludes ambiguous chars: 0, O, I, 1
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function generateBetCode() {
     let code = '';
@@ -80,7 +78,15 @@ module.exports = async (req, res) => {
             status: 'pending',
             createdAt: Date.now(),
             settled: false,
-            code: code
+            code: code,
+            // Store original selections for sharing
+            originalSelections: selections.map(s => ({
+                eventId: s.eventId,
+                label: s.label,
+                marketKey: s.marketKey,
+                odd: s.odd,
+                team: s.team
+            }))
         };
         const betRef = await db.collection('bets').add(betRecord);
 
