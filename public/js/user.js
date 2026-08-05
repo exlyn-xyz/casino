@@ -3,6 +3,7 @@
 // ============================================================
 
 // ===== GLOBALS =====
+const TURNSTILE_SITE_KEY = '0x4AAAAAAEGxx7pqOn165klQ'; // Replace with your actual site key
 const MIN_BET = 20;
 const HOUSE_EDGE_PERCENT = 3;
 const RTP = 1 - HOUSE_EDGE_PERCENT / 100;
