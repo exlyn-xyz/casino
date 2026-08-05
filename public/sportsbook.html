@@ -10,7 +10,7 @@
 </head>
 <body>
     <div id="sb-app">
-        <!-- Top Navigation (without switchTab) -->
+        <!-- Top Navigation -->
         <div class="topbar sb-topbar">
             <div class="brand" onclick="window.location.href='/'">
                 <img class="brandLogo" src="/logo.png" alt="BD win777" />BD win777
@@ -22,6 +22,7 @@
                 </div>
                 <div class="bdtBadge" id="sbBalance">0.00 ৳</div>
                 <button class="iconBtn" onclick="toggleHistory()" title="Bet History"><i class="fa-solid fa-receipt"></i></button>
+                <button class="iconBtn" onclick="openBetCodeModal()" title="Place by Code"><i class="fa-solid fa-code"></i></button>
                 <button class="iconBtn" onclick="window.location.href='/'"><i class="fa-solid fa-home"></i></button>
             </div>
         </div>
@@ -85,14 +86,38 @@
 
         <!-- Bet code modal (shown after successful bet) -->
         <div class="sb-modal" id="betCodeModal" style="display:none;">
-            <div class="sb-modal-content" style="text-align:center;">
+            <div class="sb-modal-content" style="text-align:center;max-width:400px;">
                 <h3>✅ Bet Placed!</h3>
                 <p style="font-size:14px;color:var(--text-muted);">Your bet slip code</p>
                 <div style="background:var(--bg-input);border:2px dashed var(--gold);border-radius:12px;padding:20px;margin:16px 0;">
                     <span id="betCodeDisplay" style="font-size:36px;font-weight:900;color:var(--gold);letter-spacing:4px;">BV5CK</span>
                 </div>
-                <p style="font-size:13px;color:var(--text-muted);">Keep this code to check your bet status.</p>
+                <p style="font-size:13px;color:var(--text-muted);">Share this code with friends to place the same bet!</p>
                 <button class="sb-confirm-btn" onclick="closeBetCodeModal()" style="margin-top:10px;">OK</button>
+            </div>
+        </div>
+
+        <!-- Place by Code Modal -->
+        <div class="sb-modal" id="placeByCodeModal" style="display:none;">
+            <div class="sb-modal-content" style="max-width:500px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">
+                    <h3>🔗 Place Bet by Code</h3>
+                    <button onclick="closePlaceByCode()" style="background:none;border:none;color:var(--text-muted);font-size:24px;">✕</button>
+                </div>
+                <div style="margin:16px 0;">
+                    <label style="font-size:13px;color:var(--text-muted);">Enter bet slip code:</label>
+                    <input type="text" id="betCodeInput" placeholder="e.g. BV5CK" style="width:100%;padding:10px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;margin:8px 0;text-transform:uppercase;font-size:18px;letter-spacing:2px;" maxlength="5" />
+                    <button onclick="loadBetByCode()" class="sb-place-btn" style="margin-top:8px;">Load Bet</button>
+                </div>
+                <div id="loadedBetInfo" style="display:none;background:var(--bg-panel2);border-radius:6px;padding:12px;margin:8px 0;">
+                    <div id="loadedBetDetails"></div>
+                    <div style="margin-top:8px;">
+                        <label>Your stake (৳):</label>
+                        <input type="number" id="codeStakeInput" min="20" step="10" value="20" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;" />
+                        <button onclick="placeBetByCode()" class="sb-place-btn" style="margin-top:8px;">Place This Bet</button>
+                    </div>
+                </div>
+                <div id="codeBetStatus" class="sb-status"></div>
             </div>
         </div>
 
