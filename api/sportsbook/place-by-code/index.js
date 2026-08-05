@@ -9,6 +9,27 @@ if (!admin.apps.length) {
 }
 const db = admin.firestore();
 
+const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function generateBetCode() {
+    let code = '';
+    for (let i = 0; i < 5; i++) {
+        code += CHARS[Math.floor(Math.random() * CHARS.length)];
+    }
+    return code;
+}
+
+async function getUniqueBetCode() {
+    let code, existing;
+    let attempts = 0;
+    do {
+        code = generateBetCode();
+        const snap = await db.collection('bets').where('code', '==', code).get();
+        existing = !snap.empty;
+        attempts++;
+    } while (existing && attempts < 20);
+    return code;
+}
+
 module.exports = async (req, res) => {
     try {
         if (req.method !== 'POST') {
@@ -32,7 +53,6 @@ module.exports = async (req, res) => {
             return res.status(400).json({ error: 'Minimum stake 20 ৳' });
         }
 
-        // Find the original bet
         const snapshot = await db.collection('bets')
             .where('code', '==', code.toUpperCase())
             .limit(1)
@@ -45,7 +65,6 @@ module.exports = async (req, res) => {
         const originalDoc = snapshot.docs[0];
         const originalData = originalDoc.data();
 
-        // Check user balance
         const userRef = db.collection('users').doc(uid);
         const userSnap = await userRef.get();
         if (!userSnap.exists) return res.status(404).json({ error: 'User not found' });
@@ -55,11 +74,9 @@ module.exports = async (req, res) => {
             return res.status(400).json({ error: 'Insufficient balance' });
         }
 
-        // Deduct balance
         await userRef.update({ balance: balance - stake });
 
-        // Create new bet with same selections
-        const newCode = await generateUniqueCode();
+        const newCode = await getUniqueBetCode();
         const newBet = {
             uid,
             selections: originalData.originalSelections || originalData.selections,
@@ -71,7 +88,7 @@ module.exports = async (req, res) => {
             createdAt: Date.now(),
             settled: false,
             code: newCode,
-            originalBetCode: code, // Reference to the original
+            originalBetCode: code,
             originalSelections: originalData.originalSelections || originalData.selections
         };
         await db.collection('bets').add(newBet);
@@ -94,19 +111,3 @@ module.exports = async (req, res) => {
         res.status(500).json({ error: error.message });
     }
 };
-
-async function generateUniqueCode() {
-    const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code, existing;
-    let attempts = 0;
-    do {
-        code = '';
-        for (let i = 0; i < 5; i++) {
-            code += CHARS[Math.floor(Math.random() * CHARS.length)];
-        }
-        const snap = await db.collection('bets').where('code', '==', code).get();
-        existing = !snap.empty;
-        attempts++;
-    } while (existing && attempts < 20);
-    return code;
-}
