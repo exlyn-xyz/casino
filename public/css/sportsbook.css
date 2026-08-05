@@ -15,6 +15,47 @@
     padding: 8px 0;
     flex-shrink: 0;
 }
+/* Market groups */
+.sb-odds-container {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sb-market-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+}
+.sb-market-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-right: 6px;
+    font-weight: 700;
+    min-width: 50px;
+}
+.sb-odd-btn {
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 12px;
+    transition: 0.15s;
+    white-space: nowrap;
+}
+.sb-odd-btn:hover { border-color: var(--gold); background: var(--gold-dim); }
+.sb-odd-btn.selected { border-color: var(--gold); background: var(--gold); color: #111; }
+
+/* Make event card flexible */
+.sb-event-card {
+    flex-wrap: wrap;
+}
+.sb-event-info {
+    min-width: 150px;
+}
 .sb-sport-item {
     padding: 10px 16px;
     color: var(--text-muted);
