@@ -106,6 +106,22 @@ function togglePwVisibility(id, btn) {
     input.type = showing ? 'password' : 'text';
     btn.innerHTML = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
 }
+function renderTurnstile() {
+  const container = document.getElementById('turnstile-container');
+  if (!container) return;
+  container.innerHTML = ''; // clear previous
+  // Render Turnstile
+  turnstile.render(container, {
+    sitekey: TURNSTILE_SITE_KEY,
+    callback: function(token) {
+      // token is generated; we can store it for later use
+      window.turnstileToken = token;
+    },
+    'expired-callback': function() {
+      window.turnstileToken = null;
+    }
+  });
+}
 
 function renderAuthForm() {
     const el = document.getElementById('authForm');
@@ -116,6 +132,7 @@ function renderAuthForm() {
     if (loginBtn) loginBtn.classList.toggle('active', !isRegister);
     if (registerBtn) registerBtn.classList.toggle('active', isRegister);
     el.innerHTML = `
+    renderTurnstile();
         <div class="authGrid">
             ${isRegister ? `<div class="authField"><label>Username</label><div class="inputWrap"><i class="fld-icon fa-solid fa-user"></i><input id="authUsername" placeholder="Choose a username"></div></div>` : ''}
             <div class="authField"><label>Email</label><div class="inputWrap"><i class="fld-icon fa-solid fa-envelope"></i><input id="authEmail" type="email" placeholder="Email address"></div></div>
