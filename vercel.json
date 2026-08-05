@@ -13,6 +13,7 @@
   ],
   "routes": [
     { "src": "/admin", "dest": "/public/admin.html" },
+    { "source": "/sportsbook", "destination": "/public/sportsbook.html" },
     { "src": "/download", "dest": "/public/download.html" },
     { "src": "/api/(.*)", "dest": "/api/$1" },
     { "src": "/(.*)", "dest": "/public/$1" }
