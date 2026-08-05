@@ -7,17 +7,12 @@ module.exports = async (req, res) => {
             const sports = await getSports();
             return res.json(sports);
         } else {
-            try {
-                const events = await getEvents(sport);
-                return res.json(events);
-            } catch (apiError) {
-                // If the API fails (e.g., unsupported sport), return empty array
-                console.warn(`Odds API error for ${sport}:`, apiError.message);
-                return res.json([]);
-            }
+            const events = await getEvents(sport);
+            return res.json(events);
         }
     } catch (error) {
         console.error('Events API error:', error);
-        res.status(500).json({ error: error.message });
+        // Always return a valid JSON array
+        res.json([]);
     }
 };
