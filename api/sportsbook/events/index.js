@@ -12,7 +12,6 @@ module.exports = async (req, res) => {
         }
     } catch (error) {
         console.error('Events API error:', error);
-        // Always return a valid JSON array
         res.json([]);
     }
 };
