@@ -109,15 +109,22 @@ function togglePwVisibility(id, btn) {
 function renderTurnstile() {
   const container = document.getElementById('turnstile-container');
   if (!container) return;
-  container.innerHTML = ''; // clear previous
-  // Render Turnstile
-  turnstile.render(container, {
+  // Clear any previous widget
+  if (turnstileWidgetId) {
+    turnstile.reset(turnstileWidgetId);
+    turnstileWidgetId = null;
+  }
+  container.innerHTML = '';
+  // Render new widget
+  turnstileWidgetId = turnstile.render(container, {
     sitekey: TURNSTILE_SITE_KEY,
     callback: function(token) {
-      // token is generated; we can store it for later use
       window.turnstileToken = token;
     },
     'expired-callback': function() {
+      window.turnstileToken = null;
+    },
+    'error-callback': function() {
       window.turnstileToken = null;
     }
   });
