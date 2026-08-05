@@ -10,7 +10,7 @@
 </head>
 <body>
     <div id="sb-app">
-        <!-- Top Navigation -->
+        <!-- Top Navigation (without switchTab) -->
         <div class="topbar sb-topbar">
             <div class="brand" onclick="window.location.href='/'">
                 <img class="brandLogo" src="/logo.png" alt="BD win777" />BD win777
@@ -21,46 +21,25 @@
                     <span id="sbWhoName">Guest</span>
                 </div>
                 <div class="bdtBadge" id="sbBalance">0.00 ৳</div>
+                <button class="iconBtn" onclick="toggleHistory()" title="Bet History"><i class="fa-solid fa-receipt"></i></button>
                 <button class="iconBtn" onclick="window.location.href='/'"><i class="fa-solid fa-home"></i></button>
             </div>
         </div>
 
-        <!-- Main Sportsbook Layout -->
+        <!-- Main Layout -->
         <div class="sb-main">
-            <!-- Left Sidebar: Sports -->
             <aside class="sb-sidebar" id="sbSidebar">
-                <div class="sb-sport-list" id="sportList">
-                    <!-- Dynamically loaded -->
-                </div>
+                <div class="sb-sport-list" id="sportList"></div>
             </aside>
 
-            <!-- Center: Events & History -->
             <section class="sb-events" id="sbEvents">
-                <!-- Tab bar -->
-                <div class="sb-tabs">
-                    <button class="sb-tab active" data-tab="upcoming" onclick="switchTab('upcoming')">Upcoming</button>
-                    <button class="sb-tab" data-tab="history" onclick="switchTab('history')">Bet History</button>
+                <div class="sb-event-header">
+                    <h2 id="sbSportTitle">Football</h2>
+                    <span id="sbEventCount">0 events</span>
                 </div>
-                <!-- Upcoming tab content -->
-                <div id="sbUpcoming" class="sb-tab-content active">
-                    <div class="sb-event-header">
-                        <h2 id="sbSportTitle">Football</h2>
-                        <span id="sbEventCount">0 events</span>
-                    </div>
-                    <div class="sb-event-list" id="eventList">
-                        <!-- Events rendered here -->
-                    </div>
-                </div>
-                <!-- History tab content -->
-                <div id="sbHistory" class="sb-tab-content" style="display:none;">
-                    <h2>Your Bet History</h2>
-                    <div id="betHistoryList">
-                        <p>Loading...</p>
-                    </div>
-                </div>
+                <div class="sb-event-list" id="eventList"></div>
             </section>
 
-            <!-- Right: Bet Slip -->
             <aside class="sb-betslip" id="sbBetSlip">
                 <div class="sb-betslip-header">
                     <h3>Bet Slip</h3>
@@ -85,7 +64,7 @@
                     </div>
                     <div class="sb-odds-row">
                         <span>Total odds: <b id="totalOdds">0.00</b></span>
-                        <span>Potential payout: <b id="potentialPayout">0.00</b> ৳</span>
+                        <span>Payout: <b id="potentialPayout">0.00</b> ৳</span>
                     </div>
                     <button class="sb-place-btn" id="placeBetBtn" onclick="placeBet()">Place Bet</button>
                     <div id="betStatus" class="sb-status"></div>
@@ -93,7 +72,7 @@
             </aside>
         </div>
 
-        <!-- Confirmation modal -->
+        <!-- Odds confirmation modal -->
         <div class="sb-modal" id="oddsConfirmModal" style="display:none;">
             <div class="sb-modal-content">
                 <h3>Odds have changed</h3>
@@ -104,10 +83,41 @@
             </div>
         </div>
 
+        <!-- Bet code modal (shown after successful bet) -->
+        <div class="sb-modal" id="betCodeModal" style="display:none;">
+            <div class="sb-modal-content" style="text-align:center;">
+                <h3>✅ Bet Placed!</h3>
+                <p style="font-size:14px;color:var(--text-muted);">Your bet slip code</p>
+                <div style="background:var(--bg-input);border:2px dashed var(--gold);border-radius:12px;padding:20px;margin:16px 0;">
+                    <span id="betCodeDisplay" style="font-size:36px;font-weight:900;color:var(--gold);letter-spacing:4px;">BV5CK</span>
+                </div>
+                <p style="font-size:13px;color:var(--text-muted);">Keep this code to check your bet status.</p>
+                <button class="sb-confirm-btn" onclick="closeBetCodeModal()" style="margin-top:10px;">OK</button>
+            </div>
+        </div>
+
+        <!-- History Modal -->
+        <div class="sb-modal" id="historyModal" style="display:none;">
+            <div class="sb-modal-content" style="max-width:600px;max-height:80vh;overflow-y:auto;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">
+                    <h3>📜 Bet History</h3>
+                    <button onclick="closeHistory()" style="background:none;border:none;color:var(--text-muted);font-size:24px;">✕</button>
+                </div>
+                <div style="margin:12px 0;">
+                    <select id="historyFilter" onchange="loadHistory()" style="background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;padding:6px;width:100%;">
+                        <option value="all">All bets</option>
+                        <option value="pending">Pending</option>
+                        <option value="accepted">Accepted</option>
+                        <option value="settled">Settled</option>
+                    </select>
+                </div>
+                <div id="historyList"></div>
+            </div>
+        </div>
+
         <div class="toast" id="sbToast"></div>
     </div>
 
-    <!-- Scripts -->
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
