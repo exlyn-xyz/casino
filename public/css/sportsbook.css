@@ -7,6 +7,47 @@
     background: var(--bg);
     overflow: hidden;
 }
+/* Expanded markets */
+.sb-expanded-markets {
+    display: none;
+    margin-top: 10px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.sb-expanded-markets.open {
+    display: flex;
+}
+.sb-market-group {
+    background: var(--bg-panel2);
+    border-radius: 6px;
+    padding: 8px 10px;
+    min-width: 140px;
+    flex: 1;
+}
+.sb-market-group h5 {
+    color: var(--text-muted);
+    font-size: 11px;
+    margin: 0 0 4px;
+    text-transform: uppercase;
+}
+.sb-market-group .sb-odd-btn {
+    margin: 2px 4px 2px 0;
+    padding: 4px 10px;
+    font-size: 12px;
+}
+.sb-event-card .expand-toggle {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 6px;
+}
+.sb-event-card .expand-toggle:hover {
+    color: var(--gold);
+}
 .sb-sidebar {
     width: 200px;
     background: var(--bg-panel);
