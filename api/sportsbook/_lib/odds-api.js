@@ -14,35 +14,43 @@ async function callOddsApi(endpoint, params = {}) {
 }
 
 async function getSports() {
-    const data = await callOddsApi('/sports', {});
-    return data.map(s => ({ key: s.key, group: s.group, title: s.title }));
+    try {
+        const data = await callOddsApi('/sports', {});
+        return data.map(s => ({ key: s.key, group: s.group, title: s.title }));
+    } catch (e) {
+        // Fallback sports if API fails
+        return [
+            { key: 'soccer_epl', title: 'Premier League' },
+            { key: 'soccer_spain_la_liga', title: 'La Liga' },
+            { key: 'soccer_germany_bundesliga', title: 'Bundesliga' },
+            { key: 'soccer_italy_serie_a', title: 'Serie A' },
+            { key: 'basketball_nba', title: 'NBA' },
+            { key: 'tennis_atp', title: 'ATP Tennis' },
+            { key: 'cricket_ipl', title: 'IPL' }
+        ];
+    }
 }
 
 async function getEvents(sportKey, regions = 'us,eu', markets = 'h2h,spreads,totals') {
-    const data = await callOddsApi(`/sports/${sportKey}/odds`, {
-        regions,
-        markets,
-        oddsFormat: 'decimal'
-    });
-    return data.map(event => {
-        // Extract markets
-        const h2h = event.bookmakers[0]?.markets?.find(m => m.key === 'h2h') || null;
-        const spreads = event.bookmakers[0]?.markets?.find(m => m.key === 'spreads') || null;
-        const totals = event.bookmakers[0]?.markets?.find(m => m.key === 'totals') || null;
-        return {
+    try {
+        const data = await callOddsApi(`/sports/${sportKey}/odds`, {
+            regions,
+            markets,
+            oddsFormat: 'decimal'
+        });
+        return data.map(event => ({
             id: event.id,
             sportKey: event.sport_key,
             homeTeam: event.home_team,
             awayTeam: event.away_team,
             commenceTime: event.commence_time,
-            bookmaker: event.bookmakers[0]?.title || 'Unknown',
-            markets: {
-                h2h: h2h ? h2h.outcomes.map(o => ({ name: o.name, price: o.price })) : [],
-                spreads: spreads ? spreads.outcomes.map(o => ({ name: o.name, price: o.price, point: o.point })) : [],
-                totals: totals ? totals.outcomes.map(o => ({ name: o.name, price: o.price, point: o.point })) : []
-            }
-        };
-    });
+            bookmakers: event.bookmakers,
+            odds: event.bookmakers[0]?.markets || []
+        }));
+    } catch (e) {
+        // Return empty array for unsupported sports
+        return [];
+    }
 }
 
 module.exports = { getSports, getEvents };
