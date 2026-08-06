@@ -136,6 +136,37 @@ async function loadAllData() {
     checkSystemHealth();
 }
 
+// Load affiliate settings
+async function loadAffiliateSettings() {
+    try {
+        const doc = await db.collection('settings').doc('global').get();
+        if (doc.exists) {
+            const data = doc.data();
+            document.getElementById('affiliateFirstDepositPct').value = data.affiliateFirstDepositPercent || 50;
+            document.getElementById('affiliateRecurringDepositPct').value = data.affiliateRecurringDepositPercent || 20;
+        }
+    } catch (e) {}
+}
+
+// Save affiliate settings
+async function saveAffiliateSettings() {
+    const firstPct = parseFloat(document.getElementById('affiliateFirstDepositPct').value) || 50;
+    const recurPct = parseFloat(document.getElementById('affiliateRecurringDepositPct').value) || 20;
+    try {
+        await db.collection('settings').doc('global').set({
+            affiliateFirstDepositPercent: firstPct,
+            affiliateRecurringDepositPercent: recurPct
+        }, { merge: true });
+        document.getElementById('affiliateSettingsStatus').textContent = '✅ Saved!';
+        document.getElementById('affiliateSettingsStatus').style.color = 'var(--neon-green)';
+        showToast('Affiliate settings saved', 'success');
+    } catch (e) {
+        document.getElementById('affiliateSettingsStatus').textContent = '❌ Error: ' + e.message;
+        document.getElementById('affiliateSettingsStatus').style.color = 'var(--neon-red)';
+        showToast('Could not save', 'error');
+    }
+}
+
 // ============================================================
 //  USERS
 // ============================================================
