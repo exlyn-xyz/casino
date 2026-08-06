@@ -142,6 +142,58 @@ function renderDashboard(data) {
         `).join('');
     }
 }
+// ===== WITHDRAW =====
+function openWithdrawModal() {
+    const modal = document.getElementById('withdrawModal');
+    modal.style.display = 'flex';
+    // Display available balance
+    const bal = affiliateData ? affiliateData.availableBalance : 0;
+    document.getElementById('withdrawAvailableBalance').textContent = bal.toFixed(2) + ' ৳';
+    document.getElementById('withdrawStatus').textContent = '';
+    document.getElementById('withdrawAmount').value = '';
+    document.getElementById('withdrawBankDetails').value = '';
+}
+
+function closeWithdrawModal() {
+    document.getElementById('withdrawModal').style.display = 'none';
+}
+
+async function submitWithdrawRequest() {
+    const amount = parseFloat(document.getElementById('withdrawAmount').value);
+    const bankDetails = document.getElementById('withdrawBankDetails').value.trim();
+    if (!amount || amount < 100) {
+        document.getElementById('withdrawStatus').textContent = '❌ Minimum withdrawal is 100 ৳';
+        return;
+    }
+    const statusEl = document.getElementById('withdrawStatus');
+    statusEl.textContent = 'Submitting...';
+
+    try {
+        const token = await currentUser.getIdToken();
+        const res = await fetch('/api/affiliate-withdraw-request', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ amount, bankDetails })
+        });
+        const data = await res.json();
+        if (data.success) {
+            statusEl.textContent = '✅ Request submitted! Awaiting admin approval.';
+            statusEl.style.color = 'var(--green)';
+            // Refresh affiliate data after a delay
+            setTimeout(loadAffiliateData, 3000);
+            closeWithdrawModal();
+        } else {
+            statusEl.textContent = '❌ ' + (data.error || 'Failed to submit');
+            statusEl.style.color = 'var(--neon-red)';
+        }
+    } catch (e) {
+        statusEl.textContent = '❌ Error: ' + e.message;
+        statusEl.style.color = 'var(--neon-red)';
+    }
+}
 
 // ===== COPY REFERRAL LINK =====
 function copyReferralLink() {
