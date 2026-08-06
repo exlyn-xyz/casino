@@ -147,6 +147,7 @@ function renderDashboard(data) {
 function openWithdrawModal() {
     const modal = document.getElementById('withdrawModal');
     modal.style.display = 'flex';
+    // Display available balance
     const bal = affiliateData ? affiliateData.availableBalance : 0;
     document.getElementById('withdrawAvailableBalance').textContent = bal.toFixed(2) + ' ৳';
     document.getElementById('withdrawStatus').textContent = '';
@@ -182,6 +183,7 @@ async function submitWithdrawRequest() {
         if (data.success) {
             statusEl.textContent = '✅ Request submitted! Awaiting admin approval.';
             statusEl.style.color = 'var(--green)';
+            // Refresh affiliate data after a delay
             setTimeout(loadAffiliateData, 3000);
             closeWithdrawModal();
         } else {
