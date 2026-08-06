@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Affiliate Dashboard – BD win777</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/affiliate.css" />
+</head>
+<body>
+    <div id="affiliate-app">
+        <!-- Top Bar -->
+        <div class="topbar">
+            <div class="brand" onclick="window.location.href='/'">
+                <img class="brandLogo" src="/logo.png" alt="BD win777" />BD win777
+            </div>
+            <div class="topRight">
+                <div class="whoami" id="whoamiBox">
+                    <div class="av" id="affAv"><i class="fa-solid fa-user"></i></div>
+                    <span id="affName">Guest</span>
+                </div>
+                <div class="bdtBadge" id="affBalance">0.00 ৳</div>
+                <button class="iconBtn" onclick="window.location.href='/'"><i class="fa-solid fa-home"></i></button>
+            </div>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div class="aff-dashboard">
+            <!-- Sidebar Navigation -->
+            <aside class="aff-sidebar">
+                <ul>
+                    <li class="active" data-tab="overview" onclick="switchTab('overview')"><i class="fas fa-chart-line"></i> Overview</li>
+                    <li data-tab="referrals" onclick="switchTab('referrals')"><i class="fas fa-users"></i> Referrals</li>
+                    <li data-tab="history" onclick="switchTab('history')"><i class="fas fa-history"></i> Commission History</li>
+                </ul>
+            </aside>
+
+            <!-- Content -->
+            <main class="aff-content">
+                <!-- Tab: Overview -->
+                <section id="tab-overview" class="aff-tab active">
+                    <div class="aff-stats-grid">
+                        <div class="aff-stat-card">
+                            <div class="aff-stat-label">Total Earnings</div>
+                            <div class="aff-stat-number" id="totalEarnings">0.00 ৳</div>
+                        </div>
+                        <div class="aff-stat-card">
+                            <div class="aff-stat-label">Available Balance</div>
+                            <div class="aff-stat-number" id="availableBalance">0.00 ৳</div>
+                        </div>
+                        <div class="aff-stat-card">
+                            <div class="aff-stat-label">Total Referrals</div>
+                            <div class="aff-stat-number" id="totalReferrals">0</div>
+                        </div>
+                        <div class="aff-stat-card">
+                            <div class="aff-stat-label">Active Referrals</div>
+                            <div class="aff-stat-number" id="activeReferrals">0</div>
+                        </div>
+                    </div>
+
+                    <div class="aff-referral-link-box">
+                        <h3><i class="fas fa-link"></i> Your Referral Link</h3>
+                        <div class="aff-link-row">
+                            <input type="text" id="referralLink" readonly />
+                            <button onclick="copyReferralLink()"><i class="fas fa-copy"></i> Copy</button>
+                        </div>
+                        <p class="aff-hint">Share this link with your audience. When they sign up and deposit, you earn commission!</p>
+                        <p class="aff-hint" style="margin-top:4px;font-size:12px;color:var(--text-muted);">You can also use: <span id="trackingLinkExample"></span></p>
+                    </div>
+
+                    <div class="aff-recent-commissions">
+                        <h3>Recent Commissions</h3>
+                        <div id="recentCommissionsList"></div>
+                    </div>
+                </section>
+
+                <!-- Tab: Referrals -->
+                <section id="tab-referrals" class="aff-tab">
+                    <h3>All Referred Users</h3>
+                    <div id="referralsList"></div>
+                </section>
+
+                <!-- Tab: History -->
+                <section id="tab-history" class="aff-tab">
+                    <h3>Full Commission History</h3>
+                    <div id="fullCommissionHistory"></div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+    <script src="/js/affiliate.js"></script>
+</body>
+</html>
