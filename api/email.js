@@ -142,7 +142,7 @@ app.post('*', async (req, res) => {
                 verified: false
             });
 
-            const verificationLink = `https://bdwin777.netlify.app/api/verify?token=${token}`;
+            const verificationLink = `https://bdwin777.site/api/verify?token=${token}`;
             const html = generateVerificationEmail(name || 'Player', verificationLink);
             if (!html) throw new Error('Failed to generate verification HTML');
             await sendResendEmail(to, 'Verify your email for BD win777', html);
