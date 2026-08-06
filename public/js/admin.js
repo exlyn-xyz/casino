@@ -1036,7 +1036,7 @@ async function approveAffiliate(uid) {
     if (!confirm('Approve this affiliate?')) return;
     try {
         const token = await firebase.auth().currentUser.getIdToken();
-        const res = await fetch('/api/affiliate/approve', {
+        const res = await fetch('/api/affiliate-approve', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -1060,7 +1060,7 @@ async function rejectAffiliate(uid) {
     if (!confirm('Reject this affiliate application?')) return;
     try {
         const token = await firebase.auth().currentUser.getIdToken();
-        const res = await fetch('/api/affiliate/approve', {
+        const res = await fetch('/api/affiliate-approve', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
