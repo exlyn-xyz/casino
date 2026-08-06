@@ -1,36 +1,85 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verifying - BD win777</title>
-    <style>
-        body { background: #0a0c10; color: #e8ecf1; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .loader { border: 4px solid #2a3340; border-top: 4px solid #f5a623; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    </style>
-</head>
-<body>
-    <div style="text-align:center;">
-        <h2 style="color:#f5a623;">Verifying your email...</h2>
-        <div class="loader"></div>
-    </div>
-    <script>
-        (async function() {
-            const params = new URLSearchParams(window.location.search);
-            const token = params.get('token');
-            if (!token) {
-                document.body.innerHTML = '<h2 style="color:red;">Missing verification token</h2>';
-                return;
-            }
-            try {
-                const res = await fetch('/api/verify?token=' + token);
-                const html = await res.text();
-                document.body.innerHTML = html;
-            } catch (e) {
-                document.body.innerHTML = '<h2 style="color:red;">Verification failed. Please contact support.</h2>';
-            }
-        })();
-    </script>
-</body>
-</html>
+// api/verify.js
+const express = require('express');
+const serverless = require('serverless-http');
+const admin = require('firebase-admin');
+
+const app = express();
+
+// Firebase Admin SDK initialization
+if (!admin.apps.length) {
+    try {
+        const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+        admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount),
+            projectId: 'kmhiu-2693c'
+        });
+    } catch (err) {
+        console.error('Firebase Admin init error:', err);
+    }
+}
+const db = admin.firestore();
+
+// Handle verification GET requests
+app.get('*', async (req, res) => {
+    try {
+        const { token } = req.query;
+        if (!token) {
+            return res.status(400).send('Missing verification token');
+        }
+
+        // Check token in Firestore
+        const tokenDoc = await db.collection('emailVerifications').doc(token).get();
+        if (!tokenDoc.exists) {
+            return res.status(400).send('Invalid verification token');
+        }
+        const data = tokenDoc.data();
+        if (data.verified) {
+            return res.status(400).send('This email has already been verified');
+        }
+        if (Date.now() > data.expiresAt) {
+            return res.status(400).send('Verification link has expired');
+        }
+
+        // Mark token as used
+        await tokenDoc.ref.update({ verified: true });
+
+        // Update user's Firestore document – set emailVerified: true
+        const userRef = db.collection('users').doc(data.uid);
+        await userRef.update({ emailVerified: true });
+
+        // Update Firebase Auth emailVerified flag using Admin SDK
+        await admin.auth().updateUser(data.uid, { emailVerified: true });
+
+        // Send success HTML page
+        res.send(`
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Email Verified - BD win777</title>
+                <style>
+                    body { background: #0a0c10; color: #e8ecf1; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+                    .card { background: #161b22; border: 1px solid #2a3340; border-radius: 16px; padding: 40px; max-width: 500px; text-align: center; }
+                    h1 { color: #f5a623; }
+                    .btn { display: inline-block; padding: 12px 24px; background: #f5a623; color: #111; text-decoration: none; border-radius: 8px; font-weight: 700; }
+                    .btn:hover { background: #e09900; }
+                </style>
+            </head>
+            <body>
+                <div class="card">
+                    <h1>✅ Email Verified!</h1>
+                    <p>Your email has been successfully verified. You can now deposit and withdraw.</p>
+                    <a href="/" class="btn">Go to Home</a>
+                </div>
+            </body>
+            </html>
+        `);
+    } catch (error) {
+        console.error('Verification error:', error.message);
+        res.status(500).send('Verification failed. Please contact support.');
+    }
+});
+
+// ⭐ IMPORTANT: Export the handler for Netlify
+exports.handler = serverless(app);
