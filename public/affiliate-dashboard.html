@@ -53,39 +53,16 @@
                             <div class="aff-stat-label">Total Referrals</div>
                             <div class="aff-stat-number" id="totalReferrals">0</div>
                         </div>
-                        <!-- Withdraw button -->
-<button class="sb-place-btn" onclick="openWithdrawModal()" style="background:linear-gradient(135deg, var(--gold), #b57a00); color:#111; margin-top:12px;">
-    <i class="fas fa-credit-card"></i> Withdraw Funds
-</button>
-
-<!-- Withdrawal Modal -->
-<div class="sb-modal" id="withdrawModal" style="display:none;">
-    <div class="sb-modal-content" style="max-width:450px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">
-            <h3>Withdraw Affiliate Earnings</h3>
-            <button onclick="closeWithdrawModal()" style="background:none;border:none;color:var(--text-muted);font-size:24px;">✕</button>
-        </div>
-        <div style="margin:16px 0;">
-            <label style="font-size:13px;color:var(--text-muted);">Available Balance</label>
-            <div style="font-size:24px;font-weight:800;color:var(--gold);" id="withdrawAvailableBalance">0.00 ৳</div>
-        </div>
-        <div style="margin:12px 0;">
-            <label style="font-size:13px;color:var(--text-muted);">Amount (৳)</label>
-            <input type="number" id="withdrawAmount" min="100" step="10" placeholder="Enter amount" style="width:100%;padding:10px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;" />
-        </div>
-        <div style="margin:12px 0;">
-            <label style="font-size:13px;color:var(--text-muted);">Bank/Bkash Details (optional)</label>
-            <input type="text" id="withdrawBankDetails" placeholder="e.g., Bkash: 01XXXXXXXXX" style="width:100%;padding:10px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;" />
-        </div>
-        <button class="sb-place-btn" onclick="submitWithdrawRequest()" style="margin-top:8px;">Submit Request</button>
-        <div id="withdrawStatus" class="sb-status"></div>
-    </div>
-</div>
                         <div class="aff-stat-card">
                             <div class="aff-stat-label">Active Referrals</div>
                             <div class="aff-stat-number" id="activeReferrals">0</div>
                         </div>
                     </div>
+
+                    <!-- Withdraw Button -->
+                    <button class="sb-place-btn" onclick="openWithdrawModal()" style="background:linear-gradient(135deg, var(--gold), #b57a00); color:#111; margin-top:12px;">
+                        <i class="fas fa-credit-card"></i> Withdraw Funds
+                    </button>
 
                     <div class="aff-referral-link-box">
                         <h3><i class="fas fa-link"></i> Your Referral Link</h3>
@@ -115,6 +92,30 @@
                     <div id="fullCommissionHistory"></div>
                 </section>
             </main>
+        </div>
+    </div>
+
+    <!-- Withdrawal Modal -->
+    <div class="sb-modal" id="withdrawModal" style="display:none;">
+        <div class="sb-modal-content" style="max-width:450px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">
+                <h3>Withdraw Affiliate Earnings</h3>
+                <button onclick="closeWithdrawModal()" style="background:none;border:none;color:var(--text-muted);font-size:24px;">✕</button>
+            </div>
+            <div style="margin:16px 0;">
+                <label style="font-size:13px;color:var(--text-muted);">Available Balance</label>
+                <div style="font-size:24px;font-weight:800;color:var(--gold);" id="withdrawAvailableBalance">0.00 ৳</div>
+            </div>
+            <div style="margin:12px 0;">
+                <label style="font-size:13px;color:var(--text-muted);">Amount (৳)</label>
+                <input type="number" id="withdrawAmount" min="100" step="10" placeholder="Enter amount" style="width:100%;padding:10px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;" />
+            </div>
+            <div style="margin:12px 0;">
+                <label style="font-size:13px;color:var(--text-muted);">Bank/Bkash Details (optional)</label>
+                <input type="text" id="withdrawBankDetails" placeholder="e.g., Bkash: 01XXXXXXXXX" style="width:100%;padding:10px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;" />
+            </div>
+            <button class="sb-place-btn" onclick="submitWithdrawRequest()" style="margin-top:8px;">Submit Request</button>
+            <div id="withdrawStatus" class="sb-status"></div>
         </div>
     </div>
 
