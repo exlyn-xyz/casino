@@ -22,13 +22,13 @@ const db = firebase.firestore();
 let adminState = {
     users: [],
     requests: [],
-    games: [],          // loaded from Firestore
-    promotions: [],     // loaded from Firestore
+    games: [],
+    promotions: [],
     adminSettings: {},
     bonusSettings: {},
     rateLimit: {},
     announcement: { text: '', bg: '#f5a623', color: '#111' },
-    bannedIPs: []       // loaded from Firestore
+    bannedIPs: []
 };
 
 const MIN_BET = 20;
@@ -123,7 +123,8 @@ async function loadAllData() {
         loadGames(),
         loadPromotions(),
         loadAnnouncement(),
-        loadBannedIPs()
+        loadBannedIPs(),
+        loadAffiliateSettings()
     ]);
     renderDashboard();
     renderUserList();
@@ -134,37 +135,6 @@ async function loadAllData() {
     updateLastUpdated();
     updateLiveUserCount();
     checkSystemHealth();
-}
-
-// Load affiliate settings
-async function loadAffiliateSettings() {
-    try {
-        const doc = await db.collection('settings').doc('global').get();
-        if (doc.exists) {
-            const data = doc.data();
-            document.getElementById('affiliateFirstDepositPct').value = data.affiliateFirstDepositPercent || 50;
-            document.getElementById('affiliateRecurringDepositPct').value = data.affiliateRecurringDepositPercent || 20;
-        }
-    } catch (e) {}
-}
-
-// Save affiliate settings
-async function saveAffiliateSettings() {
-    const firstPct = parseFloat(document.getElementById('affiliateFirstDepositPct').value) || 50;
-    const recurPct = parseFloat(document.getElementById('affiliateRecurringDepositPct').value) || 20;
-    try {
-        await db.collection('settings').doc('global').set({
-            affiliateFirstDepositPercent: firstPct,
-            affiliateRecurringDepositPercent: recurPct
-        }, { merge: true });
-        document.getElementById('affiliateSettingsStatus').textContent = '✅ Saved!';
-        document.getElementById('affiliateSettingsStatus').style.color = 'var(--neon-green)';
-        showToast('Affiliate settings saved', 'success');
-    } catch (e) {
-        document.getElementById('affiliateSettingsStatus').textContent = '❌ Error: ' + e.message;
-        document.getElementById('affiliateSettingsStatus').style.color = 'var(--neon-red)';
-        showToast('Could not save', 'error');
-    }
 }
 
 // ============================================================
@@ -346,7 +316,6 @@ async function banIP(ip) {
         await db.collection('bannedIPs').add({ ip, timestamp: Date.now() });
         adminState.bannedIPs.push(ip);
         showToast(`IP ${ip} banned`, 'success');
-        // Optionally ban all users with that IP
         const usersWithIP = adminState.users.filter(u => u.ip === ip);
         for (const u of usersWithIP) {
             await setStatus(u.uid, 'banned', true);
@@ -391,7 +360,6 @@ async function viewProfile(uid) {
     document.getElementById('pIP').textContent = user.ip || '—';
     document.getElementById('pDevice').textContent = user.device || '—';
 
-    // Fetch real transactions
     try {
         const snap = await db.collection('transactions')
             .where('uid', '==', uid)
@@ -514,6 +482,9 @@ function renderRequestList() {
     `).join('');
 }
 
+// ============================================================
+//  AFFILIATE COMMISSION IN DEPOSIT APPROVAL
+// ============================================================
 async function resolveRequest(id, approve) {
     const reqRef = db.collection('requests').doc(id);
     try {
@@ -553,6 +524,41 @@ async function resolveRequest(id, approve) {
                 }
                 tx.update(userRef, { balance: bal + totalCredit });
                 tx.update(reqRef, { status: 'approved' });
+
+                // ===== AFFILIATE COMMISSION =====
+                if (depositor.referredBy) {
+                    // Get commission percentages from settings
+                    const settingsSnap = await tx.get(db.collection('settings').doc('global'));
+                    let firstPct = 50, recurPct = 20;
+                    if (settingsSnap.exists) {
+                        const s = settingsSnap.data();
+                        firstPct = s.affiliateFirstDepositPercent ?? 50;
+                        recurPct = s.affiliateRecurringDepositPercent ?? 20;
+                    }
+                    const commissionPct = isFirstDeposit ? firstPct : recurPct;
+                    const commissionAmount = r.amount * (commissionPct / 100);
+                    if (commissionAmount > 0) {
+                        const affRef = db.collection('affiliates').doc(depositor.referredBy);
+                        const affSnap = await tx.get(affRef);
+                        let affData = affSnap.exists ? affSnap.data() : { uid: depositor.referredBy, totalEarnings: 0, availableBalance: 0, referredUsers: [], commissions: [] };
+                        if (!affData.referredUsers) affData.referredUsers = [];
+                        if (!affData.commissions) affData.commissions = [];
+                        if (!affData.referredUsers.includes(r.uid)) {
+                            affData.referredUsers.push(r.uid);
+                        }
+                        affData.commissions.push({
+                            userId: r.uid,
+                            depositAmount: r.amount,
+                            commission: commissionAmount,
+                            type: isFirstDeposit ? 'first' : 'recurring',
+                            timestamp: Date.now()
+                        });
+                        affData.totalEarnings = (affData.totalEarnings || 0) + commissionAmount;
+                        affData.availableBalance = (affData.availableBalance || 0) + commissionAmount;
+                        affData.updatedAt = Date.now();
+                        await tx.set(affRef, affData, { merge: true });
+                    }
+                }
             } else {
                 if (bal < r.amount) { tx.update(reqRef, { status: 'denied' }); return; }
                 tx.update(userRef, { balance: bal - r.amount });
@@ -569,7 +575,7 @@ async function resolveRequest(id, approve) {
 }
 
 // ============================================================
-//  SETTINGS (Site, Bonus, Rate Limit)
+//  SETTINGS (Site, Bonus, Rate Limit, Affiliate)
 // ============================================================
 async function loadSettings() {
     try {
@@ -675,6 +681,36 @@ async function saveBonusSettings() {
     }
 }
 
+// Affiliate settings
+async function loadAffiliateSettings() {
+    try {
+        const doc = await db.collection('settings').doc('global').get();
+        if (doc.exists) {
+            const data = doc.data();
+            document.getElementById('affiliateFirstDepositPct').value = data.affiliateFirstDepositPercent ?? 50;
+            document.getElementById('affiliateRecurringDepositPct').value = data.affiliateRecurringDepositPercent ?? 20;
+        }
+    } catch (e) {}
+}
+
+async function saveAffiliateSettings() {
+    const firstPct = parseFloat(document.getElementById('affiliateFirstDepositPct').value) || 50;
+    const recurPct = parseFloat(document.getElementById('affiliateRecurringDepositPct').value) || 20;
+    try {
+        await db.collection('settings').doc('global').set({
+            affiliateFirstDepositPercent: firstPct,
+            affiliateRecurringDepositPercent: recurPct
+        }, { merge: true });
+        document.getElementById('affiliateSettingsStatus').textContent = '✅ Saved!';
+        document.getElementById('affiliateSettingsStatus').style.color = 'var(--neon-green)';
+        showToast('Affiliate settings saved', 'success');
+    } catch (e) {
+        document.getElementById('affiliateSettingsStatus').textContent = '❌ Error: ' + e.message;
+        document.getElementById('affiliateSettingsStatus').style.color = 'var(--neon-red)';
+        showToast('Could not save', 'error');
+    }
+}
+
 // Rate Limit
 async function loadRateLimitSettings() {
     try {
@@ -726,7 +762,6 @@ async function loadGames() {
     try {
         const snap = await db.collection('games').get();
         if (snap.empty) {
-            // Seed default games if empty
             const defaults = [
                 { id: 'aviator', title: 'Aviator', desc: 'Cash out before it flies away', icon: '🚀', enabled: true, rtp: 97 },
                 { id: 'limbo', title: 'Limbo', desc: 'Pick a target, beat the number', icon: '🎯', enabled: true, rtp: 96 },
@@ -777,7 +812,6 @@ function renderGameList() {
         </div>
     `).join('');
 
-    // Game stats
     const total = adminState.games.length;
     const enabled = adminState.games.filter(g => g.enabled).length;
     const avgRTP = total ? (adminState.games.reduce((s,g) => s + (g.rtp || 0), 0) / total) : 0;
@@ -959,6 +993,94 @@ async function deletePromo(id) {
 }
 
 // ============================================================
+//  AFFILIATE MANAGEMENT (Admin)
+// ============================================================
+async function loadAffiliateRequests() {
+    const filter = document.getElementById('affiliateStatusFilter')?.value || 'pending';
+    try {
+        let query = db.collection('affiliates');
+        if (filter !== 'all') {
+            query = query.where('status', '==', filter);
+        }
+        const snap = await query.get();
+        const list = document.getElementById('affiliateRequestsList');
+        if (snap.empty) {
+            list.innerHTML = '<div class="empty-state">No affiliate requests found.</div>';
+            return;
+        }
+        list.innerHTML = snap.docs.map(doc => {
+            const data = doc.data();
+            const uid = doc.id;
+            return `
+                <div class="user-card" style="border-left: 3px solid ${data.status === 'pending' ? 'var(--gold)' : data.status === 'active' ? 'var(--green)' : 'var(--neon-red)'};">
+                    <div class="row">
+                        <span><strong>${data.name || 'User'}</strong> (${data.email || ''})</span>
+                        <span class="badge-status" style="background:${data.status === 'pending' ? 'var(--gold)' : data.status === 'active' ? 'var(--green)' : 'var(--red)'};">${data.status.toUpperCase()}</span>
+                    </div>
+                    <div class="email">UID: ${uid} · Applied: ${new Date(data.createdAt).toLocaleString()}</div>
+                    ${data.status === 'pending' ? `
+                        <div class="actions">
+                            <button class="success" onclick="approveAffiliate('${uid}')">✅ Approve</button>
+                            <button class="danger" onclick="rejectAffiliate('${uid}')">❌ Reject</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }).join('');
+    } catch (e) {
+        showToast('Could not load affiliates', 'error');
+    }
+}
+
+async function approveAffiliate(uid) {
+    if (!confirm('Approve this affiliate?')) return;
+    try {
+        const token = await firebase.auth().currentUser.getIdToken();
+        const res = await fetch('/api/affiliate/approve', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ uid, action: 'approve' })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast('Affiliate approved!', 'success');
+            loadAffiliateRequests();
+        } else {
+            showToast('Error: ' + data.error, 'error');
+        }
+    } catch (e) {
+        showToast('Error: ' + e.message, 'error');
+    }
+}
+
+async function rejectAffiliate(uid) {
+    if (!confirm('Reject this affiliate application?')) return;
+    try {
+        const token = await firebase.auth().currentUser.getIdToken();
+        const res = await fetch('/api/affiliate/approve', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ uid, action: 'reject' })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast('Affiliate rejected.', 'success');
+            loadAffiliateRequests();
+        } else {
+            showToast('Error: ' + data.error, 'error');
+        }
+    } catch (e) {
+        showToast('Error: ' + e.message, 'error');
+    }
+}
+
+// ============================================================
 //  COMMUNICATION (Broadcast, Email, Announcement)
 // ============================================================
 function populateBroadcastTargets() {
@@ -1005,27 +1127,23 @@ async function sendBroadcast() {
     }
 }
 
-// ===== SEND EMAIL via Resend API (backend required) =====
 async function sendBulkEmail() {
     const target = document.getElementById('emailTarget').value;
     const subject = document.getElementById('emailSubject').value.trim();
     const body = document.getElementById('emailBody').value.trim();
     if (!subject || !body) { showToast('Fill subject and body', 'error'); return; }
 
-    // Collect recipient emails based on target
     let emails = [];
     if (target === 'all') {
         emails = adminState.users.map(u => u.email).filter(e => e);
     } else if (target === 'active') {
         emails = adminState.users.filter(u => !u.status?.banned && !u.status?.frozen).map(u => u.email).filter(e => e);
     } else if (target === 'inactive') {
-        // inactive > 30 days
         const threshold = Date.now() - 30 * 86400000;
         emails = adminState.users.filter(u => (u.lastActive || 0) < threshold).map(u => u.email).filter(e => e);
     }
     if (!emails.length) { showToast('No recipients found', 'error'); return; }
 
-    // Call your backend endpoint that uses Resend API
     try {
         const response = await fetch('/api/send-email', {
             method: 'POST',
@@ -1034,7 +1152,7 @@ async function sendBulkEmail() {
                 to: emails,
                 subject: subject,
                 html: body.replace(/\n/g, '<br>'),
-                from: 'admin@bdwin777.site' // change to your verified domain
+                from: 'admin@bdwin777.site'
             })
         });
         const result = await response.json();
@@ -1112,8 +1230,6 @@ let revenueChart, dwChart, gamePopularityChart, userActivityChart;
 let analyticsRevenueChart, analyticsDWChart, analyticsGameChart, analyticsGrowthChart;
 
 function initCharts() {
-    // (Chart initialization code remains same as before – uses mock data for visualization)
-    // You can replace these with real data from Firestore later.
     const ctx1 = document.getElementById('revenueChart')?.getContext('2d');
     const ctx2 = document.getElementById('dwChart')?.getContext('2d');
     const ctx3 = document.getElementById('gamePopularityChart')?.getContext('2d');
@@ -1163,7 +1279,6 @@ function initCharts() {
         });
     }
 
-    // Analytics charts
     const actx1 = document.getElementById('analyticsRevenueChart')?.getContext('2d');
     const actx2 = document.getElementById('analyticsDWChart')?.getContext('2d');
     const actx3 = document.getElementById('analyticsGameChart')?.getContext('2d');
@@ -1233,7 +1348,6 @@ function renderAnalytics() {
         analyticsGrowthChart.data.datasets[0].data = Array.from({length:range}, (_,i) => 100 + i*2 + Math.floor(Math.random()*8));
         analyticsGrowthChart.update();
     }
-    // Stats
     const totalRevenue = Array.from({length:range}, () => Math.floor(Math.random()*3000+1000)).reduce((a,b)=>a+b,0);
     const totalDeposits = Array.from({length:range}, () => Math.floor(Math.random()*2000+500)).reduce((a,b)=>a+b,0);
     const totalWithdrawals = Array.from({length:range}, () => Math.floor(Math.random()*1500+300)).reduce((a,b)=>a+b,0);
@@ -1249,7 +1363,6 @@ function renderAnalytics() {
 //  SYSTEM MONITORING
 // ============================================================
 function checkSystemHealth() {
-    // Simulate server status (you can replace with actual ping)
     const services = [
         { name: 'Firebase Auth', status: 'up' },
         { name: 'Firestore DB', status: 'up' },
@@ -1264,7 +1377,6 @@ function checkSystemHealth() {
         </div>
     `).join('');
 
-    // Error logs (fetch from Firestore 'errorLogs' collection)
     db.collection('errorLogs')
         .orderBy('timestamp', 'desc')
         .limit(5)
@@ -1279,7 +1391,6 @@ function checkSystemHealth() {
             document.getElementById('errorLogs').innerHTML = '<div class="empty-state">Could not load error logs.</div>';
         });
 
-    // API Health (mock)
     const apis = [
         { name: 'REST API', status: 'up' },
         { name: 'WebSocket', status: 'up' },
@@ -1289,7 +1400,6 @@ function checkSystemHealth() {
         `<div class="api-health"><span class="api-name">${a.name}</span><span class="api-status ${a.status}">${a.status === 'up' ? '✅ Online' : '❌ Offline'}</span></div>`
     ).join('');
 
-    // System stats
     document.getElementById('systemStats').innerHTML = `
         <div class="stat-card"><div class="number">${adminState.users.length}</div><div class="label">Total Users</div></div>
         <div class="stat-card"><div class="number" id="liveCount">${Math.floor(Math.random()*50+10)}</div><div class="label">Online Now</div></div>
@@ -1299,7 +1409,6 @@ function checkSystemHealth() {
 }
 
 function updateLiveUserCount() {
-    // Could be fetched from a realtime presence system; simulate for now
     const count = Math.floor(Math.random() * 50) + 10;
     document.getElementById('liveCount').textContent = count;
 }
@@ -1309,7 +1418,6 @@ function updateLiveUserCount() {
 // ============================================================
 async function generatePayoutReport() {
     try {
-        // Aggregate deposits and withdrawals from transactions
         const deposits = await db.collection('transactions').where('type', '==', 'deposit').get();
         const withdrawals = await db.collection('transactions').where('type', '==', 'withdraw').get();
         const totalDeposits = deposits.docs.reduce((sum, d) => sum + (d.data().amount || 0), 0);
@@ -1376,7 +1484,6 @@ async function renderActivityFeed() {
 }
 
 function addActivity(message, type = 'system') {
-    // Store in Firestore for persistence
     db.collection('notifications').add({
         message,
         type,
@@ -1411,6 +1518,7 @@ function switchTab(tabId) {
     if (tabId === 'requests') renderRequestList();
     if (tabId === 'analytics') renderAnalytics();
     if (tabId === 'system') checkSystemHealth();
+    if (tabId === 'affiliates') loadAffiliateRequests();
 }
 
 // ============================================================
