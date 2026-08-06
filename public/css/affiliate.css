@@ -1,0 +1,149 @@
+/* Affiliate Dashboard Styles */
+.aff-dashboard {
+    display: flex;
+    min-height: calc(100vh - 70px);
+    background: var(--bg);
+}
+.aff-sidebar {
+    width: 200px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+}
+.aff-sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.aff-sidebar li {
+    padding: 12px 20px;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-left: 3px solid transparent;
+    transition: 0.2s;
+}
+.aff-sidebar li:hover {
+    background: var(--bg-panel2);
+    color: var(--text);
+}
+.aff-sidebar li.active {
+    background: var(--bg-panel2);
+    color: var(--gold);
+    border-left-color: var(--gold);
+}
+
+.aff-content {
+    flex: 1;
+    padding: 24px;
+    overflow-y: auto;
+}
+.aff-tab {
+    display: none;
+    animation: fadeUp 0.3s ease;
+}
+.aff-tab.active {
+    display: block;
+}
+.aff-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.aff-stat-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px 20px;
+    text-align: center;
+}
+.aff-stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.aff-stat-number {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--gold);
+    margin-top: 4px;
+}
+
+.aff-referral-link-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+}
+.aff-referral-link-box h3 {
+    margin: 0 0 12px;
+    color: var(--gold);
+}
+.aff-link-row {
+    display: flex;
+    gap: 8px;
+}
+.aff-link-row input {
+    flex: 1;
+    padding: 10px 14px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: #fff;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+}
+.aff-link-row button {
+    background: var(--gold);
+    border: none;
+    color: #111;
+    font-weight: 700;
+    padding: 0 20px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: 0.2s;
+}
+.aff-link-row button:hover {
+    transform: scale(1.02);
+}
+.aff-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 8px;
+}
+
+.aff-recent-commissions h3 {
+    color: var(--gold);
+    margin-bottom: 12px;
+}
+
+.aff-commission-item,
+.aff-referral-item {
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.aff-commission-item .type {
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--gold-dim);
+    color: var(--gold);
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+.aff-empty {
+    color: var(--text-muted);
+    text-align: center;
+    padding: 20px 0;
+}
