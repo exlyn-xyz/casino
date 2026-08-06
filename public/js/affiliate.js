@@ -1,8 +1,4 @@
-// ============================================================
-// affiliate.js – Affiliate Dashboard Logic
-// ============================================================
-
-// Firebase Config
+// public/js/affiliate.js
 const firebaseConfig = {
     apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
     authDomain: 'kmhiu-2693c.firebaseapp.com',
@@ -25,6 +21,7 @@ const statsEls = {
     activeReferrals: document.getElementById('activeReferrals')
 };
 const referralLinkInput = document.getElementById('referralLink');
+const trackingLinkExample = document.getElementById('trackingLinkExample');
 const recentCommissionsList = document.getElementById('recentCommissionsList');
 const referralsList = document.getElementById('referralsList');
 const fullHistoryList = document.getElementById('fullCommissionHistory');
@@ -46,10 +43,27 @@ firebase.auth().onAuthStateChanged(async (user) => {
     document.getElementById('affName').textContent = userData.name || user.email;
     document.getElementById('affAv').textContent = userData.avatar || '👤';
 
+    // Check if affiliate and approved
+    const affSnap = await db.collection('affiliates').doc(user.uid).get();
+    if (!affSnap.exists) {
+        // Not an affiliate, redirect to register
+        window.location.href = '/affiliate-register';
+        return;
+    }
+    const affData = affSnap.data();
+    if (affData.status !== 'active') {
+        // Not approved, show message or redirect
+        window.location.href = '/affiliate-register';
+        return;
+    }
+
     // Build referral link
-    if (userData.referralCode) {
-        const baseUrl = window.location.origin;
-        referralLinkInput.value = `${baseUrl}/?ref=${userData.referralCode}`;
+    const baseUrl = window.location.origin;
+    const code = affData.referralCode || '';
+    if (code) {
+        referralLinkInput.value = `${baseUrl}/?ref=${code}`;
+        // Example tracking link with custom params
+        trackingLinkExample.textContent = `${baseUrl}/L?tag=d_${code}_m_129069c_&site=5023461&ad=129069&r=registration`;
     }
 
     // Load affiliate stats
@@ -72,6 +86,10 @@ async function loadAffiliateData() {
         renderDashboard(data);
     } catch (e) {
         showToast('Error loading affiliate data: ' + e.message, 'error');
+        // If error is due to not active, redirect
+        if (e.message.includes('not active')) {
+            window.location.href = '/affiliate-register';
+        }
     }
 }
 
@@ -81,7 +99,6 @@ function renderDashboard(data) {
     statsEls.totalEarnings.textContent = (data.totalEarnings || 0).toFixed(2) + ' ৳';
     statsEls.availableBalance.textContent = (data.availableBalance || 0).toFixed(2) + ' ৳';
     statsEls.totalReferrals.textContent = data.referredUsers ? data.referredUsers.length : 0;
-    // Active referrals: users who have deposited at least once
     const active = data.referredUsers ? data.referredUsers.filter(u => u.depositCount && u.depositCount > 0) : [];
     statsEls.activeReferrals.textContent = active.length;
 
@@ -149,8 +166,13 @@ function switchTab(tabId) {
 
 // ===== TOAST =====
 function showToast(msg, type = 'info') {
-    const toast = document.getElementById('sbToast');
-    if (!toast) return;
+    const toast = document.getElementById('sbToast') || (() => {
+        const t = document.createElement('div');
+        t.id = 'sbToast';
+        t.className = 'toast';
+        document.body.appendChild(t);
+        return t;
+    })();
     toast.textContent = msg;
     toast.className = `toast show ${type}`;
     clearTimeout(toast._hide);
