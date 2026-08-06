@@ -159,6 +159,12 @@ function togglePwVisibility(id, btn) {
     btn.innerHTML = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
 }
 
+// ---- get URL parameter helper ----
+function getUrlParam(param) {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get(param) || '';
+}
+
 function renderAuthForm() {
     const el = document.getElementById('authForm');
     if (!el) return;
@@ -168,6 +174,9 @@ function renderAuthForm() {
     if (loginBtn) loginBtn.classList.toggle('active', !isRegister);
     if (registerBtn) registerBtn.classList.toggle('active', isRegister);
 
+    // Get referral code from URL if any
+    const refFromUrl = getUrlParam('ref');
+
     // Build HTML
     el.innerHTML = `
         <div class="authGrid">
@@ -175,7 +184,7 @@ function renderAuthForm() {
             <div class="authField"><label>Email</label><div class="inputWrap"><i class="fld-icon fa-solid fa-envelope"></i><input id="authEmail" type="email" placeholder="Email address"></div></div>
             <div class="authField"><label>Password</label><div class="inputWrap"><i class="fld-icon fa-solid fa-lock"></i><input id="authPassword" type="password" placeholder="Password (6+ characters)"><button type="button" class="togglePw" onclick="togglePwVisibility('authPassword', this)"><i class="fa-solid fa-eye"></i></button></div></div>
             ${isRegister ? `<div class="authField"><label>Currency</label><div class="inputWrap"><select id="authCurrency"><option value="BDT">BDT</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div></div>` : ''}
-            ${isRegister ? `<div class="authField"><label>Referral code (optional)</label><div class="inputWrap"><i class="fld-icon fa-solid fa-gift"></i><input id="authReferralCode" placeholder="Friend's referral code"></div></div>` : ''}
+            ${isRegister ? `<div class="authField"><label>Referral code (optional)</label><div class="inputWrap"><i class="fld-icon fa-solid fa-gift"></i><input id="authReferralCode" placeholder="Friend's referral code" value="${refFromUrl}"></div></div>` : ''}
             ${isRegister ? `<div class="authField"><label>Confirm password</label><div class="inputWrap"><i class="fld-icon fa-solid fa-lock"></i><input id="authConfirm" type="password" placeholder="Confirm password"><button type="button" class="togglePw" onclick="togglePwVisibility('authConfirm', this)"><i class="fa-solid fa-eye"></i></button></div></div>` : ''}
         </div>
         <button class="authSubmitBtn" onclick="${isRegister ? 'registerAccount()' : 'loginAccount()'}">${isRegister ? '<i class="fa-solid fa-user-plus"></i> Create account' : '<i class="fa-solid fa-right-to-bracket"></i> Login'}</button>
@@ -194,7 +203,12 @@ async function registerAccount() {
     const currency = document.getElementById('authCurrency')?.value || 'BDT';
     const password = document.getElementById('authPassword').value;
     const confirm = document.getElementById('authConfirm')?.value || '';
-    const referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
+    // Get referral code from input OR from URL (if input is empty)
+    let referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
+    if (!referralCode) {
+        // Try URL param
+        referralCode = getUrlParam('ref').toUpperCase();
+    }
 
     if (!username || !email || !password || password !== confirm) { showToast('Please complete the form correctly.', 'error'); return; }
     if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
@@ -210,12 +224,28 @@ async function registerAccount() {
         const uid = cred.user.uid;
         const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
         let referredBy = null;
+
+        // Look up affiliate by referral code (if provided)
         if (referralCode) {
             try {
-                const refSnap = await db.collection('users').where('referralCode', '==', referralCode).limit(1).get();
-                if (!refSnap.empty && refSnap.docs[0].id !== uid) referredBy = refSnap.docs[0].id;
-            } catch (e) {}
+                // Search in affiliates collection for the referralCode
+                const affSnap = await db.collection('affiliates')
+                    .where('referralCode', '==', referralCode)
+                    .where('status', '==', 'active')
+                    .limit(1)
+                    .get();
+                if (!affSnap.empty) {
+                    // The affiliate's UID is the document ID
+                    referredBy = affSnap.docs[0].id;
+                } else {
+                    // No active affiliate found with this code – warn but continue
+                    console.warn('No active affiliate found for referral code:', referralCode);
+                }
+            } catch (e) {
+                console.warn('Error checking affiliate:', e);
+            }
         }
+
         let welcomeBonus = 0;
         if (bonusSettings.welcomeBonusEnabled) {
             welcomeBonus = bonusSettings.welcomeBonusAmount;
@@ -226,7 +256,8 @@ async function registerAccount() {
             stats: { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 },
             betHistory: [],
             referralCode: generateReferralCode(username),
-            referredBy, referralBonusAwarded: false, phone: '', role: 'user',
+            referredBy, // now set if affiliate was found
+            referralBonusAwarded: false, phone: '', role: 'user',
             status: { depositFrozen: false, withdrawFrozen: false, banned: false, frozen: false, banReason: '', freezeReason: '' },
             emailVerified: false, createdAt: Date.now()
         };
