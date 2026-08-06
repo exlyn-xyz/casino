@@ -1,8 +1,8 @@
 // ============================================================
-// affiliate.js – Dashboard logic
+// affiliate.js – Affiliate Dashboard Logic
 // ============================================================
 
-// Firebase config (same as main)
+// Firebase Config
 const firebaseConfig = {
     apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
     authDomain: 'kmhiu-2693c.firebaseapp.com',
@@ -149,13 +149,8 @@ function switchTab(tabId) {
 
 // ===== TOAST =====
 function showToast(msg, type = 'info') {
-    const toast = document.getElementById('sbToast') || (() => {
-        const t = document.createElement('div');
-        t.id = 'sbToast';
-        t.className = 'toast';
-        document.body.appendChild(t);
-        return t;
-    })();
+    const toast = document.getElementById('sbToast');
+    if (!toast) return;
     toast.textContent = msg;
     toast.className = `toast show ${type}`;
     clearTimeout(toast._hide);
