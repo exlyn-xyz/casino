@@ -1,9 +1,7 @@
 [build]
-  command = "npm run build || echo 'No build script'"
   publish = "public"
-  functions = "api"   # tells Netlify that the functions are inside /api
+  functions = "api"   # tells Netlify that functions are in /api
 
-# Redirects for clean URLs (no .html)
 [[redirects]]
   from = "/admin"
   to = "/admin.html"
@@ -29,73 +27,14 @@
   to = "/download.html"
   status = 200
 
-# API routes: map /api/* to the corresponding Netlify function
-# The function name is the filename without extension.
-[[redirects]]
-  from = "/api/chat"
-  to = "/.netlify/functions/chat"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/api/email"
-  to = "/.netlify/functions/email"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/api/verify"
-  to = "/.netlify/functions/verify"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/api/sportsbook/events"
-  to = "/.netlify/functions/sportsbook-events"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/api/sportsbook/place-bet"
-  to = "/.netlify/functions/sportsbook-place-bet"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/api/affiliate/register"
-  to = "/.netlify/functions/affiliate-register"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/api/affiliate/approve"
-  to = "/.netlify/functions/affiliate-approve"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/api/affiliate/stats"
-  to = "/.netlify/functions/affiliate-stats"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/api/affiliate/track"
-  to = "/.netlify/functions/affiliate-track"
-  status = 200
-  force = true
-
-# For any other /api/xxx that we might have missed, use a general rewrite
-# but we must ensure it doesn't conflict with static files.
+# API redirects – all /api/* go to the corresponding function
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200
   force = true
 
-# All other routes – serve static files from /public
-# Netlify's publish directory handles this automatically,
-# but we keep this as fallback for SPA (if needed).
+# SPA fallback
 [[redirects]]
   from = "/*"
   to = "/index.html"
