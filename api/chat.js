@@ -1,11 +1,12 @@
 const express = require('express');
+const serverless = require('serverless-http');
+
 const app = express();
 app.use(express.json());
 
-const GEMINI_API_KEY = 'AIzaSyA08UIa8C4v-iWKhXkZDfD5zCbON0_9RNs';
-const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${GEMINI_API_KEY}`;
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'AIzaSyA08UIa8C4v-iWKhXkZDfD5zCbON0_9RNs';
+const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
 
-// ✅ Use '*' to match any path (including /api/chat)
 app.post('*', async (req, res) => {
     try {
         const { message } = req.body;
@@ -35,4 +36,5 @@ app.post('*', async (req, res) => {
     }
 });
 
-module.exports = app;
+// ✅ This is the critical export for Netlify
+exports.handler = serverless(app);
