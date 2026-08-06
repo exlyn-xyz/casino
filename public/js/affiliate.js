@@ -1,4 +1,7 @@
-// public/js/affiliate.js
+// ============================================================
+// affiliate.js – Affiliate Dashboard
+// ============================================================
+
 const firebaseConfig = {
     apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
     authDomain: 'kmhiu-2693c.firebaseapp.com',
@@ -46,13 +49,11 @@ firebase.auth().onAuthStateChanged(async (user) => {
     // Check if affiliate and approved
     const affSnap = await db.collection('affiliates').doc(user.uid).get();
     if (!affSnap.exists) {
-        // Not an affiliate, redirect to register
         window.location.href = '/affiliate-register';
         return;
     }
     const affData = affSnap.data();
     if (affData.status !== 'active') {
-        // Not approved, show message or redirect
         window.location.href = '/affiliate-register';
         return;
     }
@@ -62,7 +63,6 @@ firebase.auth().onAuthStateChanged(async (user) => {
     const code = affData.referralCode || '';
     if (code) {
         referralLinkInput.value = `${baseUrl}/?ref=${code}`;
-        // Example tracking link with custom params
         trackingLinkExample.textContent = `${baseUrl}/L?tag=d_${code}_m_129069c_&site=5023461&ad=129069&r=registration`;
     }
 
@@ -86,7 +86,6 @@ async function loadAffiliateData() {
         renderDashboard(data);
     } catch (e) {
         showToast('Error loading affiliate data: ' + e.message, 'error');
-        // If error is due to not active, redirect
         if (e.message.includes('not active')) {
             window.location.href = '/affiliate-register';
         }
