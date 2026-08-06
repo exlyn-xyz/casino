@@ -14,7 +14,8 @@
   "routes": [
     { "src": "/admin", "dest": "/public/admin.html" },
     { "source": "/sportsbook", "destination": "/public/sportsbook.html" },
-    { "source": "/affiliate", "destination": "/public/affiliate.html" },
+    { "source": "/affiliate-register", "destination": "/public/affiliate-register.html" },
+    { "source": "/affiliate", "destination": "/public/affiliate-dashboard.html" },
     { "src": "/download", "dest": "/public/download.html" },
     { "src": "/api/(.*)", "dest": "/api/$1" },
     { "src": "/(.*)", "dest": "/public/$1" }
