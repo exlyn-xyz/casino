@@ -74,7 +74,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
 async function loadAffiliateData() {
     try {
         const token = await currentUser.getIdToken();
-        const res = await fetch('/api/affiliate/stats', {
+        const res = await fetch('/api/affiliate-stats', {
             headers: { 'Authorization': 'Bearer ' + token }
         });
         if (!res.ok) {
