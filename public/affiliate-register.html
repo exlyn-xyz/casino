@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Become an Affiliate – BD win777</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/affiliate.css" />
+</head>
+<body>
+    <div id="affiliate-register-app">
+        <div class="topbar">
+            <div class="brand" onclick="window.location.href='/'">
+                <img class="brandLogo" src="/logo.png" alt="BD win777" />BD win777
+            </div>
+            <div class="topRight">
+                <div class="whoami" id="whoamiBox">
+                    <div class="av" id="regAv"><i class="fa-solid fa-user"></i></div>
+                    <span id="regName">Guest</span>
+                </div>
+                <div class="bdtBadge" id="regBalance">0.00 ৳</div>
+                <button class="iconBtn" onclick="window.location.href='/'"><i class="fa-solid fa-home"></i></button>
+            </div>
+        </div>
+
+        <div class="aff-register-container">
+            <div class="aff-register-card">
+                <h2><i class="fas fa-handshake"></i> Become an Affiliate</h2>
+                <p>Earn up to <strong>50% commission</strong> on your referred players' deposits. <br>Apply now and start earning!</p>
+
+                <div id="registerStatus" class="aff-status"></div>
+                <button id="applyBtn" class="aff-apply-btn" onclick="applyAffiliate()">
+                    <i class="fas fa-paper-plane"></i> Apply Now
+                </button>
+                <p class="aff-hint">You must have an active player account. After applying, we'll review your request within 24 hours.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+    <script>
+        // Firebase config
+        const firebaseConfig = {
+            apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
+            authDomain: 'kmhiu-2693c.firebaseapp.com',
+            projectId: 'kmhiu-2693c',
+            storageBucket: 'kmhiu-2693c.firebasestorage.app',
+            messagingSenderId: '642375941060',
+            appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let currentUser = null;
+        let userData = null;
+
+        firebase.auth().onAuthStateChanged(async (user) => {
+            if (!user) {
+                window.location.href = '/';
+                return;
+            }
+            currentUser = user;
+            const snap = await db.collection('users').doc(user.uid).get();
+            if (snap.exists) {
+                userData = snap.data();
+                document.getElementById('regName').textContent = userData.name || user.email;
+                document.getElementById('regAv').textContent = userData.avatar || '👤';
+                document.getElementById('regBalance').textContent = (userData.balance || 0).toFixed(2) + ' ৳';
+            }
+
+            // Check if already affiliate
+            const affSnap = await db.collection('affiliates').doc(user.uid).get();
+            if (affSnap.exists) {
+                const status = affSnap.data().status;
+                const statusEl = document.getElementById('registerStatus');
+                if (status === 'active') {
+                    statusEl.innerHTML = `<span style="color:var(--green)">✅ You are already an active affiliate. <a href="/affiliate-dashboard">Go to Dashboard</a></span>`;
+                    document.getElementById('applyBtn').style.display = 'none';
+                } else if (status === 'pending') {
+                    statusEl.innerHTML = `<span style="color:var(--gold)">⏳ Your application is pending admin approval.</span>`;
+                    document.getElementById('applyBtn').style.display = 'none';
+                } else if (status === 'rejected') {
+                    statusEl.innerHTML = `<span style="color:var(--neon-red)">❌ Your application was rejected. Contact support.</span>`;
+                    document.getElementById('applyBtn').style.display = 'none';
+                }
+            }
+        });
+
+        async function applyAffiliate() {
+            if (!currentUser) {
+                window.location.href = '/';
+                return;
+            }
+            const btn = document.getElementById('applyBtn');
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+            const statusEl = document.getElementById('registerStatus');
+            statusEl.innerHTML = '';
+
+            try {
+                const token = await currentUser.getIdToken();
+                const res = await fetch('/api/affiliate/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
+                const data = await res.json();
+                if (data.success) {
+                    statusEl.innerHTML = `<span style="color:var(--green)">✅ ${data.message}</span>`;
+                    btn.style.display = 'none';
+                } else {
+                    statusEl.innerHTML = `<span style="color:var(--neon-red)">❌ ${data.error}</span>`;
+                    btn.disabled = false;
+                    btn.textContent = 'Apply Now';
+                }
+            } catch (e) {
+                statusEl.innerHTML = `<span style="color:var(--neon-red)">❌ Error: ${e.message}</span>`;
+                btn.disabled = false;
+                btn.textContent = 'Apply Now';
+            }
+        }
+    </script>
+</body>
+</html>
