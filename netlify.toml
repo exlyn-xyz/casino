@@ -8,11 +8,6 @@
   status = 200
 
 [[redirects]]
-  from = "/sportsbook"
-  to = "/sportsbook.html"
-  status = 200
-
-[[redirects]]
   from = "/affiliate-register"
   to = "/affiliate-register.html"
   status = 200
