@@ -82,6 +82,9 @@
                         <li data-tab="promotions" onclick="switchTab('promotions')">
                             <i class="fas fa-gift"></i> <span>Promotions</span>
                         </li>
+                        <li data-tab="affiliates" onclick="switchTab('affiliates')">
+                            <i class="fas fa-handshake"></i> <span>Affiliates</span>
+                        </li>
                         <li data-tab="system" onclick="switchTab('system')">
                             <i class="fas fa-server"></i> <span>System</span>
                         </li>
@@ -338,6 +341,27 @@
                     </section>
 
                     <!-- ============================================================ -->
+                    <!-- ===== AFFILIATES ===== -->
+                    <!-- ============================================================ -->
+                    <section id="tab-affiliates" class="tab-pane">
+                        <div class="section-header">
+                            <h2><i class="fas fa-handshake"></i> Affiliate Management</h2>
+                            <button class="btn-refresh" onclick="loadAffiliateRequests()"><i class="fas fa-sync"></i></button>
+                        </div>
+                        <div class="filter-bar">
+                            <div class="filter-group">
+                                <select id="affiliateStatusFilter" onchange="loadAffiliateRequests()">
+                                    <option value="pending">Pending</option>
+                                    <option value="active">Active</option>
+                                    <option value="rejected">Rejected</option>
+                                    <option value="all">All</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="affiliateRequestsList"></div>
+                    </section>
+
+                    <!-- ============================================================ -->
                     <!-- ===== SYSTEM ===== -->
                     <!-- ============================================================ -->
                     <section id="tab-system" class="tab-pane">
@@ -437,19 +461,19 @@
                             </div>
 
                             <!-- Affiliate Commission Settings -->
-<div class="setting-card">
-    <h3>🤝 Affiliate Commission</h3>
-    <div class="setting-field">
-        <label>First Deposit Commission (%)</label>
-        <input type="number" id="affiliateFirstDepositPct" min="0" max="100" step="1" />
-    </div>
-    <div class="setting-field">
-        <label>Recurring Deposit Commission (%)</label>
-        <input type="number" id="affiliateRecurringDepositPct" min="0" max="100" step="1" />
-    </div>
-    <button class="save-btn" onclick="saveAffiliateSettings()">Save Affiliate Settings</button>
-    <div id="affiliateSettingsStatus" class="status-msg"></div>
-</div>
+                            <div class="setting-card">
+                                <h3>🤝 Affiliate Commission</h3>
+                                <div class="setting-field">
+                                    <label>First Deposit Commission (%)</label>
+                                    <input type="number" id="affiliateFirstDepositPct" min="0" max="100" step="1" />
+                                </div>
+                                <div class="setting-field">
+                                    <label>Recurring Deposit Commission (%)</label>
+                                    <input type="number" id="affiliateRecurringDepositPct" min="0" max="100" step="1" />
+                                </div>
+                                <button class="save-btn" onclick="saveAffiliateSettings()"><i class="fas fa-save"></i> Save Affiliate Settings</button>
+                                <div id="affiliateSettingsStatus" class="status-msg"></div>
+                            </div>
 
                             <!-- Rate Limiting -->
                             <div class="setting-card">
