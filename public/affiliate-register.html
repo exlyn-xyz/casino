@@ -102,7 +102,7 @@
 
             try {
                 const token = await currentUser.getIdToken();
-                const res = await fetch('/api/affiliate/register', {
+                const res = await fetch('/api/affiliate-register', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
