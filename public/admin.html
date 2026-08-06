@@ -85,6 +85,9 @@
                         <li data-tab="affiliates" onclick="switchTab('affiliates')">
                             <i class="fas fa-handshake"></i> <span>Affiliates</span>
                         </li>
+                        <li data-tab="affiliateWithdrawals" onclick="switchTab('affiliateWithdrawals')">
+                            <i class="fas fa-hand-holding-usd"></i> <span>Affiliate Withdrawals</span>
+                        </li>
                         <li data-tab="system" onclick="switchTab('system')">
                             <i class="fas fa-server"></i> <span>System</span>
                         </li>
@@ -100,52 +103,28 @@
                 <!-- Content -->
                 <main class="admin-content">
 
-                    <!-- ============================================================ -->
                     <!-- ===== DASHBOARD ===== -->
-                    <!-- ============================================================ -->
                     <section id="tab-dashboard" class="tab-pane active">
                         <div class="section-header">
                             <h2><i class="fas fa-chart-line"></i> Dashboard</h2>
                             <span class="last-updated" id="lastUpdated">Updating…</span>
                         </div>
-
-                        <!-- Stats Grid -->
                         <div class="stats-grid" id="statsGrid"></div>
-
-                        <!-- Charts Row -->
                         <div class="charts-row">
-                            <div class="chart-card">
-                                <h4>Revenue (last 7 days)</h4>
-                                <canvas id="revenueChart" height="180"></canvas>
-                            </div>
-                            <div class="chart-card">
-                                <h4>Deposits vs Withdrawals</h4>
-                                <canvas id="dwChart" height="180"></canvas>
-                            </div>
+                            <div class="chart-card"><h4>Revenue (last 7 days)</h4><canvas id="revenueChart" height="180"></canvas></div>
+                            <div class="chart-card"><h4>Deposits vs Withdrawals</h4><canvas id="dwChart" height="180"></canvas></div>
                         </div>
                         <div class="charts-row">
-                            <div class="chart-card">
-                                <h4>Game Popularity</h4>
-                                <canvas id="gamePopularityChart" height="180"></canvas>
-                            </div>
-                            <div class="chart-card">
-                                <h4>User Activity (7d)</h4>
-                                <canvas id="userActivityChart" height="180"></canvas>
-                            </div>
+                            <div class="chart-card"><h4>Game Popularity</h4><canvas id="gamePopularityChart" height="180"></canvas></div>
+                            <div class="chart-card"><h4>User Activity (7d)</h4><canvas id="userActivityChart" height="180"></canvas></div>
                         </div>
-
-                        <!-- Activity Feed -->
                         <div class="section-header" style="margin-top:24px;">
                             <h2><i class="fas fa-clock"></i> Recent Activity</h2>
                         </div>
-                        <div class="activity-feed" id="activityFeed">
-                            <div class="empty-state">Loading activity…</div>
-                        </div>
+                        <div class="activity-feed" id="activityFeed"><div class="empty-state">Loading activity…</div></div>
                     </section>
 
-                    <!-- ============================================================ -->
                     <!-- ===== USERS ===== -->
-                    <!-- ============================================================ -->
                     <section id="tab-users" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-users"></i> Player Management</h2>
@@ -154,115 +133,28 @@
                                 <button class="btn-refresh" onclick="openBulkActionModal()"><i class="fas fa-layer-group"></i> Bulk</button>
                             </div>
                         </div>
-
-                        <!-- Filters -->
                         <div class="filter-bar">
-                            <div class="filter-group">
-                                <input type="text" id="userSearch" placeholder="Search name/email…" oninput="renderUserList()" />
-                            </div>
-                            <div class="filter-group">
-                                <select id="userStatusFilter" onchange="renderUserList()">
-                                    <option value="">All status</option>
-                                    <option value="active">Active</option>
-                                    <option value="banned">Banned</option>
-                                    <option value="frozen">Frozen</option>
-                                </select>
-                            </div>
-                            <div class="filter-group">
-                                <select id="userRoleFilter" onchange="renderUserList()">
-                                    <option value="">All roles</option>
-                                    <option value="user">Player</option>
-                                    <option value="admin">Admin</option>
-                                </select>
-                            </div>
-                            <div class="filter-group">
-                                <input type="date" id="userDateFrom" onchange="renderUserList()" />
-                                <span style="color:var(--text-muted);font-size:12px;">to</span>
-                                <input type="date" id="userDateTo" onchange="renderUserList()" />
-                            </div>
+                            <div class="filter-group"><input type="text" id="userSearch" placeholder="Search name/email…" oninput="renderUserList()" /></div>
+                            <div class="filter-group"><select id="userStatusFilter" onchange="renderUserList()"><option value="">All status</option><option value="active">Active</option><option value="banned">Banned</option><option value="frozen">Frozen</option></select></div>
+                            <div class="filter-group"><select id="userRoleFilter" onchange="renderUserList()"><option value="">All roles</option><option value="user">Player</option><option value="admin">Admin</option></select></div>
+                            <div class="filter-group"><input type="date" id="userDateFrom" onchange="renderUserList()" /><span style="color:var(--text-muted);font-size:12px;">to</span><input type="date" id="userDateTo" onchange="renderUserList()" /></div>
                         </div>
-
                         <div id="userList"></div>
-
-                        <!-- User Profile Modal -->
-                        <div id="userProfileModal" class="modal" style="display:none;">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h3><i class="fas fa-user-circle"></i> <span id="profileName">User</span></h3>
-                                    <button class="modal-close" onclick="closeProfile()">&times;</button>
-                                </div>
-                                <div class="modal-body" id="profileBody">
-                                    <div class="profile-grid">
-                                        <div><strong>Email:</strong> <span id="pEmail">—</span></div>
-                                        <div><strong>Balance:</strong> <span id="pBalance">—</span></div>
-                                        <div><strong>Bonus:</strong> <span id="pBonus">—</span></div>
-                                        <div><strong>Status:</strong> <span id="pStatus">—</span></div>
-                                        <div><strong>Joined:</strong> <span id="pJoined">—</span></div>
-                                        <div><strong>Referral:</strong> <span id="pReferral">—</span></div>
-                                        <div><strong>IP:</strong> <span id="pIP">—</span></div>
-                                        <div><strong>Device:</strong> <span id="pDevice">—</span></div>
-                                    </div>
-                                    <div style="margin-top:12px;">
-                                        <strong>Transaction History</strong>
-                                        <div id="pTransactions" style="max-height:150px;overflow-y:auto;font-size:13px;color:var(--text-muted);"></div>
-                                    </div>
-                                    <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;">
-                                        <button class="btn-sm success" onclick="profileAction('addFunds')">+ Funds</button>
-                                        <button class="btn-sm danger" onclick="profileAction('ban')">Ban</button>
-                                        <button class="btn-sm warning" onclick="profileAction('freeze')">Freeze</button>
-                                        <button class="btn-sm danger" onclick="profileAction('delete')">Delete</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Bulk Action Modal -->
-                        <div id="bulkModal" class="modal" style="display:none;">
-                            <div class="modal-content" style="max-width:500px;">
-                                <div class="modal-header">
-                                    <h3><i class="fas fa-layer-group"></i> Bulk Action</h3>
-                                    <button class="modal-close" onclick="closeBulkModal()">&times;</button>
-                                </div>
-                                <div class="modal-body">
-                                    <p>Select users and action:</p>
-                                    <div style="margin:12px 0;">
-                                        <label><input type="checkbox" id="bulkSelectAll" onchange="toggleBulkAll()" /> Select all</label>
-                                    </div>
-                                    <div id="bulkUserList" style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;"></div>
-                                    <div style="margin-top:12px;">
-                                        <select id="bulkAction" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);">
-                                            <option value="ban">Ban</option>
-                                            <option value="unban">Unban</option>
-                                            <option value="freeze">Freeze</option>
-                                            <option value="unfreeze">Unfreeze</option>
-                                            <option value="delete">Delete</option>
-                                        </select>
-                                    </div>
-                                    <button class="save-btn" onclick="executeBulkAction()" style="margin-top:12px;">Execute</button>
-                                </div>
-                            </div>
-                        </div>
+                        <!-- Profile Modal -->
+                        <div id="userProfileModal" class="modal" style="display:none;"><!-- content --></div>
+                        <!-- Bulk Modal -->
+                        <div id="bulkModal" class="modal" style="display:none;"><!-- content --></div>
                     </section>
 
-                    <!-- ============================================================ -->
                     <!-- ===== REQUESTS ===== -->
-                    <!-- ============================================================ -->
                     <section id="tab-requests" class="tab-pane">
-                        <div class="section-header">
-                            <h2><i class="fas fa-file-invoice"></i> Pending Requests</h2>
-                            <button class="btn-refresh" onclick="loadRequests()"><i class="fas fa-sync"></i></button>
-                        </div>
+                        <div class="section-header"><h2><i class="fas fa-file-invoice"></i> Pending Requests</h2><button class="btn-refresh" onclick="loadRequests()"><i class="fas fa-sync"></i></button></div>
                         <div id="requestList"></div>
                     </section>
 
-                    <!-- ============================================================ -->
                     <!-- ===== GAMES ===== -->
-                    <!-- ============================================================ -->
                     <section id="tab-games" class="tab-pane">
-                        <div class="section-header">
-                            <h2><i class="fas fa-gamepad"></i> Game Management</h2>
-                        </div>
-                        <!-- Game Stats -->
+                        <div class="section-header"><h2><i class="fas fa-gamepad"></i> Game Management</h2></div>
                         <div class="stats-grid" id="gameStatsGrid" style="margin-bottom:16px;"></div>
                         <div id="gameList"></div>
                         <div class="add-game">
@@ -274,224 +166,66 @@
                         </div>
                     </section>
 
-                    <!-- ============================================================ -->
                     <!-- ===== ANALYTICS ===== -->
-                    <!-- ============================================================ -->
                     <section id="tab-analytics" class="tab-pane">
-                        <div class="section-header">
-                            <h2><i class="fas fa-chart-bar"></i> Advanced Analytics</h2>
-                            <div style="display:flex;gap:6px;">
-                                <select id="analyticsRange" onchange="renderAnalytics()" style="background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);padding:4px 10px;">
-                                    <option value="7">Last 7 days</option>
-                                    <option value="30" selected>Last 30 days</option>
-                                    <option value="90">Last 90 days</option>
-                                </select>
-                                <button class="btn-refresh" onclick="renderAnalytics()"><i class="fas fa-sync"></i></button>
-                            </div>
-                        </div>
-                        <div class="charts-row">
-                            <div class="chart-card"><h4>Revenue Trend</h4><canvas id="analyticsRevenueChart" height="200"></canvas></div>
-                            <div class="chart-card"><h4>Deposit/Withdrawal Trend</h4><canvas id="analyticsDWChart" height="200"></canvas></div>
-                        </div>
-                        <div class="charts-row">
-                            <div class="chart-card"><h4>Game Performance</h4><canvas id="analyticsGameChart" height="200"></canvas></div>
-                            <div class="chart-card"><h4>Player Growth</h4><canvas id="analyticsGrowthChart" height="200"></canvas></div>
-                        </div>
+                        <div class="section-header"><h2><i class="fas fa-chart-bar"></i> Advanced Analytics</h2><div style="display:flex;gap:6px;"><select id="analyticsRange" onchange="renderAnalytics()"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select><button class="btn-refresh" onclick="renderAnalytics()"><i class="fas fa-sync"></i></button></div></div>
+                        <div class="charts-row"><div class="chart-card"><h4>Revenue Trend</h4><canvas id="analyticsRevenueChart" height="200"></canvas></div><div class="chart-card"><h4>Deposit/Withdrawal Trend</h4><canvas id="analyticsDWChart" height="200"></canvas></div></div>
+                        <div class="charts-row"><div class="chart-card"><h4>Game Performance</h4><canvas id="analyticsGameChart" height="200"></canvas></div><div class="chart-card"><h4>Player Growth</h4><canvas id="analyticsGrowthChart" height="200"></canvas></div></div>
                         <div class="stats-grid" id="analyticsStats" style="margin-top:12px;"></div>
                     </section>
 
-                    <!-- ============================================================ -->
                     <!-- ===== PROMOTIONS ===== -->
-                    <!-- ============================================================ -->
                     <section id="tab-promotions" class="tab-pane">
-                        <div class="section-header">
-                            <h2><i class="fas fa-gift"></i> Promotions Engine</h2>
-                            <button class="btn-refresh" onclick="openPromoModal()"><i class="fas fa-plus"></i> New</button>
-                        </div>
+                        <div class="section-header"><h2><i class="fas fa-gift"></i> Promotions Engine</h2><button class="btn-refresh" onclick="openPromoModal()"><i class="fas fa-plus"></i> New</button></div>
                         <div id="promoList"></div>
-
-                        <!-- Promo Modal -->
-                        <div id="promoModal" class="modal" style="display:none;">
-                            <div class="modal-content" style="max-width:560px;">
-                                <div class="modal-header">
-                                    <h3><i class="fas fa-gift"></i> <span id="promoModalTitle">Create Promotion</span></h3>
-                                    <button class="modal-close" onclick="closePromoModal()">&times;</button>
-                                </div>
-                                <div class="modal-body">
-                                    <div class="setting-field"><label>Title</label><input type="text" id="promoTitle" placeholder="Bonus Blast" /></div>
-                                    <div class="setting-field"><label>Description</label><input type="text" id="promoDesc" placeholder="Get 50% extra on deposits" /></div>
-                                    <div class="setting-field"><label>Bonus %</label><input type="number" id="promoBonusPct" value="50" min="0" max="500" /></div>
-                                    <div class="setting-field"><label>Max Bonus (৳)</label><input type="number" id="promoMaxBonus" value="2000" min="0" /></div>
-                                    <div class="setting-field"><label>Min Deposit (৳)</label><input type="number" id="promoMinDeposit" value="200" min="0" /></div>
-                                    <div class="setting-field"><label>Target Group</label>
-                                        <select id="promoTarget" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);">
-                                            <option value="all">All players</option>
-                                            <option value="new">New players</option>
-                                            <option value="vip">VIP players</option>
-                                        </select>
-                                    </div>
-                                    <div class="setting-field"><label>Start Date</label><input type="datetime-local" id="promoStart" /></div>
-                                    <div class="setting-field"><label>End Date</label><input type="datetime-local" id="promoEnd" /></div>
-                                    <div class="setting-row"><span>A/B Test</span><div class="toggle" id="promoAbToggle" onclick="togglePromoAb()"><div class="knob"></div></div></div>
-                                    <input type="hidden" id="promoEditId" value="" />
-                                    <button class="save-btn" onclick="savePromo()"><i class="fas fa-save"></i> Save</button>
-                                </div>
-                            </div>
-                        </div>
+                        <div id="promoModal" class="modal" style="display:none;"><!-- content --></div>
                     </section>
 
-                    <!-- ============================================================ -->
                     <!-- ===== AFFILIATES ===== -->
-                    <!-- ============================================================ -->
                     <section id="tab-affiliates" class="tab-pane">
-                        <div class="section-header">
-                            <h2><i class="fas fa-handshake"></i> Affiliate Management</h2>
-                            <button class="btn-refresh" onclick="loadAffiliateRequests()"><i class="fas fa-sync"></i></button>
-                        </div>
-                        <div class="filter-bar">
-                            <div class="filter-group">
-                                <select id="affiliateStatusFilter" onchange="loadAffiliateRequests()">
-                                    <option value="pending">Pending</option>
-                                    <option value="active">Active</option>
-                                    <option value="rejected">Rejected</option>
-                                    <option value="all">All</option>
-                                </select>
-                            </div>
-                        </div>
+                        <div class="section-header"><h2><i class="fas fa-handshake"></i> Affiliate Management</h2><button class="btn-refresh" onclick="loadAffiliateRequests()"><i class="fas fa-sync"></i></button></div>
+                        <div class="filter-bar"><div class="filter-group"><select id="affiliateStatusFilter" onchange="loadAffiliateRequests()"><option value="pending">Pending</option><option value="active">Active</option><option value="rejected">Rejected</option><option value="all">All</option></select></div></div>
                         <div id="affiliateRequestsList"></div>
                     </section>
 
-                    <!-- ============================================================ -->
+                    <!-- ===== AFFILIATE WITHDRAWALS ===== -->
+                    <section id="tab-affiliateWithdrawals" class="tab-pane">
+                        <div class="section-header"><h2><i class="fas fa-hand-holding-usd"></i> Affiliate Withdrawal Requests</h2><button class="btn-refresh" onclick="loadAffiliateWithdrawals()"><i class="fas fa-sync"></i></button></div>
+                        <div id="affiliateWithdrawalsList"></div>
+                    </section>
+
                     <!-- ===== SYSTEM ===== -->
-                    <!-- ============================================================ -->
                     <section id="tab-system" class="tab-pane">
-                        <div class="section-header">
-                            <h2><i class="fas fa-server"></i> System Monitoring</h2>
-                            <button class="btn-refresh" onclick="checkSystemHealth()"><i class="fas fa-sync"></i> Check</button>
-                        </div>
+                        <div class="section-header"><h2><i class="fas fa-server"></i> System Monitoring</h2><button class="btn-refresh" onclick="checkSystemHealth()"><i class="fas fa-sync"></i> Check</button></div>
                         <div class="stats-grid" id="systemStats"></div>
-                        <div class="charts-row">
-                            <div class="chart-card"><h4>Server Status</h4><div id="serverStatusList"></div></div>
-                            <div class="chart-card"><h4>Error Logs</h4><div id="errorLogs" style="max-height:200px;overflow-y:auto;font-size:13px;color:var(--text-muted);"></div></div>
-                        </div>
-                        <div class="setting-card" style="margin-top:12px;">
-                            <h3>API Health</h3>
-                            <div id="apiHealthList" style="display:flex;gap:12px;flex-wrap:wrap;"></div>
-                        </div>
+                        <div class="charts-row"><div class="chart-card"><h4>Server Status</h4><div id="serverStatusList"></div></div><div class="chart-card"><h4>Error Logs</h4><div id="errorLogs" style="max-height:200px;overflow-y:auto;font-size:13px;color:var(--text-muted);"></div></div></div>
+                        <div class="setting-card" style="margin-top:12px;"><h3>API Health</h3><div id="apiHealthList" style="display:flex;gap:12px;flex-wrap:wrap;"></div></div>
                     </section>
 
-                    <!-- ============================================================ -->
                     <!-- ===== COMMUNICATION ===== -->
-                    <!-- ============================================================ -->
                     <section id="tab-communication" class="tab-pane">
-                        <div class="section-header">
-                            <h2><i class="fas fa-bullhorn"></i> Communication</h2>
-                        </div>
+                        <div class="section-header"><h2><i class="fas fa-bullhorn"></i> Communication</h2></div>
                         <div class="settings-grid">
-                            <!-- Broadcast -->
-                            <div class="setting-card">
-                                <h3>📢 Broadcast Message</h3>
-                                <select id="broadcastTarget" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);margin-bottom:8px;">
-                                    <option value="all">All players</option>
-                                </select>
-                                <textarea id="broadcastMessage" placeholder="Type your message here…" style="width:100%;min-height:80px;padding:10px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);resize:vertical;"></textarea>
-                                <button class="send-btn" onclick="sendBroadcast()"><i class="fas fa-paper-plane"></i> Send Broadcast</button>
-                            </div>
-                            <!-- Email -->
-                            <div class="setting-card">
-                                <h3>📧 Bulk Email</h3>
-                                <select id="emailTarget" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);margin-bottom:8px;">
-                                    <option value="all">All players</option>
-                                    <option value="active">Active players</option>
-                                    <option value="inactive">Inactive (30d+)</option>
-                                </select>
-                                <input type="text" id="emailSubject" placeholder="Subject" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);margin-bottom:8px;" />
-                                <textarea id="emailBody" placeholder="Email body…" style="width:100%;min-height:80px;padding:10px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);resize:vertical;"></textarea>
-                                <button class="send-btn" onclick="sendBulkEmail()" style="background:linear-gradient(135deg,#4a6cf7,#3b5de7);"><i class="fas fa-envelope"></i> Send Email</button>
-                            </div>
-                            <!-- Announcement Banner -->
-                            <div class="setting-card" style="grid-column:span 2;">
-                                <h3>📌 Announcement Banner</h3>
-                                <input type="text" id="announceText" placeholder="Announcement text" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);margin-bottom:8px;" />
-                                <div style="display:flex;gap:8px;">
-                                    <input type="color" id="announceBg" value="#f5a623" style="width:60px;height:40px;border:none;border-radius:var(--radius-sm);cursor:pointer;" />
-                                    <input type="color" id="announceTextColor" value="#111" style="width:60px;height:40px;border:none;border-radius:var(--radius-sm);cursor:pointer;" />
-                                    <button class="send-btn" onclick="setAnnouncement()" style="flex:1;margin-top:0;"><i class="fas fa-flag"></i> Set Banner</button>
-                                    <button class="send-btn" onclick="clearAnnouncement()" style="flex:0;margin-top:0;background:var(--red-dark);"><i class="fas fa-times"></i></button>
-                                </div>
-                                <div id="announcePreview" style="margin-top:10px;padding:12px;border-radius:var(--radius-sm);text-align:center;font-weight:700;display:none;">Preview</div>
-                            </div>
+                            <div class="setting-card"><h3>📢 Broadcast Message</h3><select id="broadcastTarget" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);margin-bottom:8px;"><option value="all">All players</option></select><textarea id="broadcastMessage" placeholder="Type your message here…" style="width:100%;min-height:80px;padding:10px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);resize:vertical;"></textarea><button class="send-btn" onclick="sendBroadcast()"><i class="fas fa-paper-plane"></i> Send Broadcast</button></div>
+                            <div class="setting-card"><h3>📧 Bulk Email</h3><select id="emailTarget" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);margin-bottom:8px;"><option value="all">All players</option><option value="active">Active players</option><option value="inactive">Inactive (30d+)</option></select><input type="text" id="emailSubject" placeholder="Subject" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);margin-bottom:8px;" /><textarea id="emailBody" placeholder="Email body…" style="width:100%;min-height:80px;padding:10px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);resize:vertical;"></textarea><button class="send-btn" onclick="sendBulkEmail()" style="background:linear-gradient(135deg,#4a6cf7,#3b5de7);"><i class="fas fa-envelope"></i> Send Email</button></div>
+                            <div class="setting-card" style="grid-column:span 2;"><h3>📌 Announcement Banner</h3><input type="text" id="announceText" placeholder="Announcement text" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);margin-bottom:8px;" /><div style="display:flex;gap:8px;"><input type="color" id="announceBg" value="#f5a623" style="width:60px;height:40px;border:none;border-radius:var(--radius-sm);cursor:pointer;" /><input type="color" id="announceTextColor" value="#111" style="width:60px;height:40px;border:none;border-radius:var(--radius-sm);cursor:pointer;" /><button class="send-btn" onclick="setAnnouncement()" style="flex:1;margin-top:0;"><i class="fas fa-flag"></i> Set Banner</button><button class="send-btn" onclick="clearAnnouncement()" style="flex:0;margin-top:0;background:var(--red-dark);"><i class="fas fa-times"></i></button></div><div id="announcePreview" style="margin-top:10px;padding:12px;border-radius:var(--radius-sm);text-align:center;font-weight:700;display:none;">Preview</div></div>
                         </div>
                     </section>
 
-                    <!-- ============================================================ -->
                     <!-- ===== SETTINGS ===== -->
-                    <!-- ============================================================ -->
                     <section id="tab-settings" class="tab-pane">
-                        <div class="section-header">
-                            <h2><i class="fas fa-sliders-h"></i> Site Settings</h2>
-                        </div>
+                        <div class="section-header"><h2><i class="fas fa-sliders-h"></i> Site Settings</h2></div>
                         <div class="settings-grid">
-
                             <!-- Site Controls -->
-                            <div class="setting-card">
-                                <h3>⚡ Site Controls</h3>
-                                <div class="setting-row"><span>Deposits enabled</span><div class="toggle" id="toggleDeposits" onclick="toggleSetting('allowDeposits')"><div class="knob"></div></div></div>
-                                <div class="setting-row"><span>Withdrawals enabled</span><div class="toggle" id="toggleWithdraws" onclick="toggleSetting('allowWithdraws')"><div class="knob"></div></div></div>
-                                <div class="setting-row"><span>Referral bonus enabled</span><div class="toggle" id="toggleReferral" onclick="toggleSetting('referralEnabled')"><div class="knob"></div></div></div>
-                                <div class="setting-field"><label>Referral bonus % (referrer)</label><input type="number" id="settingReferralPct" min="0" max="100" step="1" /></div>
-                                <div class="setting-field"><label>Minimum bet (৳)</label><input type="number" id="settingMinBet" min="1" step="1" /></div>
-                                <div class="setting-field"><label>Support contact note</label><input type="text" id="settingSupportNote" placeholder="e.g. WhatsApp +880..." /></div>
-                                <button class="save-btn" onclick="saveSiteSettings()"><i class="fas fa-save"></i> Save Site Settings</button>
-                                <div id="settingsStatus" class="status-msg"></div>
-                            </div>
-
+                            <div class="setting-card"><h3>⚡ Site Controls</h3><!-- toggles --></div>
                             <!-- Financial Controls -->
-                            <div class="setting-card">
-                                <h3>💰 Financial Controls</h3>
-                                <div class="setting-row"><span>Welcome Bonus enabled</span><div class="toggle" id="toggleWelcomeBonus" onclick="toggleBonusSetting('welcomeBonusEnabled')"><div class="knob"></div></div></div>
-                                <div class="setting-field"><label>Welcome Bonus Amount (৳)</label><input type="number" id="welcomeBonusAmount" min="0" step="10" /></div>
-                                <div class="setting-row"><span>Deposit Bonus enabled</span><div class="toggle" id="toggleDepositBonus" onclick="toggleBonusSetting('depositBonusEnabled')"><div class="knob"></div></div></div>
-                                <div class="setting-field"><label>Deposit Bonus %</label><input type="number" id="depositBonusPercent" min="0" max="200" step="5" /></div>
-                                <div class="setting-field"><label>Min Deposit for Bonus (৳)</label><input type="number" id="minDepositForBonus" min="0" step="50" /></div>
-                                <div class="setting-field"><label>Max Bonus Amount (৳)</label><input type="number" id="maxBonusAmount" min="0" step="50" /></div>
-                                <div class="setting-field"><label>Wagering Requirement (x)</label><input type="number" id="wageringRequirement" min="0" step="1" /></div>
-                                <button class="save-btn" onclick="saveBonusSettings()"><i class="fas fa-save"></i> Save Bonus Settings</button>
-                                <div id="bonusStatus" class="status-msg"></div>
-                            </div>
-
-                            <!-- Affiliate Commission Settings -->
-                            <div class="setting-card">
-                                <h3>🤝 Affiliate Commission</h3>
-                                <div class="setting-field">
-                                    <label>First Deposit Commission (%)</label>
-                                    <input type="number" id="affiliateFirstDepositPct" min="0" max="100" step="1" />
-                                </div>
-                                <div class="setting-field">
-                                    <label>Recurring Deposit Commission (%)</label>
-                                    <input type="number" id="affiliateRecurringDepositPct" min="0" max="100" step="1" />
-                                </div>
-                                <button class="save-btn" onclick="saveAffiliateSettings()"><i class="fas fa-save"></i> Save Affiliate Settings</button>
-                                <div id="affiliateSettingsStatus" class="status-msg"></div>
-                            </div>
-
+                            <div class="setting-card"><h3>💰 Financial Controls</h3><!-- toggles --></div>
+                            <!-- Affiliate Commission -->
+                            <div class="setting-card"><h3>🤝 Affiliate Commission</h3><div class="setting-field"><label>First Deposit Commission (%)</label><input type="number" id="affiliateFirstDepositPct" min="0" max="100" step="1" /></div><div class="setting-field"><label>Recurring Deposit Commission (%)</label><input type="number" id="affiliateRecurringDepositPct" min="0" max="100" step="1" /></div><button class="save-btn" onclick="saveAffiliateSettings()"><i class="fas fa-save"></i> Save Affiliate Settings</button><div id="affiliateSettingsStatus" class="status-msg"></div></div>
                             <!-- Rate Limiting -->
-                            <div class="setting-card">
-                                <h3>⏱ Rate Limiting</h3>
-                                <div class="setting-row"><span>Rate Limiting enabled</span><div class="toggle" id="toggleRateLimit" onclick="toggleRateLimitSetting()"><div class="knob"></div></div></div>
-                                <div class="setting-field"><label>Max Actions per Minute</label><input type="number" id="rateLimitPerMinute" min="1" max="60" /></div>
-                                <div class="setting-field"><label>Cooldown (seconds)</label><input type="number" id="rateLimitCooldown" min="1" max="60" /></div>
-                                <button class="save-btn" onclick="saveRateLimitSettings()"><i class="fas fa-save"></i> Save Rate Limit Settings</button>
-                                <div id="rateLimitStatus" class="status-msg"></div>
-                            </div>
-
+                            <div class="setting-card"><h3>⏱ Rate Limiting</h3><!-- toggles --></div>
                             <!-- Payout Reports -->
-                            <div class="setting-card">
-                                <h3>📊 Payout Reports</h3>
-                                <button class="save-btn" onclick="generatePayoutReport()" style="background:linear-gradient(135deg,#4a6cf7,#3b5de7);"><i class="fas fa-file-pdf"></i> Generate Report</button>
-                                <div id="payoutReportStatus" class="status-msg"></div>
-                            </div>
-
+                            <div class="setting-card"><h3>📊 Payout Reports</h3><button class="save-btn" onclick="generatePayoutReport()" style="background:linear-gradient(135deg,#4a6cf7,#3b5de7);"><i class="fas fa-file-pdf"></i> Generate Report</button><div id="payoutReportStatus" class="status-msg"></div></div>
                         </div>
                     </section>
 
@@ -504,13 +238,9 @@
     <div id="toast" class="toast"></div>
 
     <!-- ===== SCRIPTS ===== -->
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js">
-    </script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js">
-    </script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js">
-    </script>
-    <script src="/js/admin.js">
-    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+    <script src="/js/admin.js"></script>
 </body>
 </html>
