@@ -436,6 +436,21 @@
                                 <div id="bonusStatus" class="status-msg"></div>
                             </div>
 
+                            <!-- Affiliate Commission Settings -->
+<div class="setting-card">
+    <h3>🤝 Affiliate Commission</h3>
+    <div class="setting-field">
+        <label>First Deposit Commission (%)</label>
+        <input type="number" id="affiliateFirstDepositPct" min="0" max="100" step="1" />
+    </div>
+    <div class="setting-field">
+        <label>Recurring Deposit Commission (%)</label>
+        <input type="number" id="affiliateRecurringDepositPct" min="0" max="100" step="1" />
+    </div>
+    <button class="save-btn" onclick="saveAffiliateSettings()">Save Affiliate Settings</button>
+    <div id="affiliateSettingsStatus" class="status-msg"></div>
+</div>
+
                             <!-- Rate Limiting -->
                             <div class="setting-card">
                                 <h3>⏱ Rate Limiting</h3>
