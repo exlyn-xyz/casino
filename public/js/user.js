@@ -66,9 +66,9 @@ function initFirebase() {
         firebaseReady = true;
         firebase.auth().onAuthStateChanged(user => {
             currentUser = user;
-            // Destroy Turnstile widget when user state changes (login or logout)
-            destroyTurnstile();
             if (user) {
+                // ✅ Only destroy Turnstile when user is logged in
+                destroyTurnstile();
                 db.collection('users').doc(user.uid).onSnapshot(snap => {
                     if (snap.exists) {
                         const data = snap.data();
@@ -81,6 +81,7 @@ function initFirebase() {
                     }
                 });
             } else {
+                // ❌ Do NOT destroy Turnstile here – we want it visible for login/register
                 currentProfile = () => null;
                 refreshHeader();
                 renderLobby();
