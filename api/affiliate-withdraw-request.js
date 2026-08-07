@@ -1,4 +1,3 @@
-// api/affiliate-withdraw-request.js
 const admin = require('firebase-admin');
 const serverless = require('serverless-http');
 const express = require('express');
