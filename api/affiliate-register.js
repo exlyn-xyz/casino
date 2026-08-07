@@ -1,4 +1,3 @@
-// api/affiliate-register.js
 const admin = require('firebase-admin');
 const serverless = require('serverless-http');
 const express = require('express');
@@ -13,11 +12,10 @@ const app = express();
 app.use(express.json());
 
 app.post('*', async (req, res) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+    if (req.method === 'OPTIONS') return res.status(200).json({});
 
-    if (req.method === 'OPTIONS') return res.status(200).end();
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
     try {
@@ -55,7 +53,7 @@ app.post('*', async (req, res) => {
         res.json({ success: true, message: 'Affiliate application submitted. Awaiting admin approval.' });
     } catch (error) {
         console.error('Affiliate register error:', error);
-        res.status(500).json({ error: error.message || 'Internal server error' });
+        res.status(500).json({ error: error.message });
     }
 });
 
