@@ -1,14 +1,11 @@
 // api/affiliate-withdraw-approve.js
-const express = require('express');
-const serverless = require('serverless-http');
 const admin = require('firebase-admin');
+const serverless = require('serverless-http');
+const express = require('express');
 
 if (!admin.apps.length) {
     const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-    admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
-        projectId: 'kmhiu-2693c'
-    });
+    admin.initializeApp({ credential: admin.credential.cert(serviceAccount), projectId: 'kmhiu-2693c' });
 }
 const db = admin.firestore();
 
@@ -20,36 +17,24 @@ app.post('*', async (req, res) => {
 
     try {
         const authHeader = req.headers.authorization;
-        if (!authHeader || !authHeader.startsWith('Bearer ')) {
-            return res.status(401).json({ error: 'Unauthorized' });
-        }
+        if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
         const idToken = authHeader.split('Bearer ')[1];
         const decoded = await admin.auth().verifyIdToken(idToken);
         const adminUid = decoded.uid;
 
-        // Check admin role
         const adminSnap = await db.collection('users').doc(adminUid).get();
-        if (!adminSnap.exists || adminSnap.data().role !== 'admin') {
-            return res.status(403).json({ error: 'Forbidden: Admin only' });
-        }
+        if (!adminSnap.exists || adminSnap.data().role !== 'admin') return res.status(403).json({ error: 'Forbidden: Admin only' });
 
-        const { requestId, action } = req.body; // action: 'approve' or 'reject'
-        if (!requestId || !action) {
-            return res.status(400).json({ error: 'Missing requestId or action' });
-        }
+        const { requestId, action } = req.body;
+        if (!requestId || !action) return res.status(400).json({ error: 'Missing requestId or action' });
 
         const reqRef = db.collection('affiliateWithdrawals').doc(requestId);
         const reqSnap = await reqRef.get();
-        if (!reqSnap.exists) {
-            return res.status(404).json({ error: 'Request not found' });
-        }
+        if (!reqSnap.exists) return res.status(404).json({ error: 'Request not found' });
         const reqData = reqSnap.data();
-        if (reqData.status !== 'pending') {
-            return res.status(400).json({ error: 'Request already processed' });
-        }
+        if (reqData.status !== 'pending') return res.status(400).json({ error: 'Request already processed' });
 
         if (action === 'approve') {
-            // Deduct from affiliate balance and credit to user balance
             const affRef = db.collection('affiliates').doc(reqData.affiliateUid);
             const userRef = db.collection('users').doc(reqData.affiliateUid);
 
@@ -58,29 +43,18 @@ app.post('*', async (req, res) => {
                 const userSnap = await tx.get(userRef);
                 if (!affSnap.exists) throw new Error('Affiliate not found');
                 const affData = affSnap.data();
-                if ((affData.availableBalance || 0) < reqData.amount) {
-                    throw new Error('Insufficient balance');
-                }
+                if ((affData.availableBalance || 0) < reqData.amount) throw new Error('Insufficient balance');
 
-                // Deduct from affiliate available balance
                 tx.update(affRef, {
                     availableBalance: (affData.availableBalance || 0) - reqData.amount,
                     updatedAt: Date.now()
                 });
 
-                // Credit to user main balance
                 const userData = userSnap.exists ? userSnap.data() : { balance: 0 };
-                tx.update(userRef, {
-                    balance: (userData.balance || 0) + reqData.amount
-                });
+                tx.update(userRef, { balance: (userData.balance || 0) + reqData.amount });
 
-                // Update withdrawal request status
-                tx.update(reqRef, {
-                    status: 'approved',
-                    processedAt: Date.now()
-                });
+                tx.update(reqRef, { status: 'approved', processedAt: Date.now() });
 
-                // Log transaction
                 const txnRef = db.collection('transactions').doc();
                 tx.set(txnRef, {
                     uid: reqData.affiliateUid,
@@ -91,7 +65,6 @@ app.post('*', async (req, res) => {
                 });
             });
 
-            // Notify affiliate
             await db.collection('notifications').add({
                 uid: reqData.affiliateUid,
                 message: `✅ Your withdrawal of ${reqData.amount} ৳ has been approved and credited to your main balance.`,
@@ -99,13 +72,9 @@ app.post('*', async (req, res) => {
                 timestamp: Date.now(),
                 read: false
             });
-
             res.json({ success: true, message: 'Withdrawal approved' });
         } else if (action === 'reject') {
-            await reqRef.update({
-                status: 'rejected',
-                processedAt: Date.now()
-            });
+            await reqRef.update({ status: 'rejected', processedAt: Date.now() });
             await db.collection('notifications').add({
                 uid: reqData.affiliateUid,
                 message: `❌ Your withdrawal of ${reqData.amount} ৳ has been rejected.`,
