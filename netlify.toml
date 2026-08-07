@@ -1,10 +1,15 @@
 [build]
   publish = "public"
-  functions = "api"   # tells Netlify that functions are in /api
+  functions = "api"
 
 [[redirects]]
   from = "/admin"
   to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/sportsbook"
+  to = "/sportsbook.html"
   status = 200
 
 [[redirects]]
@@ -22,7 +27,7 @@
   to = "/download.html"
   status = 200
 
-# API redirects – all /api/* go to the corresponding function
+# API redirects (flat)
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"
