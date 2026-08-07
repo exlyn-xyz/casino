@@ -1114,7 +1114,8 @@ async function loadAffiliateWithdrawals() {
             `;
         }).join('');
     } catch (e) {
-        showToast('Could not load affiliate withdrawals', 'error');
+        console.error('loadAffiliateWithdrawals error:', e);
+        showToast('Could not load affiliate withdrawals: ' + e.message, 'error');
     }
 }
 
