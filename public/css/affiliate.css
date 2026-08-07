@@ -5,7 +5,7 @@
     background: var(--bg);
 }
 .aff-sidebar {
-    width: 200px;
+    width: 220px;
     background: var(--bg-panel);
     border-right: 1px solid var(--border);
     padding: 20px 0;
