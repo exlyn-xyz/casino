@@ -1,7 +1,7 @@
 // api/affiliate-register.js
-const express = require('express');
-const serverless = require('serverless-http');
 const admin = require('firebase-admin');
+const serverless = require('serverless-http');
+const express = require('express');
 
 if (!admin.apps.length) {
     const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
@@ -13,7 +13,6 @@ const app = express();
 app.use(express.json());
 
 app.post('*', async (req, res) => {
-    // CORS
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
