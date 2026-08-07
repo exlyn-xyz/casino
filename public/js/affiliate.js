@@ -36,7 +36,6 @@ firebase.auth().onAuthStateChanged(async (user) => {
         return;
     }
     currentUser = user;
-    // Get user profile
     const userSnap = await db.collection('users').doc(user.uid).get();
     if (!userSnap.exists) {
         window.location.href = '/';
@@ -46,7 +45,6 @@ firebase.auth().onAuthStateChanged(async (user) => {
     document.getElementById('affName').textContent = userData.name || user.email;
     document.getElementById('affAv').textContent = userData.avatar || '👤';
 
-    // Check if affiliate and approved
     const affSnap = await db.collection('affiliates').doc(user.uid).get();
     if (!affSnap.exists) {
         window.location.href = '/affiliate-register';
@@ -58,15 +56,12 @@ firebase.auth().onAuthStateChanged(async (user) => {
         return;
     }
 
-    // Build referral link
     const baseUrl = window.location.origin;
     const code = affData.referralCode || '';
     if (code) {
         referralLinkInput.value = `${baseUrl}/?ref=${code}`;
         trackingLinkExample.textContent = `${baseUrl}/L?tag=d_${code}_m_129069c_&site=5023461&ad=129069&r=registration`;
     }
-
-    // Load affiliate stats
     loadAffiliateData();
 });
 
