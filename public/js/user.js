@@ -156,6 +156,7 @@ function togglePwVisibility(id, btn) {
     btn.innerHTML = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
 }
 
+// ---- get URL parameter helper ----
 function getUrlParam(param) {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get(param) || '';
@@ -170,8 +171,10 @@ function renderAuthForm() {
     if (loginBtn) loginBtn.classList.toggle('active', !isRegister);
     if (registerBtn) registerBtn.classList.toggle('active', isRegister);
 
+    // Get referral code from URL if any
     const refFromUrl = getUrlParam('ref');
 
+    // Build HTML
     el.innerHTML = `
         <div class="authGrid">
             ${isRegister ? `<div class="authField"><label>Username</label><div class="inputWrap"><i class="fld-icon fa-solid fa-user"></i><input id="authUsername" placeholder="Choose a username"></div></div>` : ''}
@@ -184,6 +187,8 @@ function renderAuthForm() {
         <button class="authSubmitBtn" onclick="${isRegister ? 'registerAccount()' : 'loginAccount()'}">${isRegister ? '<i class="fa-solid fa-user-plus"></i> Create account' : '<i class="fa-solid fa-right-to-bracket"></i> Login'}</button>
         <div class="authFootNote">${isRegister ? 'By creating an account you agree to play responsibly. We\'ll email you a verification link right after signup.' : 'Forgot your password? Contact support from the Deposit/Withdraw screen note.'}</div>
     `;
+
+    // Render Turnstile widget below the form
     renderTurnstile();
 }
 
@@ -195,10 +200,10 @@ async function registerAccount() {
     const currency = document.getElementById('authCurrency')?.value || 'BDT';
     const password = document.getElementById('authPassword').value;
     const confirm = document.getElementById('authConfirm')?.value || '';
-
-    // Get referral code from input OR from URL (if input empty)
+    // Get referral code from input OR from URL (if input is empty)
     let referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
     if (!referralCode) {
+        // Try URL param
         referralCode = getUrlParam('ref').toUpperCase();
     }
 
@@ -206,6 +211,7 @@ async function registerAccount() {
     if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
     if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
 
+    // 🔒 Verify Turnstile
     const token = window.turnstileToken;
     const ok = await verifyTurnstile(token);
     if (!ok) return;
@@ -216,19 +222,22 @@ async function registerAccount() {
         const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
         let referredBy = null;
 
-        // Attempt to find an active affiliate with this referral code
+        // =============================================================
+        // 🔥 FIX: Look up affiliate by referral code in `affiliates` collection
+        // =============================================================
         if (referralCode) {
             try {
                 const affSnap = await db.collection('affiliates')
-                    .where('referralCode', '==', referralCode)
+                    .where('referralCode', '==', referralCode)   // case-sensitive; we already upper-cased
                     .where('status', '==', 'active')
                     .limit(1)
                     .get();
                 if (!affSnap.empty) {
+                    // The affiliate's UID is the document ID
                     referredBy = affSnap.docs[0].id;
                     console.log('✅ Referral linked to affiliate:', referredBy);
                 } else {
-                    console.log('No active affiliate found for code:', referralCode);
+                    console.warn('No active affiliate found for referral code:', referralCode);
                 }
             } catch (e) {
                 console.warn('Error checking affiliate:', e);
@@ -245,7 +254,7 @@ async function registerAccount() {
             stats: { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 },
             betHistory: [],
             referralCode: generateReferralCode(username),
-            referredBy: referredBy, // will be null if no affiliate found
+            referredBy: referredBy, // now set if affiliate was found
             referralBonusAwarded: false, phone: '', role: 'user',
             status: { depositFrozen: false, withdrawFrozen: false, banned: false, frozen: false, banReason: '', freezeReason: '' },
             emailVerified: false, createdAt: Date.now()
@@ -257,8 +266,9 @@ async function registerAccount() {
         } else {
             showToast('Account created! Check your email for verification link.', 'success');
         }
+        // Reset Turnstile after success
         if (turnstileWidgetId) {
-            try { turnstile.reset(turnstileWidgetId); } catch(e) {}
+            turnstile.reset(turnstileWidgetId);
             window.turnstileToken = null;
         }
     } catch (err) {
@@ -273,20 +283,23 @@ function loginAccount() {
     const password = document.getElementById('authPassword').value;
     if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
 
+    // 🔒 Verify Turnstile
     const token = window.turnstileToken;
     verifyTurnstile(token).then(ok => {
         if (!ok) return;
         firebase.auth().signInWithEmailAndPassword(email, password)
             .then(() => {
                 showToast('Welcome back!', 'success');
+                // Reset Turnstile after success
                 if (turnstileWidgetId) {
-                    try { turnstile.reset(turnstileWidgetId); } catch(e) {}
+                    turnstile.reset(turnstileWidgetId);
                     window.turnstileToken = null;
                 }
             })
             .catch(err => { showToast(err.message || 'Invalid email or password', 'error'); });
     });
 }
+
 
 function logoutAccount() {
     firebase.auth().signOut();
