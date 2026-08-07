@@ -91,13 +91,11 @@ function initFirebase() {
 function renderTurnstile() {
     const container = document.getElementById('turnstile-container');
     if (!container) return;
-    // Clear previous widget
     if (turnstileWidgetId) {
-        turnstile.reset(turnstileWidgetId);
+        try { turnstile.reset(turnstileWidgetId); } catch(e) {}
         turnstileWidgetId = null;
     }
     container.innerHTML = '';
-    // Render new widget (visible by default)
     turnstileWidgetId = turnstile.render(container, {
         sitekey: TURNSTILE_SITE_KEY,
         callback: function(token) {
@@ -112,7 +110,6 @@ function renderTurnstile() {
     });
 }
 
-// ===== TURNSTILE VERIFICATION (backend) =====
 async function verifyTurnstile(token) {
     if (!token) {
         showToast('Please complete the CAPTCHA.', 'error');
@@ -159,7 +156,6 @@ function togglePwVisibility(id, btn) {
     btn.innerHTML = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
 }
 
-// ---- get URL parameter helper ----
 function getUrlParam(param) {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get(param) || '';
@@ -174,10 +170,8 @@ function renderAuthForm() {
     if (loginBtn) loginBtn.classList.toggle('active', !isRegister);
     if (registerBtn) registerBtn.classList.toggle('active', isRegister);
 
-    // Get referral code from URL if any
     const refFromUrl = getUrlParam('ref');
 
-    // Build HTML
     el.innerHTML = `
         <div class="authGrid">
             ${isRegister ? `<div class="authField"><label>Username</label><div class="inputWrap"><i class="fld-icon fa-solid fa-user"></i><input id="authUsername" placeholder="Choose a username"></div></div>` : ''}
@@ -190,8 +184,6 @@ function renderAuthForm() {
         <button class="authSubmitBtn" onclick="${isRegister ? 'registerAccount()' : 'loginAccount()'}">${isRegister ? '<i class="fa-solid fa-user-plus"></i> Create account' : '<i class="fa-solid fa-right-to-bracket"></i> Login'}</button>
         <div class="authFootNote">${isRegister ? 'By creating an account you agree to play responsibly. We\'ll email you a verification link right after signup.' : 'Forgot your password? Contact support from the Deposit/Withdraw screen note.'}</div>
     `;
-
-    // Render Turnstile widget below the form
     renderTurnstile();
 }
 
@@ -203,10 +195,10 @@ async function registerAccount() {
     const currency = document.getElementById('authCurrency')?.value || 'BDT';
     const password = document.getElementById('authPassword').value;
     const confirm = document.getElementById('authConfirm')?.value || '';
-    // Get referral code from input OR from URL (if input is empty)
+
+    // Get referral code from input OR from URL (if input empty)
     let referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
     if (!referralCode) {
-        // Try URL param
         referralCode = getUrlParam('ref').toUpperCase();
     }
 
@@ -214,7 +206,6 @@ async function registerAccount() {
     if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
     if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
 
-    // 🔒 Verify Turnstile
     const token = window.turnstileToken;
     const ok = await verifyTurnstile(token);
     if (!ok) return;
@@ -225,21 +216,19 @@ async function registerAccount() {
         const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
         let referredBy = null;
 
-        // Look up affiliate by referral code (if provided)
+        // Attempt to find an active affiliate with this referral code
         if (referralCode) {
             try {
-                // Search in affiliates collection for the referralCode
                 const affSnap = await db.collection('affiliates')
                     .where('referralCode', '==', referralCode)
                     .where('status', '==', 'active')
                     .limit(1)
                     .get();
                 if (!affSnap.empty) {
-                    // The affiliate's UID is the document ID
                     referredBy = affSnap.docs[0].id;
+                    console.log('✅ Referral linked to affiliate:', referredBy);
                 } else {
-                    // No active affiliate found with this code – warn but continue
-                    console.warn('No active affiliate found for referral code:', referralCode);
+                    console.log('No active affiliate found for code:', referralCode);
                 }
             } catch (e) {
                 console.warn('Error checking affiliate:', e);
@@ -256,7 +245,7 @@ async function registerAccount() {
             stats: { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 },
             betHistory: [],
             referralCode: generateReferralCode(username),
-            referredBy, // now set if affiliate was found
+            referredBy: referredBy, // will be null if no affiliate found
             referralBonusAwarded: false, phone: '', role: 'user',
             status: { depositFrozen: false, withdrawFrozen: false, banned: false, frozen: false, banReason: '', freezeReason: '' },
             emailVerified: false, createdAt: Date.now()
@@ -268,9 +257,8 @@ async function registerAccount() {
         } else {
             showToast('Account created! Check your email for verification link.', 'success');
         }
-        // Reset Turnstile after success
         if (turnstileWidgetId) {
-            turnstile.reset(turnstileWidgetId);
+            try { turnstile.reset(turnstileWidgetId); } catch(e) {}
             window.turnstileToken = null;
         }
     } catch (err) {
@@ -285,16 +273,14 @@ function loginAccount() {
     const password = document.getElementById('authPassword').value;
     if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
 
-    // 🔒 Verify Turnstile
     const token = window.turnstileToken;
     verifyTurnstile(token).then(ok => {
         if (!ok) return;
         firebase.auth().signInWithEmailAndPassword(email, password)
             .then(() => {
                 showToast('Welcome back!', 'success');
-                // Reset Turnstile after success
                 if (turnstileWidgetId) {
-                    turnstile.reset(turnstileWidgetId);
+                    try { turnstile.reset(turnstileWidgetId); } catch(e) {}
                     window.turnstileToken = null;
                 }
             })
