@@ -66,6 +66,8 @@ function initFirebase() {
         firebaseReady = true;
         firebase.auth().onAuthStateChanged(user => {
             currentUser = user;
+            // Destroy Turnstile widget when user state changes (login or logout)
+            destroyTurnstile();
             if (user) {
                 db.collection('users').doc(user.uid).onSnapshot(snap => {
                     if (snap.exists) {
@@ -87,16 +89,26 @@ function initFirebase() {
     } catch (e) { console.warn('Firebase init skipped (offline mode)'); }
 }
 
-// ===== TURNSTILE RENDERER =====
+// ===== TURNSTILE HELPERS =====
+function destroyTurnstile() {
+    if (turnstileWidgetId) {
+        try {
+            turnstile.remove(turnstileWidgetId);
+        } catch(e) {}
+        turnstileWidgetId = null;
+    }
+    // Also clear the container
+    const container = document.getElementById('turnstile-container');
+    if (container) container.innerHTML = '';
+    window.turnstileToken = null;
+}
+
 function renderTurnstile() {
     const container = document.getElementById('turnstile-container');
     if (!container) return;
-    // Reset existing widget safely
-    if (turnstileWidgetId) {
-        try { turnstile.reset(turnstileWidgetId); } catch(e) {}
-        turnstileWidgetId = null;
-    }
-    container.innerHTML = '';
+    // Remove any existing widget first
+    destroyTurnstile();
+    // Render new widget
     turnstileWidgetId = turnstile.render(container, {
         sitekey: TURNSTILE_SITE_KEY,
         callback: function(token) {
@@ -172,12 +184,8 @@ function renderAuthForm() {
     if (loginBtn) loginBtn.classList.toggle('active', !isRegister);
     if (registerBtn) registerBtn.classList.toggle('active', isRegister);
 
-    // Reset Turnstile before rendering new form
-    if (turnstileWidgetId) {
-        try { turnstile.remove(turnstileWidgetId); } catch(e) {}
-        turnstileWidgetId = null;
-        window.turnstileToken = null;
-    }
+    // Destroy any previous Turnstile widget
+    destroyTurnstile();
 
     // Get referral code from URL if any
     const refFromUrl = getUrlParam('ref');
@@ -230,18 +238,15 @@ async function registerAccount() {
         const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
         let referredBy = null;
 
-        // =============================================================
-        // 🔥 Look up affiliate by referral code in `affiliates` collection
-        // =============================================================
+        // Look up affiliate by referral code in `affiliates` collection
         if (referralCode) {
             try {
                 const affSnap = await db.collection('affiliates')
-                    .where('referralCode', '==', referralCode)   // case-sensitive; we already upper-cased
+                    .where('referralCode', '==', referralCode)
                     .where('status', '==', 'active')
                     .limit(1)
                     .get();
                 if (!affSnap.empty) {
-                    // The affiliate's UID is the document ID
                     referredBy = affSnap.docs[0].id;
                     console.log('✅ Referral linked to affiliate:', referredBy);
                 } else {
@@ -262,7 +267,7 @@ async function registerAccount() {
             stats: { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 },
             betHistory: [],
             referralCode: generateReferralCode(username),
-            referredBy: referredBy, // now set if affiliate was found
+            referredBy: referredBy,
             referralBonusAwarded: false, phone: '', role: 'user',
             status: { depositFrozen: false, withdrawFrozen: false, banned: false, frozen: false, banReason: '', freezeReason: '' },
             emailVerified: false, createdAt: Date.now()
@@ -274,11 +279,8 @@ async function registerAccount() {
         } else {
             showToast('Account created! Check your email for verification link.', 'success');
         }
-        // Reset Turnstile after success
-        if (turnstileWidgetId) {
-            try { turnstile.reset(turnstileWidgetId); } catch(e) {}
-            window.turnstileToken = null;
-        }
+        // Destroy Turnstile after success (user will be logged in)
+        destroyTurnstile();
     } catch (err) {
         showToast(err.message || 'Could not create account', 'error');
     }
@@ -298,11 +300,8 @@ function loginAccount() {
         firebase.auth().signInWithEmailAndPassword(email, password)
             .then(() => {
                 showToast('Welcome back!', 'success');
-                // Reset Turnstile after success
-                if (turnstileWidgetId) {
-                    try { turnstile.reset(turnstileWidgetId); } catch(e) {}
-                    window.turnstileToken = null;
-                }
+                // Destroy Turnstile after successful login
+                destroyTurnstile();
             })
             .catch(err => { showToast(err.message || 'Invalid email or password', 'error'); });
     });
@@ -310,12 +309,8 @@ function loginAccount() {
 
 // ---- LOGOUT ----
 function logoutAccount() {
-    // Clear Turnstile
-    if (turnstileWidgetId) {
-        try { turnstile.reset(turnstileWidgetId); } catch(e) {}
-        turnstileWidgetId = null;
-        window.turnstileToken = null;
-    }
+    // Destroy Turnstile
+    destroyTurnstile();
 
     firebase.auth().signOut().then(() => {
         // Clear all auth form fields
@@ -343,7 +338,7 @@ function clearAuthForm() {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });
-    // Also clear Turnstile container if exists
+    // Also clear Turnstile container (destroy already called)
     const container = document.getElementById('turnstile-container');
     if (container) container.innerHTML = '';
 }
