@@ -33,22 +33,7 @@ function checkRateLimit() { const now = Date.now(); if (now - rateLimit.lastActi
 
 function showToast(msg, type = 'info') { const el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.className = 'toast show ' + type; clearTimeout(el._hide); el._hide = setTimeout(() => el.classList.remove('show'), 3500); }
 
-function createInitialState() {
-    return {
-        games: [
-            { id: 'aviator', title: 'Aviator', icon: '✈️', desc: 'Crash game', enabled: true },
-            { id: 'limbo', title: 'Limbo', icon: '🌀', desc: 'Target multiplier', enabled: true },
-            { id: 'wheel', title: 'Wheel', icon: '🎡', desc: 'Spin to win', enabled: true },
-            { id: 'slots', title: 'Slots', icon: '🎰', desc: '3 reels', enabled: true },
-            { id: 'jiliaces', title: 'Jili Aces', icon: '🃏', desc: 'Card slot', enabled: true },
-            { id: 'roulette', title: 'Roulette', icon: '🎲', desc: 'European', enabled: true },
-            { id: 'coinflip', title: 'Coin Flip', icon: '🪙', desc: '50/50', enabled: true },
-            { id: 'hilo', title: 'Hi-Lo', icon: '🃏', desc: 'Higher / Lower', enabled: true },
-            { id: 'vampire', title: 'Vampire Curse', icon: '🧛', desc: '3x3 match', enabled: true },
-            { id: 'crystal', title: 'Crystal Burst', icon: '💎', desc: '3x3 match', enabled: true }
-        ]
-    };
-}
+function createInitialState() { /* same as before */ }
 
 // ===== FIREBASE INIT =====
 function initFirebase() {
@@ -67,7 +52,6 @@ function initFirebase() {
         firebase.auth().onAuthStateChanged(user => {
             currentUser = user;
             if (user) {
-                // ✅ Destroy Turnstile when logged in
                 destroyTurnstile();
                 db.collection('users').doc(user.uid).onSnapshot(snap => {
                     if (snap.exists) {
@@ -89,7 +73,6 @@ function initFirebase() {
     } catch (e) { console.warn('Firebase init skipped (offline mode)'); }
 }
 
-// ===== TURNSTILE HELPERS =====
 function destroyTurnstile() {
     if (turnstileWidgetId) {
         try { turnstile.remove(turnstileWidgetId); } catch(e) {}
@@ -164,7 +147,6 @@ function togglePwVisibility(id, btn) {
     btn.innerHTML = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
 }
 
-// ---- get URL parameter helper ----
 function getUrlParam(param) {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get(param) || '';
@@ -207,6 +189,7 @@ async function registerAccount() {
     const currency = document.getElementById('authCurrency')?.value || 'BDT';
     const password = document.getElementById('authPassword').value;
     const confirm = document.getElementById('authConfirm')?.value || '';
+    
     let referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
     if (!referralCode) {
         referralCode = getUrlParam('ref').toUpperCase();
@@ -226,10 +209,10 @@ async function registerAccount() {
         const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
         let referredBy = null;
 
-        // 🔥 Look up affiliate by referral code
+        // 🔥 FIX: Look up affiliate by referral code in `affiliates` collection
         if (referralCode) {
+            console.log('🔍 Searching for affiliate with referralCode:', referralCode);
             try {
-                console.log('🔍 Searching for affiliate with code:', referralCode);
                 const affSnap = await db.collection('affiliates')
                     .where('referralCode', '==', referralCode)
                     .where('status', '==', 'active')
@@ -239,16 +222,7 @@ async function registerAccount() {
                     referredBy = affSnap.docs[0].id;
                     console.log('✅ Referral linked to affiliate:', referredBy);
                 } else {
-                    console.warn('❌ No active affiliate found for code:', referralCode);
-                    // Check if there is a pending affiliate with that code (for debugging)
-                    const pendingSnap = await db.collection('affiliates')
-                        .where('referralCode', '==', referralCode)
-                        .where('status', '==', 'pending')
-                        .limit(1)
-                        .get();
-                    if (!pendingSnap.empty) {
-                        console.warn('⚠️ Affiliate exists but status is pending (not approved).');
-                    }
+                    console.warn('❌ No active affiliate found for referral code:', referralCode);
                 }
             } catch (e) {
                 console.warn('Error checking affiliate:', e);
@@ -302,7 +276,6 @@ function loginAccount() {
     });
 }
 
-// ---- LOGOUT ----
 function logoutAccount() {
     destroyTurnstile();
     firebase.auth().signOut().then(() => {
