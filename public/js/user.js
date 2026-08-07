@@ -302,9 +302,19 @@ function loginAccount() {
 
 
 function logoutAccount() {
-    firebase.auth().signOut();
-    closeModal('switchModal');
-    showToast('Logged out');
+    firebase.auth().signOut().then(() => {
+        // Clear any stored form data
+        document.getElementById('authEmail').value = '';
+        document.getElementById('authPassword').value = '';
+        if (document.getElementById('authConfirm')) document.getElementById('authConfirm').value = '';
+        if (document.getElementById('authUsername')) document.getElementById('authUsername').value = '';
+        closeModal('switchModal');
+        showToast('Logged out');
+        // Force re-render lobby to show login/register
+        renderLobby();
+    }).catch(err => {
+        showToast('Error logging out: ' + err.message, 'error');
+    });
 }
 
 // ===== PROFILE HELPERS =====
