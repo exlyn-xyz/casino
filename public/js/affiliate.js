@@ -65,9 +65,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
         trackingLinkExample.textContent = `${baseUrl}/L?tag=d_${code}_m_129069c_&site=5023461&ad=129069&r=registration`;
     }
 
-    // Load withdrawal history
     loadWithdrawalHistory();
-    // Load stats
     loadAffiliateData();
 });
 
@@ -87,6 +85,7 @@ async function loadAffiliateData() {
         renderDashboard(data);
         renderCommissionChart(data);
     } catch (e) {
+        console.error('Affiliate stats error:', e);
         showToast('Error loading affiliate data: ' + e.message, 'error');
         if (e.message.includes('not active')) {
             window.location.href = '/affiliate-register';
@@ -110,7 +109,6 @@ async function loadWithdrawalHistory() {
         renderWithdrawalHistory(data);
     } catch (e) {
         console.warn('Could not load withdrawal history:', e);
-        // Don't show error to user; just leave empty
         withdrawalHistory = [];
         renderWithdrawalHistory([]);
     }
@@ -163,7 +161,7 @@ function renderDashboard(data) {
     }
 }
 
-// ===== RENDER WITHDRAWAL HISTORY =====
+// ===== WITHDRAWAL HISTORY =====
 function renderWithdrawalHistory(history) {
     if (!history || history.length === 0) {
         withdrawalHistoryList.innerHTML = '<div class="aff-empty">No withdrawal requests yet.</div>';
@@ -181,14 +179,13 @@ function renderWithdrawalHistory(history) {
     }).join('');
 }
 
-// ===== COMMISSION CHART (Chart.js) =====
+// ===== COMMISSION CHART =====
 let commissionChart = null;
 
 function renderCommissionChart(data) {
     const ctx = document.getElementById('commissionChart');
     if (!ctx) return;
     const commissions = data.commissions || [];
-    // Group by date (last 7 days)
     const today = new Date();
     const days = [];
     for (let i = 6; i >= 0; i--) {
@@ -203,9 +200,7 @@ function renderCommissionChart(data) {
         return total;
     });
 
-    if (commissionChart) {
-        commissionChart.destroy();
-    }
+    if (commissionChart) commissionChart.destroy();
     commissionChart = new Chart(ctx, {
         type: 'bar',
         data: {
@@ -221,13 +216,8 @@ function renderCommissionChart(data) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: {
-                legend: { labels: { color: '#7c8798' } }
-            },
-            scales: {
-                y: { beginAtZero: true, ticks: { color: '#7c8798' } },
-                x: { ticks: { color: '#7c8798' } }
-            }
+            plugins: { legend: { labels: { color: '#7c8798' } } },
+            scales: { y: { beginAtZero: true, ticks: { color: '#7c8798' } }, x: { ticks: { color: '#7c8798' } } }
         }
     });
 }
@@ -281,12 +271,12 @@ async function submitWithdrawRequest() {
             statusEl.style.color = 'var(--neon-red)';
         }
     } catch (e) {
+        console.error('Withdraw error:', e);
         statusEl.textContent = '❌ Error: ' + e.message;
         statusEl.style.color = 'var(--neon-red)';
     }
 }
 
-// ===== COPY REFERRAL LINK =====
 function copyReferralLink() {
     const input = referralLinkInput;
     input.select();
@@ -303,9 +293,7 @@ function switchTab(tabId) {
     document.querySelectorAll('.aff-sidebar li').forEach(el => el.classList.remove('active'));
     document.getElementById('tab-' + tabId).classList.add('active');
     document.querySelector(`.aff-sidebar li[data-tab="${tabId}"]`).classList.add('active');
-    if (tabId === 'withdrawals') {
-        loadWithdrawalHistory();
-    }
+    if (tabId === 'withdrawals') loadWithdrawalHistory();
 }
 
 function showToast(msg, type = 'info') {
