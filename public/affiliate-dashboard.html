@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
     <link rel="stylesheet" href="/css/style.css" />
     <link rel="stylesheet" href="/css/affiliate.css" />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
 <body>
     <div id="affiliate-app">
@@ -27,15 +29,19 @@
 
         <!-- Main Dashboard -->
         <div class="aff-dashboard">
+            <!-- Sidebar Navigation -->
             <aside class="aff-sidebar">
                 <ul>
                     <li class="active" data-tab="overview" onclick="switchTab('overview')"><i class="fas fa-chart-line"></i> Overview</li>
                     <li data-tab="referrals" onclick="switchTab('referrals')"><i class="fas fa-users"></i> Referrals</li>
                     <li data-tab="history" onclick="switchTab('history')"><i class="fas fa-history"></i> Commission History</li>
+                    <li data-tab="withdrawals" onclick="switchTab('withdrawals')"><i class="fas fa-credit-card"></i> Withdrawals</li>
                 </ul>
             </aside>
 
+            <!-- Content -->
             <main class="aff-content">
+                <!-- Tab: Overview -->
                 <section id="tab-overview" class="aff-tab active">
                     <div class="aff-stats-grid">
                         <div class="aff-stat-card">
@@ -72,20 +78,34 @@
                         <p class="aff-hint" style="margin-top:4px;font-size:12px;color:var(--text-muted);">You can also use: <span id="trackingLinkExample"></span></p>
                     </div>
 
+                    <!-- Commission Chart -->
+                    <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;margin-bottom:20px;">
+                        <h4 style="color:var(--gold);margin-bottom:8px;">Commission Trend (last 7 days)</h4>
+                        <canvas id="commissionChart" height="150" style="width:100%;"></canvas>
+                    </div>
+
                     <div class="aff-recent-commissions">
                         <h3>Recent Commissions</h3>
                         <div id="recentCommissionsList"></div>
                     </div>
                 </section>
 
+                <!-- Tab: Referrals -->
                 <section id="tab-referrals" class="aff-tab">
                     <h3>All Referred Users</h3>
                     <div id="referralsList"></div>
                 </section>
 
+                <!-- Tab: Commission History -->
                 <section id="tab-history" class="aff-tab">
                     <h3>Full Commission History</h3>
                     <div id="fullCommissionHistory"></div>
+                </section>
+
+                <!-- Tab: Withdrawals -->
+                <section id="tab-withdrawals" class="aff-tab">
+                    <h3>Withdrawal History</h3>
+                    <div id="withdrawalHistoryList"></div>
                 </section>
             </main>
         </div>
