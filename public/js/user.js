@@ -67,7 +67,7 @@ function initFirebase() {
         firebase.auth().onAuthStateChanged(user => {
             currentUser = user;
             if (user) {
-                // ✅ Only destroy Turnstile when user is logged in
+                // ✅ Destroy Turnstile when logged in
                 destroyTurnstile();
                 db.collection('users').doc(user.uid).onSnapshot(snap => {
                     if (snap.exists) {
@@ -81,7 +81,6 @@ function initFirebase() {
                     }
                 });
             } else {
-                // ❌ Do NOT destroy Turnstile here – we want it visible for login/register
                 currentProfile = () => null;
                 refreshHeader();
                 renderLobby();
@@ -93,12 +92,9 @@ function initFirebase() {
 // ===== TURNSTILE HELPERS =====
 function destroyTurnstile() {
     if (turnstileWidgetId) {
-        try {
-            turnstile.remove(turnstileWidgetId);
-        } catch(e) {}
+        try { turnstile.remove(turnstileWidgetId); } catch(e) {}
         turnstileWidgetId = null;
     }
-    // Also clear the container
     const container = document.getElementById('turnstile-container');
     if (container) container.innerHTML = '';
     window.turnstileToken = null;
@@ -107,9 +103,7 @@ function destroyTurnstile() {
 function renderTurnstile() {
     const container = document.getElementById('turnstile-container');
     if (!container) return;
-    // Remove any existing widget first
     destroyTurnstile();
-    // Render new widget
     turnstileWidgetId = turnstile.render(container, {
         sitekey: TURNSTILE_SITE_KEY,
         callback: function(token) {
@@ -185,13 +179,10 @@ function renderAuthForm() {
     if (loginBtn) loginBtn.classList.toggle('active', !isRegister);
     if (registerBtn) registerBtn.classList.toggle('active', isRegister);
 
-    // Destroy any previous Turnstile widget
     destroyTurnstile();
 
-    // Get referral code from URL if any
     const refFromUrl = getUrlParam('ref');
 
-    // Build HTML
     el.innerHTML = `
         <div class="authGrid">
             ${isRegister ? `<div class="authField"><label>Username</label><div class="inputWrap"><i class="fld-icon fa-solid fa-user"></i><input id="authUsername" placeholder="Choose a username"></div></div>` : ''}
@@ -205,7 +196,6 @@ function renderAuthForm() {
         <div class="authFootNote">${isRegister ? 'By creating an account you agree to play responsibly. We\'ll email you a verification link right after signup.' : 'Forgot your password? Contact support from the Deposit/Withdraw screen note.'}</div>
     `;
 
-    // Render Turnstile widget below the form
     renderTurnstile();
 }
 
@@ -217,10 +207,8 @@ async function registerAccount() {
     const currency = document.getElementById('authCurrency')?.value || 'BDT';
     const password = document.getElementById('authPassword').value;
     const confirm = document.getElementById('authConfirm')?.value || '';
-    // Get referral code from input OR from URL (if input is empty)
     let referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
     if (!referralCode) {
-        // Try URL param
         referralCode = getUrlParam('ref').toUpperCase();
     }
 
@@ -228,7 +216,6 @@ async function registerAccount() {
     if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
     if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
 
-    // 🔒 Verify Turnstile
     const token = window.turnstileToken;
     const ok = await verifyTurnstile(token);
     if (!ok) return;
@@ -239,9 +226,10 @@ async function registerAccount() {
         const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
         let referredBy = null;
 
-        // Look up affiliate by referral code in `affiliates` collection
+        // 🔥 Look up affiliate by referral code
         if (referralCode) {
             try {
+                console.log('🔍 Searching for affiliate with code:', referralCode);
                 const affSnap = await db.collection('affiliates')
                     .where('referralCode', '==', referralCode)
                     .where('status', '==', 'active')
@@ -251,7 +239,16 @@ async function registerAccount() {
                     referredBy = affSnap.docs[0].id;
                     console.log('✅ Referral linked to affiliate:', referredBy);
                 } else {
-                    console.warn('No active affiliate found for referral code:', referralCode);
+                    console.warn('❌ No active affiliate found for code:', referralCode);
+                    // Check if there is a pending affiliate with that code (for debugging)
+                    const pendingSnap = await db.collection('affiliates')
+                        .where('referralCode', '==', referralCode)
+                        .where('status', '==', 'pending')
+                        .limit(1)
+                        .get();
+                    if (!pendingSnap.empty) {
+                        console.warn('⚠️ Affiliate exists but status is pending (not approved).');
+                    }
                 }
             } catch (e) {
                 console.warn('Error checking affiliate:', e);
@@ -280,7 +277,6 @@ async function registerAccount() {
         } else {
             showToast('Account created! Check your email for verification link.', 'success');
         }
-        // Destroy Turnstile after success (user will be logged in)
         destroyTurnstile();
     } catch (err) {
         showToast(err.message || 'Could not create account', 'error');
@@ -294,14 +290,12 @@ function loginAccount() {
     const password = document.getElementById('authPassword').value;
     if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
 
-    // 🔒 Verify Turnstile
     const token = window.turnstileToken;
     verifyTurnstile(token).then(ok => {
         if (!ok) return;
         firebase.auth().signInWithEmailAndPassword(email, password)
             .then(() => {
                 showToast('Welcome back!', 'success');
-                // Destroy Turnstile after successful login
                 destroyTurnstile();
             })
             .catch(err => { showToast(err.message || 'Invalid email or password', 'error'); });
@@ -310,21 +304,15 @@ function loginAccount() {
 
 // ---- LOGOUT ----
 function logoutAccount() {
-    // Destroy Turnstile
     destroyTurnstile();
-
     firebase.auth().signOut().then(() => {
-        // Clear all auth form fields
         clearAuthForm();
-        // Reset state
         state.currentProfileId = null;
         state.profiles = [];
         currentProfile = () => null;
-        // Close modals
         closeModal('switchModal');
         closeModal('settingsModal');
         showToast('Logged out successfully', 'success');
-        // Re-render UI
         renderLobby();
         refreshHeader();
     }).catch(err => {
@@ -332,14 +320,12 @@ function logoutAccount() {
     });
 }
 
-// Helper to clear auth form fields
 function clearAuthForm() {
     const fields = ['authEmail', 'authPassword', 'authConfirm', 'authUsername', 'authReferralCode'];
     fields.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });
-    // Also clear Turnstile container (destroy already called)
     const container = document.getElementById('turnstile-container');
     if (container) container.innerHTML = '';
 }
