@@ -34,6 +34,12 @@
   status = 200
   force = true
 
+  [[redirects]]
+  from = "/api/affiliate-withdrawals-history"
+  to = "/.netlify/functions/affiliate-withdrawals-history"
+  status = 200
+  force = true
+
 # SPA fallback
 [[redirects]]
   from = "/*"
