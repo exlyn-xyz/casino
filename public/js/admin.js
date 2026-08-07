@@ -1166,6 +1166,9 @@ async function rejectAffiliateWithdrawal(requestId) {
     }
 }
 
+// Ensure switchTab includes the new tab:
+
+
 // ============================================================
 //  COMMUNICATION (Broadcast, Email, Announcement)
 // ============================================================
@@ -1606,6 +1609,7 @@ function switchTab(tabId) {
     if (tabId === 'system') checkSystemHealth();
     if (tabId === 'affiliates') loadAffiliateRequests();
     if (tabId === 'affiliateWithdrawals') loadAffiliateWithdrawals();
+    
 }
 
 // ============================================================
