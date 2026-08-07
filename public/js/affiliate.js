@@ -1,5 +1,5 @@
 // ============================================================
-// affiliate.js – Affiliate Dashboard
+// affiliate.js – Affiliate Dashboard (Enhanced)
 // ============================================================
 
 const firebaseConfig = {
@@ -15,6 +15,7 @@ const db = firebase.firestore();
 
 let currentUser = null;
 let affiliateData = null;
+let withdrawalHistory = [];
 
 // DOM refs
 const statsEls = {
@@ -28,6 +29,7 @@ const trackingLinkExample = document.getElementById('trackingLinkExample');
 const recentCommissionsList = document.getElementById('recentCommissionsList');
 const referralsList = document.getElementById('referralsList');
 const fullHistoryList = document.getElementById('fullCommissionHistory');
+const withdrawalHistoryList = document.getElementById('withdrawalHistoryList');
 
 // ===== AUTH =====
 firebase.auth().onAuthStateChanged(async (user) => {
@@ -62,6 +64,10 @@ firebase.auth().onAuthStateChanged(async (user) => {
         referralLinkInput.value = `${baseUrl}/?ref=${code}`;
         trackingLinkExample.textContent = `${baseUrl}/L?tag=d_${code}_m_129069c_&site=5023461&ad=129069&r=registration`;
     }
+
+    // Load withdrawal history
+    loadWithdrawalHistory();
+    // Load stats
     loadAffiliateData();
 });
 
@@ -79,11 +85,34 @@ async function loadAffiliateData() {
         const data = await res.json();
         affiliateData = data;
         renderDashboard(data);
+        renderCommissionChart(data);
     } catch (e) {
         showToast('Error loading affiliate data: ' + e.message, 'error');
         if (e.message.includes('not active')) {
             window.location.href = '/affiliate-register';
         }
+    }
+}
+
+// ===== LOAD WITHDRAWAL HISTORY =====
+async function loadWithdrawalHistory() {
+    try {
+        const token = await currentUser.getIdToken();
+        const res = await fetch('/api/affiliate-withdrawals-history', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.error || 'Failed to load withdrawal history');
+        }
+        const data = await res.json();
+        withdrawalHistory = data;
+        renderWithdrawalHistory(data);
+    } catch (e) {
+        console.warn('Could not load withdrawal history:', e);
+        // Don't show error to user; just leave empty
+        withdrawalHistory = [];
+        renderWithdrawalHistory([]);
     }
 }
 
@@ -134,6 +163,75 @@ function renderDashboard(data) {
     }
 }
 
+// ===== RENDER WITHDRAWAL HISTORY =====
+function renderWithdrawalHistory(history) {
+    if (!history || history.length === 0) {
+        withdrawalHistoryList.innerHTML = '<div class="aff-empty">No withdrawal requests yet.</div>';
+        return;
+    }
+    withdrawalHistoryList.innerHTML = history.map(w => {
+        const statusColor = w.status === 'approved' ? 'var(--green)' : w.status === 'rejected' ? 'var(--neon-red)' : 'var(--gold)';
+        return `
+            <div class="aff-commission-item">
+                <span><strong>${w.amount} ৳</strong></span>
+                <span style="color:${statusColor};font-weight:700;text-transform:capitalize;">${w.status}</span>
+                <span style="font-size:11px;color:var(--text-muted);">${new Date(w.createdAt).toLocaleString()}</span>
+            </div>
+        `;
+    }).join('');
+}
+
+// ===== COMMISSION CHART (Chart.js) =====
+let commissionChart = null;
+
+function renderCommissionChart(data) {
+    const ctx = document.getElementById('commissionChart');
+    if (!ctx) return;
+    const commissions = data.commissions || [];
+    // Group by date (last 7 days)
+    const today = new Date();
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        days.push(d.toLocaleDateString());
+    }
+    const amounts = days.map(day => {
+        const total = commissions
+            .filter(c => new Date(c.timestamp).toLocaleDateString() === day)
+            .reduce((sum, c) => sum + c.commission, 0);
+        return total;
+    });
+
+    if (commissionChart) {
+        commissionChart.destroy();
+    }
+    commissionChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: days,
+            datasets: [{
+                label: 'Commission (৳)',
+                data: amounts,
+                backgroundColor: 'rgba(245,166,35,0.6)',
+                borderColor: '#f5a623',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: '#7c8798' } }
+            },
+            scales: {
+                y: { beginAtZero: true, ticks: { color: '#7c8798' } },
+                x: { ticks: { color: '#7c8798' } }
+            }
+        }
+    });
+}
+
 // ===== WITHDRAW =====
 function openWithdrawModal() {
     const modal = document.getElementById('withdrawModal');
@@ -173,7 +271,10 @@ async function submitWithdrawRequest() {
         if (data.success) {
             statusEl.textContent = '✅ Request submitted! Awaiting admin approval.';
             statusEl.style.color = 'var(--green)';
-            setTimeout(loadAffiliateData, 3000);
+            setTimeout(() => {
+                loadAffiliateData();
+                loadWithdrawalHistory();
+            }, 3000);
             closeWithdrawModal();
         } else {
             statusEl.textContent = '❌ ' + (data.error || 'Failed to submit');
@@ -202,6 +303,9 @@ function switchTab(tabId) {
     document.querySelectorAll('.aff-sidebar li').forEach(el => el.classList.remove('active'));
     document.getElementById('tab-' + tabId).classList.add('active');
     document.querySelector(`.aff-sidebar li[data-tab="${tabId}"]`).classList.add('active');
+    if (tabId === 'withdrawals') {
+        loadWithdrawalHistory();
+    }
 }
 
 function showToast(msg, type = 'info') {
