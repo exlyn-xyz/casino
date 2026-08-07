@@ -91,6 +91,7 @@ function initFirebase() {
 function renderTurnstile() {
     const container = document.getElementById('turnstile-container');
     if (!container) return;
+    // Reset existing widget safely
     if (turnstileWidgetId) {
         try { turnstile.reset(turnstileWidgetId); } catch(e) {}
         turnstileWidgetId = null;
@@ -171,6 +172,13 @@ function renderAuthForm() {
     if (loginBtn) loginBtn.classList.toggle('active', !isRegister);
     if (registerBtn) registerBtn.classList.toggle('active', isRegister);
 
+    // Reset Turnstile before rendering new form
+    if (turnstileWidgetId) {
+        try { turnstile.remove(turnstileWidgetId); } catch(e) {}
+        turnstileWidgetId = null;
+        window.turnstileToken = null;
+    }
+
     // Get referral code from URL if any
     const refFromUrl = getUrlParam('ref');
 
@@ -223,7 +231,7 @@ async function registerAccount() {
         let referredBy = null;
 
         // =============================================================
-        // 🔥 FIX: Look up affiliate by referral code in `affiliates` collection
+        // 🔥 Look up affiliate by referral code in `affiliates` collection
         // =============================================================
         if (referralCode) {
             try {
@@ -268,7 +276,7 @@ async function registerAccount() {
         }
         // Reset Turnstile after success
         if (turnstileWidgetId) {
-            turnstile.reset(turnstileWidgetId);
+            try { turnstile.reset(turnstileWidgetId); } catch(e) {}
             window.turnstileToken = null;
         }
     } catch (err) {
@@ -292,7 +300,7 @@ function loginAccount() {
                 showToast('Welcome back!', 'success');
                 // Reset Turnstile after success
                 if (turnstileWidgetId) {
-                    turnstile.reset(turnstileWidgetId);
+                    try { turnstile.reset(turnstileWidgetId); } catch(e) {}
                     window.turnstileToken = null;
                 }
             })
@@ -300,21 +308,44 @@ function loginAccount() {
     });
 }
 
-
+// ---- LOGOUT ----
 function logoutAccount() {
+    // Clear Turnstile
+    if (turnstileWidgetId) {
+        try { turnstile.reset(turnstileWidgetId); } catch(e) {}
+        turnstileWidgetId = null;
+        window.turnstileToken = null;
+    }
+
     firebase.auth().signOut().then(() => {
-        // Clear any stored form data
-        document.getElementById('authEmail').value = '';
-        document.getElementById('authPassword').value = '';
-        if (document.getElementById('authConfirm')) document.getElementById('authConfirm').value = '';
-        if (document.getElementById('authUsername')) document.getElementById('authUsername').value = '';
+        // Clear all auth form fields
+        clearAuthForm();
+        // Reset state
+        state.currentProfileId = null;
+        state.profiles = [];
+        currentProfile = () => null;
+        // Close modals
         closeModal('switchModal');
-        showToast('Logged out');
-        // Force re-render lobby to show login/register
+        closeModal('settingsModal');
+        showToast('Logged out successfully', 'success');
+        // Re-render UI
         renderLobby();
+        refreshHeader();
     }).catch(err => {
         showToast('Error logging out: ' + err.message, 'error');
     });
+}
+
+// Helper to clear auth form fields
+function clearAuthForm() {
+    const fields = ['authEmail', 'authPassword', 'authConfirm', 'authUsername', 'authReferralCode'];
+    fields.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    // Also clear Turnstile container if exists
+    const container = document.getElementById('turnstile-container');
+    if (container) container.innerHTML = '';
 }
 
 // ===== PROFILE HELPERS =====
