@@ -1,7 +1,7 @@
 // api/affiliate-track.js
-const express = require('express');
-const serverless = require('serverless-http');
 const admin = require('firebase-admin');
+const serverless = require('serverless-http');
+const express = require('express');
 
 if (!admin.apps.length) {
     const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
@@ -35,7 +35,6 @@ app.get('*', async (req, res) => {
                 userAgent: req.headers['user-agent'] || ''
             });
         }
-
         res.redirect(`/?ref=${ref}`);
     } catch (error) {
         console.error('Affiliate track error:', error);
