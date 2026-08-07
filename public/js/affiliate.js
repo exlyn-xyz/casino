@@ -94,14 +94,12 @@ async function loadAffiliateData() {
 
 // ===== RENDER DASHBOARD =====
 function renderDashboard(data) {
-    // Stats
     statsEls.totalEarnings.textContent = (data.totalEarnings || 0).toFixed(2) + ' ৳';
     statsEls.availableBalance.textContent = (data.availableBalance || 0).toFixed(2) + ' ৳';
     statsEls.totalReferrals.textContent = data.referredUsers ? data.referredUsers.length : 0;
     const active = data.referredUsers ? data.referredUsers.filter(u => u.depositCount && u.depositCount > 0) : [];
     statsEls.activeReferrals.textContent = active.length;
 
-    // Recent Commissions (last 5)
     const commissions = data.commissions || [];
     if (commissions.length === 0) {
         recentCommissionsList.innerHTML = '<div class="aff-empty">No commissions yet.</div>';
@@ -115,7 +113,6 @@ function renderDashboard(data) {
         `).join('');
     }
 
-    // Referrals list
     const refs = data.referredUsers || [];
     if (refs.length === 0) {
         referralsList.innerHTML = '<div class="aff-empty">You haven\'t referred anyone yet.</div>';
@@ -129,7 +126,6 @@ function renderDashboard(data) {
         `).join('');
     }
 
-    // Full history
     if (commissions.length === 0) {
         fullHistoryList.innerHTML = '<div class="aff-empty">No commission history.</div>';
     } else {
@@ -147,7 +143,6 @@ function renderDashboard(data) {
 function openWithdrawModal() {
     const modal = document.getElementById('withdrawModal');
     modal.style.display = 'flex';
-    // Display available balance
     const bal = affiliateData ? affiliateData.availableBalance : 0;
     document.getElementById('withdrawAvailableBalance').textContent = bal.toFixed(2) + ' ৳';
     document.getElementById('withdrawStatus').textContent = '';
@@ -183,7 +178,6 @@ async function submitWithdrawRequest() {
         if (data.success) {
             statusEl.textContent = '✅ Request submitted! Awaiting admin approval.';
             statusEl.style.color = 'var(--green)';
-            // Refresh affiliate data after a delay
             setTimeout(loadAffiliateData, 3000);
             closeWithdrawModal();
         } else {
@@ -208,7 +202,6 @@ function copyReferralLink() {
     }
 }
 
-// ===== TAB SWITCHING =====
 function switchTab(tabId) {
     document.querySelectorAll('.aff-tab').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.aff-sidebar li').forEach(el => el.classList.remove('active'));
@@ -216,7 +209,6 @@ function switchTab(tabId) {
     document.querySelector(`.aff-sidebar li[data-tab="${tabId}"]`).classList.add('active');
 }
 
-// ===== TOAST =====
 function showToast(msg, type = 'info') {
     const toast = document.getElementById('sbToast') || (() => {
         const t = document.createElement('div');
