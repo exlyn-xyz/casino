@@ -767,9 +767,9 @@ function selectPaymentMethod(method) {
 function renderPaymentGuide() {
     const guide = document.getElementById('paymentGuide');
     const labels = {
-        bkash: { name: 'Bkash', number: 'XXXXXXXXXXX', steps: ['Open bKash app', 'Choose Send Money', 'Send to merchant number', 'Use the exact amount shown', 'Save the transaction ID'] },
-        nagad: { name: 'Nagad', number: '01859421046', steps: ['Open Nagad app', 'Go to Send Money', 'Send to merchant number', 'Confirm the amount', 'Keep the reference number'] },
-        rocket: { name: 'Rocket', number: '01726533583', steps: ['Open Rocket app', 'Select Send Money', 'Send to merchant number', 'Enter the exact amount', 'Copy the transaction reference'] }
+        bkash: { name: 'Bkash', number: '01611684309', steps: ['Open bKash app', 'Choose Send Money', 'Send to merchant number', 'Use the exact amount shown', 'Save the transaction ID'] },
+        nagad: { name: 'Nagad', number: '01859421049', steps: ['Open Nagad app', 'Go to Send Money', 'Send to merchant number', 'Confirm the amount', 'Keep the reference number'] },
+        rocket: { name: 'Rocket', number: '01726533579', steps: ['Open Rocket app', 'Select Send Money', 'Send to merchant number', 'Enter the exact amount', 'Copy the transaction reference'] }
     };
     const meta = labels[selectedPayment] || labels.bkash;
     guide.innerHTML = `<div class="adminBadge">${meta.name} instructions</div>
