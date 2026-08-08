@@ -17,7 +17,6 @@ let currentUser = null;
 let affiliateData = null;
 let withdrawalHistory = [];
 
-// DOM refs
 const statsEls = {
     totalEarnings: document.getElementById('totalEarnings'),
     availableBalance: document.getElementById('availableBalance'),
@@ -31,32 +30,19 @@ const referralsList = document.getElementById('referralsList');
 const fullHistoryList = document.getElementById('fullCommissionHistory');
 const withdrawalHistoryList = document.getElementById('withdrawalHistoryList');
 
-// ===== AUTH =====
 firebase.auth().onAuthStateChanged(async (user) => {
-    if (!user) {
-        window.location.href = '/';
-        return;
-    }
+    if (!user) { window.location.href = '/'; return; }
     currentUser = user;
     const userSnap = await db.collection('users').doc(user.uid).get();
-    if (!userSnap.exists) {
-        window.location.href = '/';
-        return;
-    }
+    if (!userSnap.exists) { window.location.href = '/'; return; }
     const userData = userSnap.data();
     document.getElementById('affName').textContent = userData.name || user.email;
     document.getElementById('affAv').textContent = userData.avatar || '👤';
 
     const affSnap = await db.collection('affiliates').doc(user.uid).get();
-    if (!affSnap.exists) {
-        window.location.href = '/affiliate-register';
-        return;
-    }
+    if (!affSnap.exists) { window.location.href = '/affiliate-register'; return; }
     const affData = affSnap.data();
-    if (affData.status !== 'active') {
-        window.location.href = '/affiliate-register';
-        return;
-    }
+    if (affData.status !== 'active') { window.location.href = '/affiliate-register'; return; }
 
     const baseUrl = window.location.origin;
     const code = affData.referralCode || '';
@@ -69,7 +55,6 @@ firebase.auth().onAuthStateChanged(async (user) => {
     loadAffiliateData();
 });
 
-// ===== FETCH AFFILIATE DATA =====
 async function loadAffiliateData() {
     try {
         const token = await currentUser.getIdToken();
@@ -93,7 +78,6 @@ async function loadAffiliateData() {
     }
 }
 
-// ===== LOAD WITHDRAWAL HISTORY =====
 async function loadWithdrawalHistory() {
     try {
         const token = await currentUser.getIdToken();
@@ -114,7 +98,6 @@ async function loadWithdrawalHistory() {
     }
 }
 
-// ===== RENDER DASHBOARD =====
 function renderDashboard(data) {
     statsEls.totalEarnings.textContent = (data.totalEarnings || 0).toFixed(2) + ' ৳';
     statsEls.availableBalance.textContent = (data.availableBalance || 0).toFixed(2) + ' ৳';
@@ -161,7 +144,6 @@ function renderDashboard(data) {
     }
 }
 
-// ===== WITHDRAWAL HISTORY =====
 function renderWithdrawalHistory(history) {
     if (!history || history.length === 0) {
         withdrawalHistoryList.innerHTML = '<div class="aff-empty">No withdrawal requests yet.</div>';
@@ -179,7 +161,6 @@ function renderWithdrawalHistory(history) {
     }).join('');
 }
 
-// ===== COMMISSION CHART =====
 let commissionChart = null;
 
 function renderCommissionChart(data) {
@@ -222,7 +203,6 @@ function renderCommissionChart(data) {
     });
 }
 
-// ===== WITHDRAW =====
 function openWithdrawModal() {
     const modal = document.getElementById('withdrawModal');
     modal.style.display = 'flex';
