@@ -9,7 +9,6 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 
 const app = express();
-app.use(express.json());
 
 app.get('*', async (req, res) => {
     res.header('Access-Control-Allow-Origin', '*');
@@ -26,12 +25,13 @@ app.get('*', async (req, res) => {
         const snap = await db.collection('affiliateWithdrawals')
             .where('affiliateUid', '==', uid)
             .orderBy('createdAt', 'desc')
+            .limit(100)
             .get();
 
         const history = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         res.json(history);
     } catch (error) {
-        console.error('Withdrawal history error:', error);
+        console.error('Withdraw history error:', error);
         res.status(500).json({ error: error.message });
     }
 });
