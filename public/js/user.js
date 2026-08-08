@@ -4,7 +4,7 @@
 
 // ===== GLOBALS =====
 const MIN_BET = 20;
-const HOUSE_EDGE_PERCENT = 9;
+const HOUSE_EDGE_PERCENT = 45;
 const RTP = 1 - HOUSE_EDGE_PERCENT / 100;
 const HISTORY_KEY = 'aviatorHistory';
 const LIMBO_HISTORY_KEY = 'limboHistory';
