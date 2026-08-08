@@ -260,6 +260,92 @@ async function addBonus(uid, amt) {
         showToast('Could not add bonus', 'error');
     }
 }
+// ============================================================
+// AFFILIATE WITHDRAWALS (Admin)
+// ============================================================
+async function loadAffiliateWithdrawals() {
+    try {
+        const snap = await db.collection('affiliateWithdrawals')
+            .orderBy('createdAt', 'desc')
+            .limit(100)
+            .get();
+        const list = document.getElementById('affiliateWithdrawalsList');
+        if (snap.empty) {
+            list.innerHTML = '<div class="empty-state">No withdrawal requests.</div>';
+            return;
+        }
+        list.innerHTML = snap.docs.map(doc => {
+            const data = doc.data();
+            const id = doc.id;
+            const statusColor = data.status === 'pending' ? 'var(--gold)' : data.status === 'approved' ? 'var(--green)' : 'var(--neon-red)';
+            return `
+                <div class="user-card" style="border-left: 3px solid ${statusColor};">
+                    <div class="row">
+                        <span><strong>${data.amount} ৳</strong> - <span style="color:${statusColor};font-weight:700;text-transform:capitalize;">${data.status}</span></span>
+                    </div>
+                    <div class="email">Affiliate UID: ${data.affiliateUid} · ${data.bankDetails ? 'Bank: '+data.bankDetails : ''} · ${new Date(data.createdAt).toLocaleString()}</div>
+                    ${data.status === 'pending' ? `
+                        <div class="actions">
+                            <button class="success" onclick="approveAffiliateWithdrawal('${id}')">✅ Approve</button>
+                            <button class="danger" onclick="rejectAffiliateWithdrawal('${id}')">❌ Reject</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }).join('');
+    } catch (e) {
+        console.error('loadAffiliateWithdrawals error:', e);
+        showToast('Could not load affiliate withdrawals: ' + e.message, 'error');
+    }
+}
+
+async function approveAffiliateWithdrawal(requestId) {
+    if (!confirm('Approve this withdrawal request?')) return;
+    try {
+        const token = await firebase.auth().currentUser.getIdToken();
+        const res = await fetch('/api/affiliate-withdraw-approve', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ requestId, action: 'approve' })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast('Withdrawal approved!', 'success');
+            loadAffiliateWithdrawals();
+        } else {
+            showToast('Error: ' + data.error, 'error');
+        }
+    } catch (e) {
+        showToast('Error: ' + e.message, 'error');
+    }
+}
+
+async function rejectAffiliateWithdrawal(requestId) {
+    if (!confirm('Reject this withdrawal request?')) return;
+    try {
+        const token = await firebase.auth().currentUser.getIdToken();
+        const res = await fetch('/api/affiliate-withdraw-approve', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ requestId, action: 'reject' })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast('Withdrawal rejected.', 'success');
+            loadAffiliateWithdrawals();
+        } else {
+            showToast('Error: ' + data.error, 'error');
+        }
+    } catch (e) {
+        showToast('Error: ' + e.message, 'error');
+    }
+}
 
 async function resetBalance(uid) {
     if (!confirm('Reset balance to 1000 ৳ and remove bonus?')) return;
