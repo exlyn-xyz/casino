@@ -33,7 +33,7 @@ function checkRateLimit() { const now = Date.now(); if (now - rateLimit.lastActi
 
 function showToast(msg, type = 'info') { const el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.className = 'toast show ' + type; clearTimeout(el._hide); el._hide = setTimeout(() => el.classList.remove('show'), 3500); }
 
-// ---- 🔥 Fixed: complete createInitialState ----
+// ---- 🔥 FIXED: Full createInitialState ----
 function createInitialState() {
     return {
         games: [
@@ -62,12 +62,13 @@ function initFirebase() {
             messagingSenderId: '642375941060',
             appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
         };
-        // Prevent re-initialisation if already initialised
         if (!firebase.apps.length) {
             firebase.initializeApp(firebaseConfig);
         }
         db = firebase.firestore();
-        firebaseReady = true;
+        firebaseReady = true;  // ✅ Set to true after successful init
+        console.log('🔥 Firebase ready');
+        
         firebase.auth().onAuthStateChanged(user => {
             currentUser = user;
             if (user) {
@@ -89,7 +90,10 @@ function initFirebase() {
                 renderLobby();
             }
         });
-    } catch (e) { console.warn('Firebase init error:', e); }
+    } catch (e) {
+        console.warn('Firebase init error:', e);
+        showToast('Could not connect to Firebase. Please refresh.', 'error');
+    }
 }
 
 // ===== TURNSTILE HELPERS =====
@@ -211,7 +215,6 @@ async function registerAccount() {
 
     if (!username || !email || !password || password !== confirm) { showToast('Please complete the form correctly.', 'error'); return; }
     if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
-    // 🔥 Make sure Firebase is ready before proceeding
     if (!firebaseReady) { showToast('Still initialising... Please wait a moment.', 'error'); return; }
 
     const token = window.turnstileToken;
@@ -224,7 +227,7 @@ async function registerAccount() {
         const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
         let referredBy = null;
 
-        // Look up affiliate by referral code in `affiliates` collection
+        // 🔥 Look up affiliate by referral code in `affiliates` collection
         if (referralCode) {
             console.log('🔍 Searching for affiliate with referralCode:', referralCode);
             try {
@@ -651,6 +654,7 @@ function copyReferralCode() {
     try { document.execCommand('copy'); showToast('Copied!', 'success'); } catch (e) { showToast('Copy manually', 'error'); }
 }
 
+// 🔥 FIX: applyReferralCodeNow searches in `affiliates` collection
 async function applyReferralCodeNow() {
     const p = currentProfile();
     if (!p || p.referredBy) return;
@@ -658,7 +662,6 @@ async function applyReferralCodeNow() {
     if (!code) return;
     if (code === p.referralCode) { showToast("You can't refer yourself", 'error'); return; }
     try {
-        // 🔥 Search in affiliates collection, not users
         const affSnap = await db.collection('affiliates')
             .where('referralCode', '==', code)
             .where('status', '==', 'active')
@@ -672,7 +675,10 @@ async function applyReferralCodeNow() {
         saveState();
         showToast('Referral code applied! 50% bonus on first deposit.', 'success');
         renderSettingsModal();
-    } catch (e) { showToast('Could not apply code', 'error'); }
+    } catch (e) {
+        console.error('applyReferralCodeNow error:', e);
+        showToast('Could not apply code: ' + e.message, 'error');
+    }
 }
 
 function changeAccountPassword() {
@@ -761,9 +767,9 @@ function selectPaymentMethod(method) {
 function renderPaymentGuide() {
     const guide = document.getElementById('paymentGuide');
     const labels = {
-        bkash: { name: 'Bkash', number: '01611684309', steps: ['Open bKash app', 'Choose Send Money', 'Send to merchant number', 'Use the exact amount shown', 'Save the transaction ID'] },
-        nagad: { name: 'Nagad', number: '01859421049', steps: ['Open Nagad app', 'Go to Send Money', 'Send to merchant number', 'Confirm the amount', 'Keep the reference number'] },
-        rocket: { name: 'Rocket', number: '01726533579', steps: ['Open Rocket app', 'Select Send Money', 'Send to merchant number', 'Enter the exact amount', 'Copy the transaction reference'] }
+        bkash: { name: 'Bkash', number: 'XXXXXXXXXXX', steps: ['Open bKash app', 'Choose Send Money', 'Send to merchant number', 'Use the exact amount shown', 'Save the transaction ID'] },
+        nagad: { name: 'Nagad', number: '01859421046', steps: ['Open Nagad app', 'Go to Send Money', 'Send to merchant number', 'Confirm the amount', 'Keep the reference number'] },
+        rocket: { name: 'Rocket', number: '01726533583', steps: ['Open Rocket app', 'Select Send Money', 'Send to merchant number', 'Enter the exact amount', 'Copy the transaction reference'] }
     };
     const meta = labels[selectedPayment] || labels.bkash;
     guide.innerHTML = `<div class="adminBadge">${meta.name} instructions</div>
