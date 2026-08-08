@@ -16,8 +16,6 @@ app.post('*', async (req, res) => {
     res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
     if (req.method === 'OPTIONS') return res.status(200).json({});
 
-    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-
     try {
         const authHeader = req.headers.authorization;
         if (!authHeader || !authHeader.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
@@ -26,26 +24,35 @@ app.post('*', async (req, res) => {
         const uid = decoded.uid;
 
         const { amount, bankDetails } = req.body;
-        if (!amount || amount < 100) return res.status(400).json({ error: 'Minimum withdrawal amount is 100 ৳' });
+        if (!amount || amount < 100) return res.status(400).json({ error: 'Minimum withdrawal is 100 ৳' });
 
         const affRef = db.collection('affiliates').doc(uid);
         const affSnap = await affRef.get();
-        if (!affSnap.exists || affSnap.data().status !== 'active') return res.status(403).json({ error: 'Affiliate account not active' });
-        const data = affSnap.data();
-        if ((data.availableBalance || 0) < amount) return res.status(400).json({ error: 'Insufficient available balance' });
+        if (!affSnap.exists) return res.status(404).json({ error: 'Affiliate not found' });
+        const affData = affSnap.data();
+        if (affData.status !== 'active') return res.status(403).json({ error: 'Affiliate not active' });
+
+        const available = affData.availableBalance || 0;
+        if (amount > available) return res.status(400).json({ error: 'Insufficient balance' });
+
+        await affRef.update({
+            availableBalance: available - amount,
+            updatedAt: Date.now()
+        });
 
         const withdrawal = {
             affiliateUid: uid,
-            amount: amount,
-            status: 'pending',
+            amount,
             bankDetails: bankDetails || '',
+            status: 'pending',
             createdAt: Date.now(),
             updatedAt: Date.now()
         };
         const ref = await db.collection('affiliateWithdrawals').add(withdrawal);
+
         res.json({ success: true, requestId: ref.id });
     } catch (error) {
-        console.error('Withdrawal request error:', error);
+        console.error('Withdraw request error:', error);
         res.status(500).json({ error: error.message });
     }
 });
