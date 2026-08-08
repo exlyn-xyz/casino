@@ -4,7 +4,7 @@
 
 // ===== GLOBALS =====
 const MIN_BET = 20;
-const HOUSE_EDGE_PERCENT = 3;
+const HOUSE_EDGE_PERCENT = 9;
 const RTP = 1 - HOUSE_EDGE_PERCENT / 100;
 const HISTORY_KEY = 'aviatorHistory';
 const LIMBO_HISTORY_KEY = 'limboHistory';
@@ -33,7 +33,23 @@ function checkRateLimit() { const now = Date.now(); if (now - rateLimit.lastActi
 
 function showToast(msg, type = 'info') { const el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.className = 'toast show ' + type; clearTimeout(el._hide); el._hide = setTimeout(() => el.classList.remove('show'), 3500); }
 
-function createInitialState() { /* same as before */ }
+// ---- 🔥 Fixed: complete createInitialState ----
+function createInitialState() {
+    return {
+        games: [
+            { id: 'aviator', title: 'Aviator', icon: '✈️', desc: 'Crash game', enabled: true },
+            { id: 'limbo', title: 'Limbo', icon: '🌀', desc: 'Target multiplier', enabled: true },
+            { id: 'wheel', title: 'Wheel', icon: '🎡', desc: 'Spin to win', enabled: true },
+            { id: 'slots', title: 'Slots', icon: '🎰', desc: '3 reels', enabled: true },
+            { id: 'jiliaces', title: 'Jili Aces', icon: '🃏', desc: 'Card slot', enabled: true },
+            { id: 'roulette', title: 'Roulette', icon: '🎲', desc: 'European', enabled: true },
+            { id: 'coinflip', title: 'Coin Flip', icon: '🪙', desc: '50/50', enabled: true },
+            { id: 'hilo', title: 'Hi-Lo', icon: '🃏', desc: 'Higher / Lower', enabled: true },
+            { id: 'vampire', title: 'Vampire Curse', icon: '🧛', desc: '3x3 match', enabled: true },
+            { id: 'crystal', title: 'Crystal Burst', icon: '💎', desc: '3x3 match', enabled: true }
+        ]
+    };
+}
 
 // ===== FIREBASE INIT =====
 function initFirebase() {
@@ -46,7 +62,10 @@ function initFirebase() {
             messagingSenderId: '642375941060',
             appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
         };
-        firebase.initializeApp(firebaseConfig);
+        // Prevent re-initialisation if already initialised
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
         db = firebase.firestore();
         firebaseReady = true;
         firebase.auth().onAuthStateChanged(user => {
@@ -70,9 +89,10 @@ function initFirebase() {
                 renderLobby();
             }
         });
-    } catch (e) { console.warn('Firebase init skipped (offline mode)'); }
+    } catch (e) { console.warn('Firebase init error:', e); }
 }
 
+// ===== TURNSTILE HELPERS =====
 function destroyTurnstile() {
     if (turnstileWidgetId) {
         try { turnstile.remove(turnstileWidgetId); } catch(e) {}
@@ -89,15 +109,9 @@ function renderTurnstile() {
     destroyTurnstile();
     turnstileWidgetId = turnstile.render(container, {
         sitekey: TURNSTILE_SITE_KEY,
-        callback: function(token) {
-            window.turnstileToken = token;
-        },
-        'expired-callback': function() {
-            window.turnstileToken = null;
-        },
-        'error-callback': function() {
-            window.turnstileToken = null;
-        }
+        callback: function(token) { window.turnstileToken = token; },
+        'expired-callback': function() { window.turnstileToken = null; },
+        'error-callback': function() { window.turnstileToken = null; }
     });
 }
 
@@ -197,7 +211,8 @@ async function registerAccount() {
 
     if (!username || !email || !password || password !== confirm) { showToast('Please complete the form correctly.', 'error'); return; }
     if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
-    if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
+    // 🔥 Make sure Firebase is ready before proceeding
+    if (!firebaseReady) { showToast('Still initialising... Please wait a moment.', 'error'); return; }
 
     const token = window.turnstileToken;
     const ok = await verifyTurnstile(token);
@@ -209,7 +224,7 @@ async function registerAccount() {
         const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
         let referredBy = null;
 
-        // 🔥 FIX: Look up affiliate by referral code in `affiliates` collection
+        // Look up affiliate by referral code in `affiliates` collection
         if (referralCode) {
             console.log('🔍 Searching for affiliate with referralCode:', referralCode);
             try {
@@ -262,7 +277,7 @@ function loginAccount() {
     if (!checkRateLimit()) return;
     const email = document.getElementById('authEmail')?.value.trim() || '';
     const password = document.getElementById('authPassword').value;
-    if (!firebaseReady) { showToast('Connecting... please wait.', 'error'); return; }
+    if (!firebaseReady) { showToast('Still initialising... Please wait a moment.', 'error'); return; }
 
     const token = window.turnstileToken;
     verifyTurnstile(token).then(ok => {
@@ -643,9 +658,17 @@ async function applyReferralCodeNow() {
     if (!code) return;
     if (code === p.referralCode) { showToast("You can't refer yourself", 'error'); return; }
     try {
-        const refSnap = await db.collection('users').where('referralCode', '==', code).limit(1).get();
-        if (refSnap.empty) { showToast('Referral code not found', 'error'); return; }
-        p.referredBy = refSnap.docs[0].id;
+        // 🔥 Search in affiliates collection, not users
+        const affSnap = await db.collection('affiliates')
+            .where('referralCode', '==', code)
+            .where('status', '==', 'active')
+            .limit(1)
+            .get();
+        if (affSnap.empty) {
+            showToast('Referral code not found or affiliate not active.', 'error');
+            return;
+        }
+        p.referredBy = affSnap.docs[0].id;
         saveState();
         showToast('Referral code applied! 50% bonus on first deposit.', 'success');
         renderSettingsModal();
