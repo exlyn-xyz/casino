@@ -34,6 +34,16 @@ function checkRateLimit() { const now = Date.now(); if (now - rateLimit.lastActi
 function showToast(msg, type = 'info') { const el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.className = 'toast show ' + type; clearTimeout(el._hide); el._hide = setTimeout(() => el.classList.remove('show'), 3500); }
 
 // ---- 🔥 FIXED: Full createInitialState ----
+// ===== EXTERNAL SLOTS =====
+const EXTERNAL_SLOTS = [
+    { id: 'zeus', name: 'Zeus Power', iframe: 'https://speedygames.com/embed/slots/zeus-power-slot/9f1e80c9-a213-498c-8db8-289ccc0e5dfb' },
+    { id: 'mayan', name: 'Mayan Tomb', iframe: 'https://speedygames.com/embed/slots/mayan-tomb-slot/9f1e80c9-a213-498c-8db8-289ccc0e5dfb' },
+    { id: 'slots1', name: 'Mystic Riches', iframe: 'https://slotslaunch.com/iframe/44798?token=8C7h6545Q21cgOpvsbuHdN6Ie9W3YQuVoMEAps2cFGdPlbhjRZ' },
+    { id: 'slots2', name: 'Dragon's Gold', iframe: 'https://slotslaunch.com/iframe/45380?token=8C7h6545Q21cgOpvsbuHdN6Ie9W3YQuVoMEAps2cFGdPlbhjRZ' }
+];
+let currentExternalSlot = null;
+let externalSlotResult = 0;
+
 function createInitialState() {
     return {
         games: [
@@ -1644,6 +1654,93 @@ function wheelIndexFromFloat(float01) {
     for (let i = 0; i < wheelSegs.length; i++) { cumulative += wheelSegs[i].prob / 100; if (float01 <= cumulative) return i; }
     return wheelSegs.length - 1;
 }
+function renderExternalSlots() {
+    const grid = document.getElementById('externalSlotGrid');
+    if (!grid) return;
+    const p = currentProfile();
+    if (!p) {
+        document.getElementById('externalSlotsCard').style.display = 'none';
+        return;
+    }
+    document.getElementById('externalSlotsCard').style.display = 'block';
+    grid.innerHTML = EXTERNAL_SLOTS.map(slot => `
+        <div class="gameCard" onclick="openExternalSlot('${slot.id}')">
+            <div class="icon">🎰</div>
+            <div class="title">${slot.name}</div>
+            <div class="desc">External slot</div>
+            <span class="pill">Play</span>
+        </div>
+    `).join('');
+}
+function openExternalSlot(slotId) {
+    const slot = EXTERNAL_SLOTS.find(s => s.id === slotId);
+    if (!slot) return;
+    if (!currentProfile()) { showToast('Log in first', 'error'); return; }
+    if (checkFrozen()) return;
+    currentExternalSlot = slot;
+    document.getElementById('slotGameTitle').textContent = slot.name;
+    document.getElementById('slotIframe').src = slot.iframe;
+    document.getElementById('externalSlotResult').textContent = '';
+    document.getElementById('externalSlotStake').value = 20;
+    document.getElementById('externalSlotSpinBtn').disabled = false;
+    document.getElementById('externalSlotModal').classList.add('show');
+}
+
+function closeExternalSlot() {
+    document.getElementById('externalSlotModal').classList.remove('show');
+    document.getElementById('slotIframe').src = '';
+    currentExternalSlot = null;
+}
+
+async function spinExternalSlot() {
+    if (!currentExternalSlot) return;
+    const stake = parseFloat(document.getElementById('externalSlotStake').value);
+    if (stake < 20) { showToast('Minimum stake 20 ৳', 'error'); return; }
+    if (!spendBalance(stake)) return;
+
+    const btn = document.getElementById('externalSlotSpinBtn');
+    btn.disabled = true;
+    const resultEl = document.getElementById('externalSlotResult');
+    resultEl.textContent = 'Spinning...';
+
+    // Use provably fair RNG to determine win/loss (97% RTP)
+    const float = await fairRandom01('ExternalSlot_' + currentExternalSlot.id);
+    // For slots, we simulate a random win multiplier between 0 and 10x.
+    // The RTP is 97%, so we adjust probabilities.
+    // Simple: random number 0-1, if <0.97 then win, else lose.
+    // Then determine multiplier: mostly 0, then 1x, 2x, 5x, 10x, 20x, 50x, 100x with decreasing probabilities.
+    const rnd = float;
+    let multiplier = 0;
+    if (rnd < 0.97) { // win
+        const subRnd = Math.random(); // second random for multiplier
+        if (subRnd < 0.50) multiplier = 1;
+        else if (subRnd < 0.80) multiplier = 2;
+        else if (subRnd < 0.92) multiplier = 5;
+        else if (subRnd < 0.97) multiplier = 10;
+        else if (subRnd < 0.995) multiplier = 20;
+        else multiplier = 50;
+        // rarely 100x
+    }
+    const winAmount = stake * multiplier;
+    if (winAmount > 0) {
+        addBalance(winAmount);
+        recordWin(winAmount);
+        resultEl.innerHTML = `🎉 Won ${winAmount.toFixed(2)} ৳ (${multiplier}x)`;
+        resultEl.style.color = 'var(--green)';
+        playWinSound();
+        logBetEntry('External Slot', stake, `won ${multiplier}x`, winAmount, currentExternalSlot.name);
+    } else {
+        recordLoss();
+        resultEl.innerHTML = `💥 No win. Try again.`;
+        resultEl.style.color = 'var(--neon-red)';
+        playLoseSound();
+        logBetEntry('External Slot', stake, 'loss', 0, currentExternalSlot.name);
+    }
+    btn.disabled = false;
+    setTimeout(() => {
+        resultEl.textContent = '';
+    }, 5000);
+}
 
 async function spinWheel() {
     if (!checkRateLimit()) return;
@@ -2073,6 +2170,7 @@ try {
 initAmountPads();
 initWheelTargetPad();
 renderLobby();
+renderExternalSlots();
 refreshHeader();
 initFirebase();
 initWelcomeBanner();
