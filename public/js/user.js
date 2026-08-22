@@ -39,7 +39,7 @@ const EXTERNAL_SLOTS = [
     { id: 'zeus', name: 'Zeus Power', iframe: 'https://speedygames.com/embed/slots/zeus-power-slot/9f1e80c9-a213-498c-8db8-289ccc0e5dfb' },
     { id: 'mayan', name: 'Mayan Tomb', iframe: 'https://speedygames.com/embed/slots/mayan-tomb-slot/9f1e80c9-a213-498c-8db8-289ccc0e5dfb' },
     { id: 'slots1', name: 'Mystic Riches', iframe: 'https://slotslaunch.com/iframe/44798?token=8C7h6545Q21cgOpvsbuHdN6Ie9W3YQuVoMEAps2cFGdPlbhjRZ' },
-    { id: 'slots2', name: 'Dragon's Gold', iframe: 'https://slotslaunch.com/iframe/45380?token=8C7h6545Q21cgOpvsbuHdN6Ie9W3YQuVoMEAps2cFGdPlbhjRZ' }
+    { id: 'slots2', name: 'Dragon\'s Gold', iframe: 'https://slotslaunch.com/iframe/45380?token=8C7h6545Q21cgOpvsbuHdN6Ie9W3YQuVoMEAps2cFGdPlbhjRZ' }
 ];
 let currentExternalSlot = null;
 let externalSlotResult = 0;
