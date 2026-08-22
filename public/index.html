@@ -459,6 +459,30 @@
             </div>
         </div>
 
+        <!-- ===== EXTERNAL SLOT MODAL ===== -->
+<div class="modalOverlay" id="externalSlotModal">
+    <div class="modalBox" style="max-width:800px;width:95%;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 id="slotGameTitle">Slot Game</h3>
+            <button onclick="closeExternalSlot()" style="background:none;border:none;color:var(--text-muted);font-size:24px;">✕</button>
+        </div>
+        <div style="position:relative;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:var(--radius-sm);background:var(--bg-input);">
+            <iframe id="slotIframe" style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;align-items:center;">
+            <div style="flex:1;min-width:120px;">
+                <label style="font-size:12px;color:var(--text-muted);">Stake (৳)</label>
+                <input type="number" id="externalSlotStake" value="20" min="20" step="10" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;" />
+            </div>
+            <button id="externalSlotSpinBtn" class="betBtn" style="flex:1;max-width:200px;" onclick="spinExternalSlot()">SPIN</button>
+            <div style="font-size:14px;color:var(--text-muted);">
+                RTP: <span style="color:var(--gold);font-weight:700;">97%</span>
+            </div>
+        </div>
+        <div id="externalSlotResult" style="margin-top:8px;font-weight:700;min-height:24px;"></div>
+    </div>
+</div>
+        
         <div class="modalOverlay" id="depModal">
             <div class="modalBox">
                 <h3><i class="fa-solid fa-wallet"></i> Deposit / Withdraw <span class="rigTag">Secure</span></h3>
