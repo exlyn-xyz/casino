@@ -4,6 +4,7 @@
 
 // ===== GLOBALS =====
 const MIN_BET = 20;
+const PAYMENT_API_URL = 'https://paym-gateway.onrender.com/api/verify';
 const HOUSE_EDGE_PERCENT = 8;
 const RTP = 1 - HOUSE_EDGE_PERCENT / 100;
 const HISTORY_KEY = 'aviatorHistory';
@@ -799,40 +800,105 @@ function switchDepTab(mode) {
     document.getElementById('withdrawField').style.display = mode === 'withdraw' ? 'grid' : 'none';
     document.getElementById('withdrawOtpField').style.display = mode === 'withdraw' ? 'grid' : 'none';
     document.getElementById('trxField').style.display = mode === 'deposit' ? 'grid' : 'none';
+    document.getElementById('senderField').style.display = mode === 'deposit' ? 'grid' : 'none'; // নতুন
     document.getElementById('amountLabel').textContent = mode === 'withdraw' ? 'Withdraw amount (৳)' : 'Amount (৳)';
     document.getElementById('paymentGuide').style.display = mode === 'withdraw' ? 'none' : 'grid';
     document.getElementById('payMethodGrid').style.display = mode === 'withdraw' ? 'none' : 'grid';
     renderPaymentGuide();
 }
 
-function submitDepositRequest() {
+async function submitDepositRequest() {
     if (!checkRateLimit()) return;
+
+    const p = currentProfile();
+    if (!p) { showToast('Please log in first.', 'error'); return; }
+
     const amt = parseFloat(document.getElementById('depAmt').value);
     const trx = document.getElementById('trxId').value.trim();
-    if (!amt || amt <= 0) { showToast('Enter a valid amount', 'error'); return; }
-    const p = currentProfile();
-    if (!p) return;
+    const sender = document.getElementById('depSenderNumber').value.trim();
+    const method = selectedPayment; // 'bkash', 'nagad', 'rocket'
+
     if (depMode === 'deposit') {
-        if (state.adminSettings.allowDeposits === false) { showToast('Deposits are disabled site-wide.', 'error'); return; }
+        // ----- অটো ডিপোজিট (আপনার গেটওয়ে) -----
+        if (state.adminSettings.allowDeposits === false) { showToast('Deposits are disabled.', 'error'); return; }
         if (p.status?.depositFrozen) { showToast('Deposits restricted on your account.', 'error'); return; }
         if (!p.emailVerified) { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
+        if (!amt || amt <= 0) { showToast('Enter a valid amount', 'error'); return; }
         if (amt < 200) { showToast('Minimum deposit is 200 ৳', 'error'); return; }
         if (!trx) { showToast('Enter a transaction ID', 'error'); return; }
-        finalizeRequestSubmit(amt, trx);
+        if (!sender) { showToast('Enter your sender number', 'error'); return; }
+
+        const btn = document.getElementById('depositSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = '⏳ Verifying...';
+
+        try {
+            const response = await fetch(PAYMENT_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ method, senderNumber: sender, trxId: trx, amount: amt })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                // ✅ সফল: ব্যালেন্স আপডেট
+                p.balance += amt;
+                logBetEntry('Deposit', amt, 'auto confirmed', amt, 'gateway');
+                document.getElementById('depAmt').value = '';
+                document.getElementById('trxId').value = '';
+                document.getElementById('depSenderNumber').value = '';
+                showToast(`✅ Deposit confirmed! ${amt} ৳ added.`, 'success');
+                refreshHeader();
+                updateBonusUI();
+                saveState();
+                loadMyRequests(); // রিফ্রেশ
+            } else {
+                showToast(`❌ ${data.error || 'Verification failed'}`, 'error');
+            }
+        } catch (error) {
+            showToast('❌ Network or server error. Please try again.', 'error');
+            console.error('Deposit API error:', error);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Submit';
+        }
     } else {
-        if (state.adminSettings.allowWithdraws === false) { showToast('Withdrawals are disabled site-wide.', 'error'); return; }
-        if (p.status?.withdrawFrozen) { showToast('Withdrawals restricted.', 'error'); return; }
-        if (!p.emailVerified) { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
-        if (amt < 1000) { showToast('Minimum withdrawal is 1000 ৳', 'error'); return; }
-        const totalBalance = (p.balance || 0) + (p.bonusBalance || 0);
-        if (totalBalance < amt) { showToast('Insufficient balance', 'error'); return; }
-        const code = document.getElementById('withdrawOtpInput').value.trim();
-        if (!code) { showToast('Enter the email verification code.', 'error'); return; }
-        checkOtp(currentUser.uid, 'withdraw', code).then(res => {
-            if (!res.ok) { showToast(res.reason, 'error'); return; }
-            finalizeRequestSubmit(amt, '');
-        });
+        // ----- উইথড্র (আগের মতো) -----
+        handleWithdrawRequest();
     }
+}
+function handleWithdrawRequest() {
+    const p = currentProfile();
+    if (!p) return;
+    const amt = parseFloat(document.getElementById('depAmt').value);
+    if (!amt || amt < 1000) { showToast('Minimum withdrawal is 1000 ৳', 'error'); return; }
+    if (state.adminSettings.allowWithdraws === false) { showToast('Withdrawals disabled.', 'error'); return; }
+    if (p.status?.withdrawFrozen) { showToast('Withdrawals restricted.', 'error'); return; }
+    if (!p.emailVerified) { showToast('Verify email first.', 'error'); openEmailVerifyModal(); return; }
+    const totalBalance = (p.balance || 0) + (p.bonusBalance || 0);
+    if (totalBalance < amt) { showToast('Insufficient balance', 'error'); return; }
+    const code = document.getElementById('withdrawOtpInput').value.trim();
+    if (!code) { showToast('Enter the OTP from email.', 'error'); return; }
+    checkOtp(currentUser.uid, 'withdraw', code).then(res => {
+        if (!res.ok) { showToast(res.reason, 'error'); return; }
+        // উইথড্র রিকোয়েস্ট Firebase-এ জমা
+        db.collection('requests').add({
+            uid: p.uid,
+            profileName: p.name,
+            type: 'withdraw',
+            amount: amt,
+            method: selectedPayment,
+            withdrawNumber: document.getElementById('withdrawNumber').value.trim(),
+            status: 'pending',
+            createdAt: Date.now()
+        }).then(() => {
+            document.getElementById('depAmt').value = '';
+            document.getElementById('withdrawNumber').value = '';
+            document.getElementById('withdrawOtpInput').value = '';
+            showToast(`Withdraw request submitted: ${amt} ৳`, 'success');
+            loadMyRequests();
+        }).catch(err => showToast(err.message || 'Could not submit', 'error'));
+    });
 }
 
 function finalizeRequestSubmit(amt, trx) {
