@@ -1625,7 +1625,7 @@ function buildWheelSVG() {
     const equalSweep = 360 / wheelSegs.length;
     
     wheelSegs.forEach(seg => {
-        // Use equal sweep for all segments
+        // Use equal sweep for all segments (visual only)
         const sweep = equalSweep;
         const a0 = (angleAcc / 180) * Math.PI - Math.PI / 2;
         const a1 = ((angleAcc + sweep) / 180) * Math.PI - Math.PI / 2;
@@ -1660,8 +1660,12 @@ function setWheelTarget(m) {
 }
 
 function wheelIndexFromFloat(float01) {
+    // This function now uses the prob values for weighted selection
     let cumulative = 0;
-    for (let i = 0; i < wheelSegs.length; i++) { cumulative += wheelSegs[i].prob / 100; if (float01 <= cumulative) return i; }
+    for (let i = 0; i < wheelSegs.length; i++) {
+        cumulative += wheelSegs[i].prob / 100;
+        if (float01 <= cumulative) return i;
+    }
     return wheelSegs.length - 1;
 }
 function renderExternalSlots() {
