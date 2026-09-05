@@ -1620,17 +1620,27 @@ function buildWheelSVG() {
     const cx = 100, cy = 100, r = 95;
     let html = '';
     let angleAcc = 0;
+    
+    // Calculate equal sweep angle for each segment
+    const equalSweep = 360 / wheelSegs.length;
+    
     wheelSegs.forEach(seg => {
-        const sweep = (seg.prob / 100) * 360;
+        // Use equal sweep for all segments
+        const sweep = equalSweep;
         const a0 = (angleAcc / 180) * Math.PI - Math.PI / 2;
         const a1 = ((angleAcc + sweep) / 180) * Math.PI - Math.PI / 2;
         const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
         const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
         const largeArc = sweep > 180 ? 1 : 0;
+        
+        // Draw segment
         html += `<path d="M${cx},${cy} L${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 ${largeArc},1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" fill="${seg.color}" stroke="#0e1116" stroke-width="1"/>`;
+        
+        // Position text in the middle of each equal segment
         const mid = (a0 + a1) / 2;
         const tx = cx + r * 0.65 * Math.cos(mid), ty = cy + r * 0.65 * Math.sin(mid);
         html += `<text x="${tx.toFixed(2)}" y="${ty.toFixed(2)}" fill="#fff" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate(${(mid*180/Math.PI+90).toFixed(1)} ${tx.toFixed(2)} ${ty.toFixed(2)})">${seg.label}</text>`;
+        
         angleAcc += sweep;
     });
     svg.innerHTML = html;
