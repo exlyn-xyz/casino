@@ -25,6 +25,18 @@ let rateLimit = { lastAction: 0, minInterval: 300 };
 let profileUnsubscribe = null;
 let notificationsUnsubscribe = null;
 
+// Payment methods — editable from admin (settings/paymentMethods)
+// Defaults act as fallback if Firestore hasn't loaded yet
+const DEFAULT_PAYMENT_METHODS = {
+    bkash:  { name: 'Bkash',  number: '01611684309', enabled: true },
+    nagad:  { name: 'Nagad',  number: '01859421049', enabled: true },
+    rocket: { name: 'Rocket', number: '01726533579', enabled: true }
+};
+let paymentMethods = { ...DEFAULT_PAYMENT_METHODS };
+
+// Maintenance mode state
+let maintenanceState = { enabled: false, message: '' };
+
 const AVATARS = ['🦊', '🐱', '🐶', '🐺', '🦁', '🐯', '🐮', '🐷', '🐸', '🐵', '🦄', '🐲', '🐉', '🎃', '👾', '🤖', '👻', '💀'];
 
 function fmt(n) { return Number(n).toFixed(2); }
@@ -71,6 +83,7 @@ function initFirebase() {
                         renderSettingsModal();
                         updateBonusUI();
                         loadMyRequests();
+                        applyMaintenance();
                     }
                 });
 
@@ -91,6 +104,7 @@ function initFirebase() {
                 currentProfile = () => null;
                 refreshHeader();
                 renderLobby();
+                applyMaintenance();
             }
         });
     } catch (e) {
@@ -324,12 +338,17 @@ function clearAuthForm() {
 }
 
 // ===== PROFILE HELPERS =====
+// Users can only modify a whitelist of fields — balance, status, role, stats etc.
+// are locked down by Firestore rules. Only send what's allowed so rules pass.
 function saveState() {
     if (!firebaseReady || !db || !currentUser) return;
     const p = currentProfile();
     if (!p) return;
-    const { status, role, uid, email, createdAt, referralBonusAwarded, ...safeFields } = p;
-    db.collection('users').doc(currentUser.uid).set(safeFields, { merge: true })
+    const safe = {};
+    ['name', 'avatar', 'currency', 'phone', 'referredBy'].forEach(k => {
+        if (p[k] !== undefined) safe[k] = p[k];
+    });
+    db.collection('users').doc(currentUser.uid).set(safe, { merge: true })
         .catch(err => { console.error('saveState', err); showToast('Could not save.', 'error'); });
 }
 
@@ -379,6 +398,7 @@ function refreshHeader() {
         balEl.textContent = '0.00 ৳';
     }
     updateBonusUI();
+    applyMaintenance();
 }
 
 // ===== RESEND API HELPERS =====
@@ -723,26 +743,81 @@ async function sendWithdrawOtp() {
 // ===== DEPOSIT / WITHDRAW =====
 let depMode = 'deposit', selectedPayment = 'bkash';
 
+// Load payment methods from Firestore (admin-editable) and re-render the UI
+function initPaymentMethods() {
+    if (!firebaseReady || !db) { setTimeout(initPaymentMethods, 400); return; }
+
+    db.collection('settings').doc('paymentMethods').onSnapshot(snap => {
+        if (snap.exists) {
+            const saved = snap.data();
+            paymentMethods = {
+                bkash:  { ...DEFAULT_PAYMENT_METHODS.bkash,  ...(saved.bkash  || {}) },
+                nagad:  { ...DEFAULT_PAYMENT_METHODS.nagad,  ...(saved.nagad  || {}) },
+                rocket: { ...DEFAULT_PAYMENT_METHODS.rocket, ...(saved.rocket || {}) }
+            };
+        } else {
+            paymentMethods = { ...DEFAULT_PAYMENT_METHODS };
+        }
+        renderPayMethodCards();
+        renderPaymentGuide();
+    }, err => console.warn('Payment methods listener:', err));
+}
+
+function renderPayMethodCards() {
+    const grid = document.getElementById('payMethodGrid');
+    if (!grid) return;
+    const methods = Object.entries(paymentMethods).filter(([, v]) => v.enabled !== false);
+    if (!methods.length) {
+        grid.innerHTML = '<div class="emptyNote">No payment methods available.</div>';
+        return;
+    }
+    // Ensure selectedPayment points to an enabled method
+    if (!methods.some(([k]) => k === selectedPayment)) {
+        selectedPayment = methods[0][0];
+    }
+    grid.innerHTML = methods.map(([key, meta]) => `
+        <div class="methodCard ${selectedPayment === key ? 'active' : ''}" onclick="selectPaymentMethod('${key}')">
+            <i class="fa-solid fa-money-bill-wave"></i> ${meta.name}
+        </div>
+    `).join('');
+}
+
 function selectPaymentMethod(method) {
+    if (!paymentMethods[method] || paymentMethods[method].enabled === false) {
+        showToast('Payment method unavailable', 'error');
+        return;
+    }
     selectedPayment = method;
-    document.querySelectorAll('.methodCard').forEach(card => { card.classList.toggle('active', card.textContent.trim().toLowerCase().includes(method)); });
+    document.querySelectorAll('.methodCard').forEach(card => {
+        const label = paymentMethods[method].name.toLowerCase();
+        card.classList.toggle('active', card.textContent.trim().toLowerCase().includes(label));
+    });
     renderPaymentGuide();
 }
 
 function renderPaymentGuide() {
     const guide = document.getElementById('paymentGuide');
-    const labels = {
-        bkash: { name: 'Bkash', number: '01611684309', steps: ['Open bKash app', 'Choose Send Money', 'Send to merchant number', 'Use the exact amount shown', 'Save the transaction ID'] },
-        nagad: { name: 'Nagad', number: '01859421049', steps: ['Open Nagad app', 'Go to Send Money', 'Send to merchant number', 'Confirm the amount', 'Keep the reference number'] },
-        rocket: { name: 'Rocket', number: '01726533579', steps: ['Open Rocket app', 'Select Send Money', 'Send to merchant number', 'Enter the exact amount', 'Copy the transaction reference'] }
+    if (!guide) return;
+
+    const stepsByMethod = {
+        bkash:  ['Open bKash app', 'Choose Send Money', 'Send to merchant number', 'Use the exact amount shown', 'Save the transaction ID'],
+        nagad:  ['Open Nagad app', 'Go to Send Money', 'Send to merchant number', 'Confirm the amount', 'Keep the reference number'],
+        rocket: ['Open Rocket app', 'Select Send Money', 'Send to merchant number', 'Enter the exact amount', 'Copy the transaction reference']
     };
-    const meta = labels[selectedPayment] || labels.bkash;
+
+    const meta = paymentMethods[selectedPayment];
+    if (!meta) {
+        guide.innerHTML = '<div class="emptyNote">No payment method selected.</div>';
+        return;
+    }
+    const steps = stepsByMethod[selectedPayment] || stepsByMethod.bkash;
+
     guide.innerHTML = `<div class="adminBadge">${meta.name} instructions</div>
         <div class="guideStep"><b>1</b><span>Send to <b>${meta.number}</b> <button type="button" onclick="copyMerchantNumber('${meta.number}')" style="background:#26303c;border:1px solid var(--border);color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;">Copy</button> using the exact amount requested.</span></div>
-        <div class="guideStep"><b>2</b><span>${meta.steps[1]}</span></div>
-        <div class="guideStep"><b>3</b><span>${meta.steps[2]}</span></div>
-        <div class="guideStep"><b>4</b><span>${meta.steps[3]}</span></div>
-        <div class="guideStep"><b>5</b><span>${meta.steps[4]}</span></div>`;
+        <div class="guideStep"><b>2</b><span>${steps[1]}</span></div>
+        <div class="guideStep"><b>3</b><span>${steps[2]}</span></div>
+        <div class="guideStep"><b>4</b><span>${steps[3]}</span></div>
+        <div class="guideStep"><b>5</b><span>${steps[4]}</span></div>`;
 }
 
 function copyMerchantNumber(number) { navigator.clipboard?.writeText(number).then(() => showToast('Copied!', 'success')).catch(() => showToast('Could not copy', 'error')); }
@@ -757,6 +832,7 @@ function switchDepTab(mode) {
     document.getElementById('amountLabel').textContent = mode === 'withdraw' ? 'Withdraw amount (৳)' : 'Amount (৳)';
     document.getElementById('paymentGuide').style.display = mode === 'withdraw' ? 'none' : 'grid';
     document.getElementById('payMethodGrid').style.display = mode === 'withdraw' ? 'none' : 'grid';
+    renderPayMethodCards();
     renderPaymentGuide();
 }
 
@@ -1111,6 +1187,48 @@ function dismissAnnouncement(version) {
     try { sessionStorage.setItem('announceDismissed_' + version, '1'); } catch (e) {}
 }
 
+// ===== MAINTENANCE MODE =====
+// When settings/maintenance.enabled is true, show a fullscreen overlay to non-admin
+// users. Admins are exempt so they can still preview the player site during downtime.
+function applyMaintenance() {
+    const isAdmin = currentProfile()?.role === 'admin';
+    const show = maintenanceState.enabled && !isAdmin;
+    const existing = document.getElementById('maintenanceOverlay');
+
+    if (show) {
+        if (!existing) {
+            const overlay = document.createElement('div');
+            overlay.id = 'maintenanceOverlay';
+            overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(11,13,16,0.97);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;';
+            overlay.innerHTML = `
+                <div style="max-width:420px;">
+                    <div style="font-size:64px;margin-bottom:16px;">🛠️</div>
+                    <h1 style="font-size:22px;font-weight:800;color:#fff;margin:0 0 10px;">Under maintenance</h1>
+                    <p id="maintenanceMessage" style="font-size:14px;color:#7d8794;line-height:1.6;margin:0 0 20px;"></p>
+                    <p style="font-size:12px;color:#7d8794;">Please try again in a few minutes.</p>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        }
+        const msgEl = document.getElementById('maintenanceMessage');
+        if (msgEl) msgEl.textContent = maintenanceState.message || 'We are performing scheduled maintenance. Please check back shortly.';
+    } else {
+        if (existing) existing.remove();
+    }
+}
+
+function initMaintenanceCheck() {
+    if (!firebaseReady || !db) { setTimeout(initMaintenanceCheck, 400); return; }
+
+    db.collection('settings').doc('maintenance').onSnapshot(snap => {
+        maintenanceState = {
+            enabled: snap.exists && snap.data().enabled === true,
+            message: snap.exists ? (snap.data().message || 'We are performing scheduled maintenance. Please check back shortly.') : ''
+        };
+        applyMaintenance();
+    }, err => console.warn('Maintenance listener:', err));
+}
+
 // ===== WELCOME BANNER =====
 function initWelcomeBanner() {
     try { if (sessionStorage.getItem('welcomeBannerDismissed') === '1') return; } catch (e) {}
@@ -1129,6 +1247,8 @@ renderLobby();
 refreshHeader();
 initFirebase();
 initAnnouncement();
+initMaintenanceCheck();
+initPaymentMethods();
 initWelcomeBanner();
 
 console.log('✅ BD win777 loaded — lottery-ready');
