@@ -687,18 +687,57 @@ async function applyReferralCodeNow() {
     const code = document.getElementById('enterReferralCode').value.trim().toUpperCase();
     if (!code) return;
     if (code === p.referralCode) { showToast("You can't refer yourself", 'error'); return; }
+
     try {
-        const affSnap = await db.collection('affiliates')
-            .where('referralCode', '==', code)
-            .where('status', '==', 'active')
-            .limit(1)
-            .get();
-        if (affSnap.empty) {
+        let affiliateUid = null;
+        let promoDocRef = null;
+
+        // Check promo codes collection first
+        const promoSnap = await db.collection('promoCodes').doc(code).get();
+        if (promoSnap.exists && promoSnap.data().active !== false) {
+            const affUid = promoSnap.data().affiliateUid;
+            const affSnap = await db.collection('affiliates').doc(affUid).get();
+            if (affSnap.exists && affSnap.data().status === 'active') {
+                affiliateUid = affUid;
+                promoDocRef = promoSnap.ref;
+            }
+        }
+
+        // Fallback to legacy affiliates lookup
+        if (!affiliateUid) {
+            const affSnap = await db.collection('affiliates')
+                .where('referralCode', '==', code)
+                .where('status', '==', 'active')
+                .limit(1)
+                .get();
+            if (!affSnap.empty) {
+                affiliateUid = affSnap.docs[0].id;
+                promoDocRef = db.collection('promoCodes').doc(code);
+            }
+        }
+
+        if (!affiliateUid) {
             showToast('Referral code not found or affiliate not active.', 'error');
             return;
         }
-        p.referredBy = affSnap.docs[0].id;
+
+        // Prevent self-referral
+        if (affiliateUid === currentUser.uid) {
+            showToast("You can't refer yourself", 'error');
+            return;
+        }
+
+        p.referredBy = affiliateUid;
+        p.referredByCode = code;
         saveState();
+
+        // Track signup on promo code
+        if (promoDocRef) {
+            try {
+                await promoDocRef.update({ signups: firebase.firestore.FieldValue.increment(1) });
+            } catch (e) {}
+        }
+
         showToast('Referral code applied! 50% bonus on first deposit.', 'success');
         renderSettingsModal();
     } catch (e) {
@@ -706,7 +745,6 @@ async function applyReferralCodeNow() {
         showToast('Could not apply code: ' + e.message, 'error');
     }
 }
-
 function changeAccountPassword() {
     if (!checkRateLimit()) return;
     const pw = document.getElementById('settingsNewPassword').value;
