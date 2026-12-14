@@ -624,12 +624,14 @@ html, body {
     border-radius: var(--radius-sm);
     color: var(--text);
     font-size: 13px;
+    font-family: inherit;
     outline: none;
     transition: border-color var(--transition);
 }
 .setting-field input:focus,
 .setting-field select:focus,
 .setting-field textarea:focus { border-color: var(--gold); }
+.setting-field textarea { resize: vertical; min-height: 70px; }
 
 /* ----- Toggles ----- */
 .toggle {
@@ -847,6 +849,97 @@ html, body {
     transition: width 300ms ease;
 }
 
+/* Prize amount row inside the lottery create/edit modal */
+#prizeRows { margin-bottom: 6px; }
+
+.prizeRow {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.prizeRow > span {
+    min-width: 36px;
+    font-weight: 800;
+    color: var(--gold);
+    font-size: 13px;
+}
+.prizeRow input.prizeAmount {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    transition: border-color var(--transition);
+    font-family: inherit;
+}
+.prizeRow input.prizeAmount:focus { border-color: var(--gold); }
+.prizeRow > span:last-child { color: var(--text-muted); font-size: 12px; }
+.prizeRow > button {
+    padding: 5px 10px;
+    background: var(--red-dark);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: filter var(--transition);
+}
+.prizeRow > button:hover { filter: brightness(1.15); }
+
+/* ----- Payment methods (Settings) ----- */
+#paymentMethodsForm { margin-bottom: 4px; }
+
+.pmRow {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+}
+.pmRow:last-child { border-bottom: none; }
+
+.pmToggle {
+    flex: 0 0 auto;
+    min-width: 120px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+}
+.pmToggle input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--gold);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.pmRow input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    transition: border-color var(--transition);
+    font-family: inherit;
+}
+.pmRow input[type="text"]:focus { border-color: var(--gold); }
+.pmRow input[type="text"]::placeholder { color: #5a6474; }
+
 /* ----- System ----- */
 .system-status-item {
     display: flex;
@@ -893,7 +986,7 @@ html, body {
     opacity: 0;
     pointer-events: none;
     transition: opacity 200ms ease;
-    z-index: 999;
+    z-index: 1000;
 }
 .toast.show    { opacity: 1; }
 .toast.success { border-color: var(--green); background: #142a1e; }
@@ -939,6 +1032,10 @@ html, body {
 
     .modal-content { padding: 16px; }
     .modal-body .profile-grid { grid-template-columns: 1fr; }
+
+    /* Payment method row stacks on mobile */
+    .pmRow { flex-wrap: wrap; }
+    .pmToggle { min-width: 100%; margin-bottom: 6px; }
 }
 
 @media (max-width: 480px) {
@@ -950,4 +1047,8 @@ html, body {
     .user-card .balance { margin-left: 0; }
 
     .request-card .top { flex-direction: column; }
+
+    /* Prize row — tighter on small screens */
+    .prizeRow { gap: 6px; }
+    .prizeRow > span { min-width: 28px; font-size: 12px; }
 }
