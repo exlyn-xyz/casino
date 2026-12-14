@@ -14,6 +14,14 @@ const firebaseConfig = {
 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
+// ===== DEFAULT PAYMENT METHODS =====
+// Used as a fallback when settings/paymentMethods hasn't been created yet
+const DEFAULT_PAYMENT_METHODS = {
+    bkash:  { name: 'Bkash',  number: '01611684309', enabled: true },
+    nagad:  { name: 'Nagad',  number: '01859421049', enabled: true },
+    rocket: { name: 'Rocket', number: '01726533579', enabled: true }
+};
+
 // ===== STATE =====
 const adminState = {
     users: [],
@@ -24,7 +32,9 @@ const adminState = {
     bonusSettings: {},
     rateLimit: {},
     announcement: { text: '', bg: '#f5a623', color: '#111' },
-    bannedIPs: []
+    bannedIPs: [],
+    paymentMethods: { ...DEFAULT_PAYMENT_METHODS },
+    maintenance: { enabled: false, message: '' }
 };
 
 const MIN_BET = 20;
@@ -152,7 +162,9 @@ async function loadAllData() {
         loadLotteries(),
         loadAnnouncement(),
         loadBannedIPs(),
-        loadAffiliateSettings()
+        loadAffiliateSettings(),
+        loadPaymentMethods(),
+        loadMaintenance()
     ]);
     renderDashboard();
     renderUserList();
@@ -812,6 +824,134 @@ async function saveRateLimitSettings() {
     }
 }
 
+// ===== PAYMENT METHODS =====
+async function loadPaymentMethods() {
+    try {
+        const doc = await db.collection('settings').doc('paymentMethods').get();
+        if (doc.exists) {
+            const saved = doc.data();
+            adminState.paymentMethods = {
+                bkash:  { ...DEFAULT_PAYMENT_METHODS.bkash,  ...(saved.bkash  || {}) },
+                nagad:  { ...DEFAULT_PAYMENT_METHODS.nagad,  ...(saved.nagad  || {}) },
+                rocket: { ...DEFAULT_PAYMENT_METHODS.rocket, ...(saved.rocket || {}) }
+            };
+        }
+        // else keep the defaults already in adminState
+    } catch (e) { /* silent — keep defaults */ }
+    renderPaymentMethodsForm();
+}
+
+function renderPaymentMethodsForm() {
+    const wrap = document.getElementById('paymentMethodsForm');
+    if (!wrap) return;
+
+    const methods = adminState.paymentMethods || DEFAULT_PAYMENT_METHODS;
+
+    wrap.innerHTML = ['bkash', 'nagad', 'rocket'].map(key => {
+        const m = methods[key] || DEFAULT_PAYMENT_METHODS[key];
+        return `
+            <div class="pmRow">
+                <label class="pmToggle">
+                    <input type="checkbox" id="pmEnabled-${key}" ${m.enabled !== false ? 'checked' : ''}>
+                    <span>${m.name || key}</span>
+                </label>
+                <input type="text" id="pmName-${key}" placeholder="Display name" value="${m.name || ''}" />
+                <input type="text" id="pmNumber-${key}" placeholder="Merchant number" value="${m.number || ''}" />
+            </div>
+        `;
+    }).join('');
+}
+
+async function savePaymentMethods() {
+    const payload = {};
+    let hasError = false;
+
+    ['bkash', 'nagad', 'rocket'].forEach(key => {
+        const name = document.getElementById('pmName-' + key)?.value.trim() || key;
+        const number = document.getElementById('pmNumber-' + key)?.value.trim() || '';
+        const enabled = document.getElementById('pmEnabled-' + key)?.checked || false;
+
+        if (enabled && !number) {
+            hasError = true;
+            showToast(`${name}: merchant number is required when enabled`, 'error');
+        }
+
+        payload[key] = { name, number, enabled };
+    });
+
+    if (hasError) return;
+
+    try {
+        await db.collection('settings').doc('paymentMethods').set(payload, { merge: true });
+        adminState.paymentMethods = payload;
+        document.getElementById('paymentMethodsStatus').textContent = '✅ Saved';
+        document.getElementById('paymentMethodsStatus').style.color = 'var(--green)';
+        showToast('Payment methods saved', 'success');
+        await logAdminAction('Updated payment methods');
+    } catch (e) {
+        document.getElementById('paymentMethodsStatus').textContent = '❌ ' + e.message;
+        document.getElementById('paymentMethodsStatus').style.color = 'var(--red)';
+        showToast('Could not save payment methods', 'error');
+    }
+}
+
+// ===== MAINTENANCE MODE =====
+async function loadMaintenance() {
+    try {
+        const doc = await db.collection('settings').doc('maintenance').get();
+        if (doc.exists) {
+            const d = doc.data();
+            adminState.maintenance = {
+                enabled: d.enabled === true,
+                message: d.message || ''
+            };
+        }
+    } catch (e) { /* silent */ }
+    renderMaintenanceForm();
+}
+
+function renderMaintenanceForm() {
+    const m = adminState.maintenance || {};
+    document.getElementById('toggleMaintenance')?.classList.toggle('on', m.enabled === true);
+    const msgEl = document.getElementById('maintenanceMessage');
+    if (msgEl) msgEl.value = m.message || '';
+}
+
+function toggleMaintenanceSetting() {
+    adminState.maintenance.enabled = !adminState.maintenance.enabled;
+    document.getElementById('toggleMaintenance')?.classList.toggle('on', adminState.maintenance.enabled);
+}
+
+async function saveMaintenance() {
+    const enabled = document.getElementById('toggleMaintenance')?.classList.contains('on') || false;
+    const message = document.getElementById('maintenanceMessage')?.value.trim()
+        || 'We are performing scheduled maintenance. Please check back shortly.';
+
+    try {
+        await db.collection('settings').doc('maintenance').set({
+            enabled,
+            message,
+            updatedAt: Date.now()
+        }, { merge: true });
+        adminState.maintenance = { enabled, message };
+
+        const statusEl = document.getElementById('maintenanceStatus');
+        if (statusEl) {
+            statusEl.textContent = enabled ? '🛠️ Maintenance is LIVE' : '✅ Site is live';
+            statusEl.style.color = enabled ? 'var(--gold)' : 'var(--green)';
+        }
+        showToast(enabled ? 'Maintenance mode enabled' : 'Maintenance mode disabled', 'success');
+        await logAdminAction(`Maintenance mode ${enabled ? 'enabled' : 'disabled'}`);
+    } catch (e) {
+        const statusEl = document.getElementById('maintenanceStatus');
+        if (statusEl) {
+            statusEl.textContent = '❌ ' + e.message;
+            statusEl.style.color = 'var(--red)';
+        }
+        showToast('Could not save maintenance settings', 'error');
+    }
+}
+
 // ============================================================
 //  PROMOTIONS
 // ============================================================
@@ -1055,15 +1195,11 @@ function addPrizeRow(place, amount) {
     const nextPlace = place || (rows.length + 1);
     const div = document.createElement('div');
     div.className = 'prizeRow';
-    div.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px;';
     div.innerHTML = `
-        <span style="min-width:36px;font-weight:800;color:var(--gold);">#${nextPlace}</span>
-        <input type="number" class="prizeAmount" value="${amount ?? 0}" min="0" step="100"
-            style="flex:1;padding:6px 8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;"
-            oninput="updatePrizeValidation()" />
-        <span style="color:var(--text-muted);font-size:12px;">৳</span>
-        <button type="button" onclick="this.parentElement.remove(); renumberPrizes(); updatePrizeValidation();"
-            style="background:var(--red-dark);border:none;color:#fff;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;">×</button>
+        <span>#${nextPlace}</span>
+        <input type="number" class="prizeAmount" value="${amount ?? 0}" min="0" step="100" oninput="updatePrizeValidation()" />
+        <span>৳</span>
+        <button type="button" onclick="this.parentElement.remove(); renumberPrizes(); updatePrizeValidation();">×</button>
     `;
     wrap.appendChild(div);
     updatePrizeValidation();
@@ -1899,7 +2035,8 @@ async function checkSystemHealth() {
         const apis = await Promise.all([
             pingEndpoint('/api/chat').then(s => ({ name: 'Chat API', status: s })),
             pingEndpoint('/api/email').then(s => ({ name: 'Email API', status: s })),
-            pingEndpoint('/api/verify-captcha').then(s => ({ name: 'CAPTCHA API', status: s }))
+            pingEndpoint('/api/verify-captcha').then(s => ({ name: 'CAPTCHA API', status: s })),
+            pingEndpoint('/api/lottery').then(s => ({ name: 'Lottery API', status: s }))
         ]);
         apiList.innerHTML = apis.map(a => `
             <div class="api-health">
