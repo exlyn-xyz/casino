@@ -313,6 +313,7 @@ function renderLotteryCard(l) {
             </div>
             <button class="buyBtn" onclick="openBuyModal('${l.id}')">
                 <span class="buyBtn-label">Purchase</span>
+                <span class="buyBtn-price">${fmt(l.entryFee)} ৳</span>
                 
             </button>
         `;
