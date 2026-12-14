@@ -20,9 +20,12 @@ let currentProfile = null;
 let allLotteries = [];
 let myTickets = [];
 let activeCategory = 'all';
-let pendingPurchase = null;      // { lottery }
+let pendingPurchase = null;
 let countdownTimer = null;
-let drawInFlight = new Set();    // lottery IDs currently being drawn
+let drawInFlight = new Set();
+
+// Drawn/cancelled lotteries remain visible for this long after resolution
+const DRAWN_TTL = 5 * 60 * 1000;
 
 // ===== HELPERS =====
 function fmt(n) { return Number(n || 0).toFixed(2); }
@@ -43,16 +46,28 @@ document.querySelectorAll('.modalOverlay').forEach(m => {
     m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
 });
 
+// Normalise any timestamp-like value (number, string, Firestore Timestamp) to ms
+function toMillis(v) {
+    if (typeof v === 'number') return v;
+    if (typeof v === 'string') return parseInt(v, 10) || 0;
+    if (v && typeof v.toMillis === 'function') return v.toMillis();
+    if (v && typeof v.seconds === 'number') return v.seconds * 1000 + (v.nanoseconds || 0) / 1e6;
+    return 0;
+}
+
 function timeAgo(ts) {
-    const diff = Date.now() - ts;
-    if (diff < 60000) return 'just now';
+    const ms = toMillis(ts);
+    const diff = Date.now() - ms;
+    if (!ms || diff < 60000) return 'just now';
     if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
     if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
     return Math.floor(diff / 86400000) + 'd ago';
 }
 
 function formatCountdown(targetTs) {
-    const diff = targetTs - Date.now();
+    const ms = toMillis(targetTs);
+    if (!ms) return '—';
+    const diff = ms - Date.now();
     if (diff <= 0) return 'drawing…';
     const s = Math.floor(diff / 1000);
     const d = Math.floor(s / 86400);
@@ -65,7 +80,61 @@ function formatCountdown(targetTs) {
     return `${sec}s`;
 }
 
-// ===== CRYPTO (for winner verification) =====
+// ===== SOUND (Web Audio — no external files) =====
+let audioCtx = null;
+function ensureAudio() {
+    if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        catch (e) { return null; }
+    }
+    return audioCtx;
+}
+
+function beep(freq, type, dur, vol) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    const t0 = ac.currentTime;
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g).connect(ac.destination);
+    o.start(t0);
+    o.stop(t0 + dur);
+}
+
+function playTick()    { beep(900, 'square', 0.04, 0.03); }
+function playDing()    { beep(1400, 'triangle', 0.18, 0.08); }
+function playSuccessChime() {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 'triangle', 0.25, 0.08), i * 90));
+}
+
+// ===== CONFETTI =====
+function confettiBurst() {
+    const colors = ['#f0a828', '#16a34a', '#60a5fa', '#dc2626', '#7c3aed', '#eab308'];
+    const container = document.createElement('div');
+    container.className = 'confetti-container';
+    document.body.appendChild(container);
+
+    for (let i = 0; i < 45; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        const size = 5 + Math.random() * 6;
+        c.style.left = Math.random() * 100 + '%';
+        c.style.width = size + 'px';
+        c.style.height = size + 'px';
+        c.style.background = colors[Math.floor(Math.random() * colors.length)];
+        c.style.animationDelay = (Math.random() * 0.25) + 's';
+        c.style.animationDuration = (1.1 + Math.random() * 0.7) + 's';
+        container.appendChild(c);
+    }
+
+    setTimeout(() => container.remove(), 2200);
+}
+
+// ===== CRYPTO (winner verification) =====
 async function sha256Hex(str) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -78,8 +147,6 @@ async function hmacSha256Hex(keyHex, msg) {
     return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Deterministic winner selection — same inputs always produce same winners.
-// Mirrors the logic inside the draw transaction on the server side.
 async function selectWinners(tickets, prizeCount, serverSeed, lotteryId, nonce) {
     const available = [...tickets].sort((a, b) => a.poolNumber - b.poolNumber);
     const winners = [];
@@ -96,19 +163,12 @@ async function selectWinners(tickets, prizeCount, serverSeed, lotteryId, nonce) 
 // ===== AUTH =====
 firebase.auth().onAuthStateChanged(async (user) => {
     currentUser = user;
-    if (!user) {
-        // Not logged in — send them back to home to login
-        location.href = '/';
-        return;
-    }
+    if (!user) { location.href = '/'; return; }
 
-    // Load profile
     const doc = await db.collection('users').doc(user.uid).get();
-    if (!doc.exists) {
-        showToast('Profile not found', 'error');
-        return;
-    }
+    if (!doc.exists) { showToast('Profile not found', 'error'); return; }
     currentProfile = doc.data();
+
     db.collection('users').doc(user.uid).onSnapshot(snap => {
         if (snap.exists) {
             currentProfile = snap.data();
@@ -127,7 +187,7 @@ function renderHeader() {
     document.getElementById('balance').textContent = fmt(currentProfile?.balance) + ' ৳';
 }
 
-// ===== LOAD DATA =====
+// ===== LOAD =====
 async function loadAll() {
     await Promise.all([loadLotteries(), loadMyTickets()]);
     await drawDueLotteries();
@@ -158,13 +218,10 @@ async function loadMyTickets() {
 }
 
 // ===== AUTO-DRAW =====
-// When a lottery's drawAt has passed and its status is still 'open', the first
-// client to see it attempts the draw. Firestore transaction guarantees only
-// one draw commits, so results are never duplicated.
 async function drawDueLotteries() {
     const due = allLotteries.filter(l =>
         (l.status === 'open' || l.status === 'closed') &&
-        Date.now() >= (l.drawAt || Infinity) &&
+        Date.now() >= toMillis(l.drawAt) &&
         !drawInFlight.has(l.id)
     );
     for (const lottery of due) {
@@ -180,9 +237,7 @@ async function drawDueLotteries() {
 }
 
 async function attemptDraw(lotteryId) {
-    // Read tickets first — safe because sales are closed (drawAt passed)
-    const ticketsSnap = await db.collection('lotteryTickets')
-        .where('lotteryId', '==', lotteryId).get();
+    const ticketsSnap = await db.collection('lotteryTickets').where('lotteryId', '==', lotteryId).get();
     const tickets = ticketsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
     const lotteryRef = db.collection('lotteries').doc(lotteryId);
@@ -192,7 +247,6 @@ async function attemptDraw(lotteryId) {
 
     if (lottery.status === 'drawn' || lottery.status === 'cancelled') return { skipped: true };
 
-    // Cancellation check — not enough tickets
     if (tickets.length < (lottery.minTickets || 0)) {
         await db.runTransaction(async tx => {
             const snap = await tx.get(lotteryRef);
@@ -213,23 +267,16 @@ async function attemptDraw(lotteryId) {
         return { cancelled: true };
     }
 
-    // Compute winners deterministically from revealed seed
     const prizeList = (lottery.prizes || []).filter(p => p.amount > 0);
     const winnerCount = Math.min(prizeList.length, tickets.length);
     const winners = await selectWinners(tickets, winnerCount, lottery.serverSeed, lotteryId, lottery.nonce || 1);
+    for (let i = 0; i < winners.length; i++) winners[i].prize = prizeList[i].amount;
 
-    // Attach prizes
-    for (let i = 0; i < winners.length; i++) {
-        winners[i].prize = prizeList[i].amount;
-    }
-
-    // Commit atomically — transaction ensures only one draw succeeds
     return await db.runTransaction(async tx => {
         const snap = await tx.get(lotteryRef);
         const d = snap.data();
         if (d.status === 'drawn' || d.status === 'cancelled') return { alreadyDrawn: true };
 
-        // Credit winner balances
         for (const w of winners) {
             const uRef = db.collection('users').doc(w.uid);
             const uSnap = await tx.get(uRef);
@@ -258,7 +305,22 @@ async function attemptDraw(lotteryId) {
     });
 }
 
-// ===== RENDER: CATEGORY TABS =====
+// ===== VISIBILITY FILTER =====
+// Drawn/cancelled lotteries stay visible for DRAWN_TTL, then disappear from the public list
+function isVisibleInList(l) {
+    const now = Date.now();
+    if (l.status === 'drawn') {
+        const t = toMillis(l.drawnAt);
+        if (t && now - t > DRAWN_TTL) return false;
+    }
+    if (l.status === 'cancelled') {
+        const t = toMillis(l.cancelledAt);
+        if (t && now - t > DRAWN_TTL) return false;
+    }
+    return true;
+}
+
+// ===== CATEGORY TABS =====
 document.getElementById('categoryTabs').addEventListener('click', e => {
     const btn = e.target.closest('button');
     if (!btn) return;
@@ -270,17 +332,18 @@ document.getElementById('categoryTabs').addEventListener('click', e => {
 // ===== RENDER: LOTTERY GRID =====
 function renderLotteries() {
     const grid = document.getElementById('lotteryGrid');
-    const filtered = activeCategory === 'all'
+    let filtered = activeCategory === 'all'
         ? allLotteries
         : allLotteries.filter(l => l.category === activeCategory);
 
-    // Sort: open ones first (soonest drawAt), then drawn/cancelled by newest
+    filtered = filtered.filter(isVisibleInList);
+
     filtered.sort((a, b) => {
         const aOpen = a.status === 'open' ? 0 : 1;
         const bOpen = b.status === 'open' ? 0 : 1;
         if (aOpen !== bOpen) return aOpen - bOpen;
-        if (aOpen === 0) return (a.drawAt || 0) - (b.drawAt || 0);
-        return (b.drawnAt || b.cancelledAt || b.createdAt || 0) - (a.drawnAt || a.cancelledAt || a.createdAt || 0);
+        if (aOpen === 0) return toMillis(a.drawAt) - toMillis(b.drawAt);
+        return toMillis(b.drawnAt || b.cancelledAt || b.createdAt) - toMillis(a.drawnAt || a.cancelledAt || a.createdAt);
     });
 
     if (!filtered.length) {
@@ -292,7 +355,9 @@ function renderLotteries() {
 }
 
 function renderLotteryCard(l) {
-    const isOpen = l.status === 'open' && Date.now() < (l.drawAt || 0);
+    const drawAtMs = toMillis(l.drawAt);
+    const hasValidDrawTime = drawAtMs > 0;
+    const isOpen = l.status === 'open' && hasValidDrawTime && Date.now() < drawAtMs;
     const isDraw = l.status === 'drawn';
     const isCancelled = l.status === 'cancelled';
     const soldPct = l.poolSize ? Math.min(100, ((l.ticketCount || 0) / l.poolSize) * 100) : 0;
@@ -300,10 +365,10 @@ function renderLotteryCard(l) {
     const statusLabel = isDraw ? 'drawn' : isCancelled ? 'cancelled' : isOpen ? 'open' : 'drawing';
     const statusClass = isDraw ? 'drawn' : isCancelled ? 'cancelled' : isOpen ? 'open' : 'pending';
 
-    const prizesHtml = (l.prizes || []).filter(p => p.amount > 0).slice(0, 3).map((p, i) => {
-        const medals = ['🥇', '🥈', '🥉'];
-        return `<div class="prizeChip"><span>${medals[i] || '#' + (i + 1)}</span><strong>${fmt(p.amount)} ৳</strong></div>`;
-    }).join('');
+    const medals = ['🥇', '🥈', '🥉'];
+    const prizesHtml = (l.prizes || []).filter(p => p.amount > 0).slice(0, 3).map((p, i) =>
+        `<div class="prizeChip"><span>${medals[i] || '#' + (i + 1)}</span><strong>${fmt(p.amount)} ৳</strong></div>`
+    ).join('');
 
     const totalPrizes = (l.prizes || []).reduce((s, p) => s + (p.amount || 0), 0);
     const currentPool = (l.ticketCount || 0) * (l.entryFee || 0);
@@ -311,11 +376,12 @@ function renderLotteryCard(l) {
     let actionHtml = '';
     if (isOpen) {
         actionHtml = `
-            <div class="countdown" data-drawat="${l.drawAt}">
-                <i class="fa-solid fa-clock"></i> Ends in <span class="cd">${formatCountdown(l.drawAt)}</span>
+            <div class="countdown" data-drawat="${drawAtMs}">
+                <i class="fa-solid fa-clock"></i> Ends in <span class="cd">${formatCountdown(drawAtMs)}</span>
             </div>
             <button class="buyBtn" onclick="openBuyModal('${l.id}')">
-                Buy ticket · ${fmt(l.entryFee)} ৳
+                <span class="buyBtn-label">🎟️ Buy ticket</span>
+                <span class="buyBtn-price">${fmt(l.entryFee)} ৳</span>
             </button>
         `;
     } else if (isDraw) {
@@ -332,12 +398,10 @@ function renderLotteryCard(l) {
             </div>
             <div class="hostNote">${l.cancelReason || 'Refunded to ticket holders'}</div>
         `;
+    } else if (l.status === 'open' && !hasValidDrawTime) {
+        actionHtml = `<div class="resultNote" style="color:var(--text-muted);">Draw time unavailable</div>`;
     } else {
-        actionHtml = `
-            <div class="resultNote" style="color:var(--gold);">
-                <i class="fa-solid fa-spinner fa-spin"></i> Drawing…
-            </div>
-        `;
+        actionHtml = `<div class="resultNote" style="color:var(--gold);"><i class="fa-solid fa-spinner fa-spin"></i> Drawing…</div>`;
     }
 
     return `
@@ -350,23 +414,12 @@ function renderLotteryCard(l) {
             <p class="lc-desc">${l.description || ''}</p>
 
             <div class="lc-stats">
-                <div class="statRow">
-                    <span>Entry fee</span>
-                    <strong>${fmt(l.entryFee)} ৳</strong>
-                </div>
-                <div class="statRow">
-                    <span>Tickets sold</span>
-                    <strong>${l.ticketCount || 0} / ${l.poolSize || 0}</strong>
-                </div>
-                <div class="statRow">
-                    <span>Current prize pool</span>
-                    <strong style="color:var(--gold);">${fmt(currentPool)} ৳</strong>
-                </div>
+                <div class="statRow"><span>Entry fee</span><strong>${fmt(l.entryFee)} ৳</strong></div>
+                <div class="statRow"><span>Tickets sold</span><strong>${l.ticketCount || 0} / ${l.poolSize || 0}</strong></div>
+                <div class="statRow"><span>Current prize pool</span><strong style="color:var(--gold);">${fmt(currentPool)} ৳</strong></div>
             </div>
 
-            <div class="progress">
-                <div class="progress-fill" style="width:${soldPct}%"></div>
-            </div>
+            <div class="progress"><div class="progress-fill" style="width:${soldPct}%"></div></div>
 
             <div class="prizes">
                 <div class="prizesLabel">Prizes (total ${fmt(totalPrizes)} ৳)</div>
@@ -416,7 +469,8 @@ function renderMyTickets() {
 
 // ===== RENDER: HERO STATS =====
 function renderStats() {
-    const active = allLotteries.filter(l => l.status === 'open' && Date.now() < (l.drawAt || 0));
+    const now = Date.now();
+    const active = allLotteries.filter(l => l.status === 'open' && toMillis(l.drawAt) > now);
     const totalPool = active.reduce((s, l) => s + (l.entryFee || 0) * (l.ticketCount || 0), 0);
     document.getElementById('statActive').textContent = active.length;
     document.getElementById('statPool').textContent = fmt(totalPool) + ' ৳';
@@ -424,24 +478,28 @@ function renderStats() {
 }
 
 // ===== COUNTDOWN TICKER =====
+// Every second we re-render the visible list, which:
+//   - updates the countdown text inside each card
+//   - removes drawn/cancelled lotteries that just passed the 5-min TTL
+//   - updates the buy-modal countdown if it's open
 function startCountdownTicker() {
     if (countdownTimer) clearInterval(countdownTimer);
     countdownTimer = setInterval(() => {
-        document.querySelectorAll('.countdown').forEach(el => {
-            const drawAt = parseInt(el.dataset.drawAt, 10);
-            const span = el.querySelector('.cd');
-            if (!span) return;
-            const text = formatCountdown(drawAt);
-            span.textContent = text;
-        });
-        // Re-check draws every tick — a due lottery may have just become ready
+        renderLotteries();
+
+        // Update live countdown inside the buy modal (if open)
+        const buyCd = document.querySelector('#buyModal .modalCountdown');
+        if (buyCd) {
+            const ts = parseInt(buyCd.getAttribute('data-drawat'), 10);
+            if (ts && !isNaN(ts)) buyCd.textContent = formatCountdown(ts);
+        }
+
+        // Auto-draw any lottery whose time has come
         const due = allLotteries.some(l =>
             (l.status === 'open' || l.status === 'closed') &&
-            Date.now() >= (l.drawAt || Infinity)
+            Date.now() >= toMillis(l.drawAt)
         );
-        if (due) {
-            loadAll().catch(() => {});
-        }
+        if (due) loadAll().catch(() => {});
     }, 1000);
 }
 
@@ -450,19 +508,22 @@ function openBuyModal(lotteryId) {
     const lottery = allLotteries.find(l => l.id === lotteryId);
     if (!lottery) return;
     if (!currentProfile) { showToast('Log in first', 'error'); return; }
-    if (Date.now() >= lottery.drawAt) { showToast('Sales have ended', 'error'); return; }
+    if (Date.now() >= toMillis(lottery.drawAt)) { showToast('Sales have ended', 'error'); return; }
     if ((lottery.ticketCount || 0) >= (lottery.poolSize || 0)) { showToast('Pool is full', 'error'); return; }
 
     pendingPurchase = { lottery };
-    document.getElementById('buyModalTitle').textContent = 'Buy ticket';
+    document.getElementById('buyModalTitle').textContent = '🎟️ Buy your ticket';
     document.getElementById('buyDetails').innerHTML = `
         <div class="statRow"><span>Lottery</span><strong>${lottery.title}</strong></div>
-        <div class="statRow"><span>Entry fee</span><strong>${fmt(lottery.entryFee)} ৳</strong></div>
+        <div class="statRow"><span>Entry fee</span><strong style="font-size:16px;color:var(--gold);">${fmt(lottery.entryFee)} ৳</strong></div>
         <div class="statRow"><span>Tickets sold</span><strong>${lottery.ticketCount || 0} / ${lottery.poolSize}</strong></div>
-        <div class="statRow"><span>Pool number (your ticket #)</span><strong>#${(lottery.ticketCount || 0) + 1}</strong></div>
+        <div class="statRow"><span>Sales close in</span><strong class="modalCountdown" data-drawat="${toMillis(lottery.drawAt)}" style="color:var(--gold);">${formatCountdown(toMillis(lottery.drawAt))}</strong></div>
     `;
-    document.getElementById('secretInput').value = '';
-    document.getElementById('secretInput').placeholder = String(Math.floor(100000 + Math.random() * 900000));
+
+    const input = document.getElementById('secretInput');
+    input.value = '';
+    input.disabled = false;
+    input.placeholder = String(Math.floor(100000 + Math.random() * 900000));
 
     const balance = currentProfile.balance || 0;
     const canAfford = balance >= lottery.entryFee;
@@ -472,12 +533,33 @@ function openBuyModal(lotteryId) {
     `;
     const btn = document.getElementById('buyConfirmBtn');
     btn.disabled = !canAfford;
-    btn.textContent = canAfford ? `Confirm · ${fmt(lottery.entryFee)} ৳` : 'Insufficient balance';
+    btn.innerHTML = canAfford
+        ? `<span class="btn-label">🎟️ Buy for ${fmt(lottery.entryFee)} ৳</span>`
+        : 'Insufficient balance';
+
     openModal('buyModal');
 }
 
+// Number roll — slot-machine style
 function rollSecret() {
-    document.getElementById('secretInput').value = String(Math.floor(100000 + Math.random() * 900000));
+    const input = document.getElementById('secretInput');
+    if (input.disabled) return;
+    input.disabled = true;
+    input.classList.add('rolling');
+
+    let i = 0;
+    const interval = setInterval(() => {
+        input.value = String(Math.floor(100000 + Math.random() * 900000));
+        playTick();
+        i++;
+        if (i >= 10) {
+            clearInterval(interval);
+            input.value = String(Math.floor(100000 + Math.random() * 900000));
+            input.classList.remove('rolling');
+            input.disabled = false;
+            playDing();
+        }
+    }, 55);
 }
 
 async function confirmPurchase() {
@@ -488,13 +570,11 @@ async function confirmPurchase() {
         showToast('Secret number must be 6 digits', 'error');
         return;
     }
-    if (!secret) {
-        secret = String(Math.floor(100000 + Math.random() * 900000));
-    }
+    if (!secret) secret = String(Math.floor(100000 + Math.random() * 900000));
 
     const btn = document.getElementById('buyConfirmBtn');
     btn.disabled = true;
-    btn.textContent = 'Processing…';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing…';
 
     try {
         const result = await db.runTransaction(async tx => {
@@ -504,7 +584,7 @@ async function confirmPurchase() {
             const lot = lotSnap.data();
 
             if (lot.status !== 'open') throw new Error('Sales closed');
-            if (Date.now() >= lot.drawAt) throw new Error('Sales ended');
+            if (Date.now() >= toMillis(lot.drawAt)) throw new Error('Sales ended');
             if ((lot.ticketCount || 0) >= (lot.poolSize || 0)) throw new Error('Pool is full');
 
             const userRef = db.collection('users').doc(currentUser.uid);
@@ -514,10 +594,8 @@ async function confirmPurchase() {
             if (userData.status?.frozen) throw new Error('Account frozen');
             if ((userData.balance || 0) < lot.entryFee) throw new Error('Insufficient balance');
 
-            // Deduct balance
             tx.update(userRef, { balance: (userData.balance || 0) - lot.entryFee });
 
-            // Create ticket
             const poolNumber = (lot.ticketCount || 0) + 1;
             const ticketRef = db.collection('lotteryTickets').doc();
             tx.set(ticketRef, {
@@ -530,52 +608,81 @@ async function confirmPurchase() {
                 entryFee: lot.entryFee
             });
 
-            // Increment ticket count
             tx.update(lotRef, { ticketCount: poolNumber });
 
             return { poolNumber, secretNumber: secret, ticketId: ticketRef.id };
         });
 
         closeModal('buyModal');
-        showReceipt(lottery, result);
-        showToast('Ticket purchased — good luck!', 'success');
-
-        // Reload to update local state
+        showTicketReceipt(lottery, result);
+        playSuccessChime();
+        confettiBurst();
+        if (navigator.vibrate) navigator.vibrate([30, 30, 60]);
         await loadAll();
     } catch (e) {
         showToast(e.message || 'Purchase failed', 'error');
         btn.disabled = false;
-        btn.textContent = `Confirm · ${fmt(lottery.entryFee)} ৳`;
+        btn.innerHTML = `<span class="btn-label">🎟️ Buy for ${fmt(lottery.entryFee)} ৳</span>`;
     }
 }
 
-function showReceipt(lottery, result) {
+// ===== TICKET RECEIPT =====
+function showTicketReceipt(lottery, result) {
+    const poolStr = String(result.poolNumber).padStart(4, '0');
+    const drawAtMs = toMillis(lottery.drawAt);
+    const drawDate = drawAtMs
+        ? new Date(drawAtMs).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+        : '—';
+
     document.getElementById('receiptBody').innerHTML = `
-        <div style="text-align:center;padding:12px 0;">
-            <div style="font-size:52px;line-height:1;">🎟️</div>
+        <div class="ticket">
+            <div class="ticket-main">
+                <div class="ticket-brand">🎰 BD WIN777 · LOTTERY</div>
+                <div class="ticket-title">${lottery.title}</div>
+
+                <div class="ticket-label">YOUR TICKET</div>
+                <div class="ticket-number">#${poolStr}</div>
+
+                <div class="ticket-label">SECRET CODE</div>
+                <div class="ticket-secret">${result.secretNumber}</div>
+
+                <div class="ticket-row">
+                    <div class="ticket-cell">
+                        <div class="tc-label">PAID</div>
+                        <div class="tc-value">${fmt(lottery.entryFee)} ৳</div>
+                    </div>
+                    <div class="ticket-cell">
+                        <div class="tc-label">DRAW</div>
+                        <div class="tc-value">${drawDate}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="ticket-stub">
+                <div class="stub-label">STUB</div>
+                <div class="stub-number">#${poolStr}</div>
+                <div class="stub-barcode"></div>
+            </div>
         </div>
-        <div class="statRow"><span>Lottery</span><strong>${lottery.title}</strong></div>
-        <div class="statRow"><span>Pool number</span><strong style="color:var(--gold);font-size:18px;">#${result.poolNumber}</strong></div>
-        <div class="statRow"><span>Secret number</span><strong style="color:var(--green);font-size:18px;letter-spacing:2px;">${result.secretNumber}</strong></div>
-        <div class="statRow"><span>Entry fee paid</span><strong>${fmt(lottery.entryFee)} ৳</strong></div>
-        <div class="statRow"><span>Draw time</span><strong>${new Date(lottery.drawAt).toLocaleString()}</strong></div>
-        <div class="hostNote" style="margin-top:14px;text-align:center;">
-            Keep your secret number — it verifies your ticket if you win.
+        <div class="ticket-footer">
+            <div>🎉 <strong>Good luck!</strong> Keep this ticket safe.</div>
+            <div style="color:var(--text-muted);">Winners are paid automatically at draw time.</div>
         </div>
     `;
+
     openModal('receiptModal');
 }
 
-// ===== DRAW RESULT MODAL =====
+// ===== DRAW RESULT =====
 function showDrawResult(lotteryId) {
     const lottery = allLotteries.find(l => l.id === lotteryId);
     if (!lottery) return;
     document.getElementById('drawModalTitle').textContent = lottery.title + ' — Winners';
     const winners = lottery.winners || [];
+    const medals = ['🥇', '🥈', '🥉'];
 
     let body = `
         <div class="hostNote" style="margin-bottom:14px;">
-            Drawn ${lottery.drawnAt ? new Date(lottery.drawnAt).toLocaleString() : '—'} ·
+            Drawn ${lottery.drawnAt ? new Date(toMillis(lottery.drawnAt)).toLocaleString() : '—'} ·
             Prize pool ${fmt(lottery.prizePool || 0)} ৳
         </div>
     `;
@@ -585,7 +692,7 @@ function showDrawResult(lotteryId) {
     } else {
         body += winners.map(w => `
             <div class="winnerRow">
-                <div class="wr-medal">${['🥇', '🥈', '🥉'][w.place - 1] || '#' + w.place}</div>
+                <div class="wr-medal">${medals[w.place - 1] || '#' + w.place}</div>
                 <div class="wr-info">
                     <div class="wr-name">${w.userName || 'Player'} <span class="wr-pool">#${w.poolNumber}</span></div>
                     <div class="wr-prize">Won ${fmt(w.prize)} ৳</div>
@@ -594,7 +701,6 @@ function showDrawResult(lotteryId) {
         `).join('');
     }
 
-    // Proof section
     body += `
         <div class="proofBox">
             <div class="proofTitle"><i class="fa-solid fa-shield-halved"></i> Provably fair</div>
@@ -618,16 +724,15 @@ async function verifyDraw(lotteryId) {
     try {
         const hash = await sha256Hex(lottery.serverSeed);
         const ok = hash === lottery.serverSeedHash;
-        showToast(ok ? '✓ Seed matches commitment hash' : '✗ Seed does not match hash — tampering detected', ok ? 'success' : 'error');
+        showToast(ok ? '✓ Seed matches commitment hash' : '✗ Tampering detected', ok ? 'success' : 'error');
     } catch (e) {
         showToast('Verification failed', 'error');
     }
 }
 
 // ===== LIVE UPDATES =====
-// Keep lotteries fresh when other users buy tickets or draws complete
 db.collection('lotteries').orderBy('drawAt', 'desc').limit(100).onSnapshot(snap => {
-    if (!currentUser) return; // wait until auth resolves
+    if (!currentUser) return;
     allLotteries = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderLotteries();
     renderStats();
