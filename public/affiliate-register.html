@@ -2,126 +2,153 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Become an Affiliate – BD win777</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Become an Affiliate · BD win777</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
     <link rel="stylesheet" href="/css/style.css" />
     <link rel="stylesheet" href="/css/affiliate.css" />
 </head>
 <body>
-    <div id="affiliate-register-app">
-        <div class="topbar">
-            <div class="brand" onclick="window.location.href='/'">
-                <img class="brandLogo" src="/logo.png" alt="BD win777" />BD win777
+    <div class="wrap">
+
+        <!-- Header -->
+        <div class="aff-topbar">
+            <div class="brand" onclick="location.href='/'">
+                <img class="brandLogo" src="/logo.png" alt="BD win777" />
+                <span style="font-weight:800;font-size:15px;">BD win777 <span style="color:var(--gold);">· Affiliate</span></span>
             </div>
-            <div class="topRight">
-                <div class="whoami" id="whoamiBox">
-                    <div class="av" id="regAv"><i class="fa-solid fa-user"></i></div>
-                    <span id="regName">Guest</span>
-                </div>
-                <div class="bdtBadge" id="regBalance">0.00 ৳</div>
-                <button class="iconBtn" onclick="window.location.href='/'"><i class="fa-solid fa-home"></i></button>
+            <div class="aff-topbar-actions">
+                <button class="iconBtn" onclick="location.href='/affiliate-dashboard.html'">
+                    <i class="fa-solid fa-arrow-left"></i> Dashboard
+                </button>
             </div>
         </div>
 
-        <div class="aff-register-container">
-            <div class="aff-register-card">
-                <h2><i class="fas fa-handshake"></i> Become an Affiliate</h2>
-                <p>Earn up to <strong>50% commission</strong> on your referred players' deposits. <br>Apply now and start earning!</p>
+        <!-- Loading -->
+        <div id="loadingState" class="lobbyCard" style="text-align:center;padding:40px 20px;">
+            <i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--gold);margin-bottom:12px;"></i>
+            <div style="color:var(--text-muted);">Checking your status…</div>
+        </div>
 
-                <div id="registerStatus" class="aff-status"></div>
-                <button id="applyBtn" class="aff-apply-btn" onclick="applyAffiliate()">
-                    <i class="fas fa-paper-plane"></i> Apply Now
-                </button>
-                <p class="aff-hint">You must have an active player account. After applying, we'll review your request within 24 hours.</p>
+        <!-- Redirect notice -->
+        <div id="redirectNotice" class="lobbyCard" style="display:none;text-align:center;padding:32px 20px;">
+            <div style="font-size:48px;margin-bottom:12px;">→</div>
+            <h2 style="font-size:18px;font-weight:800;color:#fff;margin:0 0 8px;">You already have an affiliate account</h2>
+            <p style="color:var(--text-muted);font-size:13px;margin:0 0 16px;">Redirecting you to your dashboard…</p>
+            <button class="aff-cta-btn" onclick="location.href='/affiliate-dashboard.html'">Go to dashboard</button>
+        </div>
+
+        <!-- Email verification required -->
+        <div id="emailVerifyRequired" class="lobbyCard" style="display:none;text-align:center;padding:32px 20px;">
+            <div style="font-size:48px;margin-bottom:12px;">📧</div>
+            <h2 style="font-size:18px;font-weight:800;color:#fff;margin:0 0 8px;">Verify your email first</h2>
+            <p style="color:var(--text-muted);font-size:13px;margin:0 0 16px;line-height:1.6;">
+                Please verify your email before applying to become an affiliate. This helps us prevent fraud.
+            </p>
+            <button class="aff-cta-btn" onclick="location.href='/'">
+                <i class="fa-solid fa-arrow-left"></i> Back to home
+            </button>
+        </div>
+
+        <!-- Register form -->
+        <div id="registerForm" style="display:none;">
+            <div class="lobbyCard" style="padding:0;">
+                <div class="aff-register-head">
+                    <div class="logo-circle"><i class="fa-solid fa-handshake"></i></div>
+                    <h2>Become an affiliate</h2>
+                    <p>Earn commission on every deposit your referrals make.</p>
+                </div>
+
+                <div class="aff-register-body">
+                    <div class="aff-register-benefits">
+                        <div class="benefit-item">
+                            <i class="fa-solid fa-percent"></i>
+                            <div>
+                                <div class="b-title">50% first deposit commission</div>
+                                <div class="b-sub">Earn on your referred user's first deposit</div>
+                            </div>
+                        </div>
+                        <div class="benefit-item">
+                            <i class="fa-solid fa-repeat"></i>
+                            <div>
+                                <div class="b-title">20% recurring commission</div>
+                                <div class="b-sub">Keep earning on every future deposit they make</div>
+                            </div>
+                        </div>
+                        <div class="benefit-item">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <div>
+                                <div class="b-title">Real-time dashboard</div>
+                                <div class="b-sub">Track referrals, earnings, and withdrawals</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="authGrid" style="margin-top:16px;">
+                        <div class="authField">
+                            <label>Full name</label>
+                            <div class="inputWrap">
+                                <i class="fld-icon fa-solid fa-user"></i>
+                                <input id="regName" placeholder="Your name (shown to admin)" />
+                            </div>
+                        </div>
+                        <div class="authField">
+                            <label>Email (locked)</label>
+                            <div class="inputWrap">
+                                <i class="fld-icon fa-solid fa-envelope"></i>
+                                <input id="regEmail" type="email" disabled style="opacity:0.7;" />
+                            </div>
+                        </div>
+                        <div class="authField">
+                            <label>Payment method</label>
+                            <div class="inputWrap">
+                                <select id="regMethod">
+                                    <option value="Bkash">Bkash</option>
+                                    <option value="Nagad">Nagad</option>
+                                    <option value="Rocket">Rocket</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="authField">
+                            <label>Payment number (11 digits)</label>
+                            <div class="inputWrap">
+                                <i class="fld-icon fa-solid fa-mobile-screen"></i>
+                                <input id="regNumber" type="text" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="authField" style="margin-top:12px;">
+                        <label>Message (optional)</label>
+                        <div class="inputWrap">
+                            <i class="fld-icon fa-solid fa-comment"></i>
+                            <input id="regMessage" placeholder="Tell us about your audience (optional)" />
+                        </div>
+                    </div>
+
+                    <div class="aff-register-terms">
+                        <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:12px;color:var(--text-muted);line-height:1.6;">
+                            <input type="checkbox" id="regTerms" style="margin-top:3px;accent-color:var(--gold);width:16px;height:16px;" />
+                            <span>I understand that affiliate commission is paid only on verified deposits from users who signed up with my referral link. Fraudulent referrals will be removed and my account may be terminated.</span>
+                        </label>
+                    </div>
+
+                    <button id="regSubmitBtn" class="authSubmitBtn" onclick="submitApplication()" style="margin-top:16px;">
+                        <i class="fa-solid fa-paper-plane"></i> Submit application
+                    </button>
+                    <div class="authFootNote">
+                        Our team reviews applications within a few hours. You'll be notified when approved.
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
+    <div class="toast" id="toast"></div>
+
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
-    <script>
-        const firebaseConfig = {
-            apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
-            authDomain: 'kmhiu-2693c.firebaseapp.com',
-            projectId: 'kmhiu-2693c',
-            storageBucket: 'kmhiu-2693c.firebasestorage.app',
-            messagingSenderId: '642375941060',
-            appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
-        };
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.firestore();
-
-        let currentUser = null;
-        let userData = null;
-
-        firebase.auth().onAuthStateChanged(async (user) => {
-            if (!user) {
-                window.location.href = '/';
-                return;
-            }
-            currentUser = user;
-            const snap = await db.collection('users').doc(user.uid).get();
-            if (snap.exists) {
-                userData = snap.data();
-                document.getElementById('regName').textContent = userData.name || user.email;
-                document.getElementById('regAv').textContent = userData.avatar || '👤';
-                document.getElementById('regBalance').textContent = (userData.balance || 0).toFixed(2) + ' ৳';
-            }
-
-            const affSnap = await db.collection('affiliates').doc(user.uid).get();
-            if (affSnap.exists) {
-                const status = affSnap.data().status;
-                const statusEl = document.getElementById('registerStatus');
-                if (status === 'active') {
-                    statusEl.innerHTML = `<span style="color:var(--green)">✅ You are already an active affiliate. <a href="/affiliate-dashboard">Go to Dashboard</a></span>`;
-                    document.getElementById('applyBtn').style.display = 'none';
-                } else if (status === 'pending') {
-                    statusEl.innerHTML = `<span style="color:var(--gold)">⏳ Your application is pending admin approval.</span>`;
-                    document.getElementById('applyBtn').style.display = 'none';
-                } else if (status === 'rejected') {
-                    statusEl.innerHTML = `<span style="color:var(--neon-red)">❌ Your application was rejected. Contact support.</span>`;
-                    document.getElementById('applyBtn').style.display = 'none';
-                }
-            }
-        });
-
-        async function applyAffiliate() {
-            if (!currentUser) {
-                window.location.href = '/';
-                return;
-            }
-            const btn = document.getElementById('applyBtn');
-            btn.disabled = true;
-            btn.textContent = 'Submitting...';
-            const statusEl = document.getElementById('registerStatus');
-            statusEl.innerHTML = '';
-
-            try {
-                const token = await currentUser.getIdToken();
-                const res = await fetch('/api/affiliate-register', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': 'Bearer ' + token
-                    }
-                });
-                const data = await res.json();
-                if (data.success) {
-                    statusEl.innerHTML = `<span style="color:var(--green)">✅ ${data.message}</span>`;
-                    btn.style.display = 'none';
-                } else {
-                    statusEl.innerHTML = `<span style="color:var(--neon-red)">❌ ${data.error}</span>`;
-                    btn.disabled = false;
-                    btn.textContent = 'Apply Now';
-                }
-            } catch (e) {
-                statusEl.innerHTML = `<span style="color:var(--neon-red)">❌ Error: ${e.message}</span>`;
-                btn.disabled = false;
-                btn.textContent = 'Apply Now';
-            }
-        }
-    </script>
+    <script src="/js/affiliate-register.js"></script>
 </body>
 </html>
