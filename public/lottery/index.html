@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Lottery · BD win777</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/lottery/lottery.css" />
+</head>
+<body>
+    <div class="wrap">
+
+        <!-- ===== HEADER ===== -->
+        <div class="lottery-topbar">
+            <div class="brand" onclick="location.href='/'">
+                <img class="brandLogo" src="/logo.png" alt="BD win777" />
+                <span style="font-weight:800;font-size:15px;">BD win777 <span style="color:var(--gold);">· Lottery</span></span>
+            </div>
+            <div class="lottery-topbar-actions">
+                <button class="iconBtn" title="Back to home" onclick="location.href='/'">
+                    <i class="fa-solid fa-house"></i>
+                </button>
+                <div class="whoami" id="whoamiBox" onclick="location.href='/'">
+                    <div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div>
+                    <span id="whoName">Guest</span>
+                </div>
+                <div class="bdtBadge" id="balance">0.00 ৳</div>
+            </div>
+        </div>
+
+        <!-- ===== HERO ===== -->
+        <div class="lottery-hero">
+            <div class="hero-icon">🎰</div>
+            <h1>Lottery</h1>
+            <p>Pick your lucky number, buy a ticket, and wait for the draw. Winners are paid automatically.</p>
+            <div class="hero-stats" id="heroStats">
+                <div class="stat"><div class="n" id="statActive">—</div><div class="l">Active draws</div></div>
+                <div class="stat"><div class="n" id="statPool">—</div><div class="l">Total prize pool</div></div>
+                <div class="stat"><div class="n" id="statTickets">—</div><div class="l">Your tickets</div></div>
+            </div>
+        </div>
+
+        <!-- ===== CATEGORY TABS ===== -->
+        <div class="category-tabs" id="categoryTabs">
+            <button class="active" data-cat="all">All</button>
+            <button data-cat="50">50 ৳</button>
+            <button data-cat="100">100 ৳</button>
+            <button data-cat="500">500 ৳</button>
+            <button data-cat="1000">1000 ৳</button>
+            <button data-cat="daily">Daily</button>
+            <button data-cat="weekly">Weekly</button>
+            <button data-cat="monthly">Monthly</button>
+        </div>
+
+        <!-- ===== LOTTERY GRID ===== -->
+        <div class="lottery-grid" id="lotteryGrid">
+            <div class="emptyNote">Loading lotteries…</div>
+        </div>
+
+        <!-- ===== MY TICKETS ===== -->
+        <div class="lobbyCard myTicketsCard">
+            <h3><i class="fa-solid fa-ticket"></i> My tickets</h3>
+            <div id="myTickets"><div class="emptyNote">No tickets yet.</div></div>
+        </div>
+    </div>
+
+    <!-- ===== BUY TICKET MODAL ===== -->
+    <div class="modalOverlay" id="buyModal">
+        <div class="modalBox">
+            <h3 id="buyModalTitle">Buy ticket</h3>
+            <div id="buyDetails"></div>
+            <div class="buySecretRow">
+                <label>Secret number <span style="color:var(--text-muted);font-weight:400;">(your private code, 6 digits)</span></label>
+                <div class="hostRow">
+                    <input type="text" id="secretInput" class="smallInput" maxlength="6" inputmode="numeric" placeholder="Auto-generated" style="flex:1;letter-spacing:3px;font-weight:800;text-align:center;" />
+                    <button type="button" onclick="rollSecret()"><i class="fa-solid fa-dice"></i> Random</button>
+                </div>
+            </div>
+            <div id="buyFooter" class="buyFooter"></div>
+            <div class="modalActions">
+                <button class="betBtn cancel" onclick="closeModal('buyModal')">Cancel</button>
+                <button class="betBtn" id="buyConfirmBtn" onclick="confirmPurchase()">Confirm purchase</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TICKET RECEIPT MODAL ===== -->
+    <div class="modalOverlay" id="receiptModal">
+        <div class="modalBox">
+            <h3>🎉 Ticket purchased</h3>
+            <div id="receiptBody"></div>
+            <button class="closeModal" onclick="closeModal('receiptModal')">Close</button>
+        </div>
+    </div>
+
+    <!-- ===== DRAW RESULT MODAL ===== -->
+    <div class="modalOverlay" id="drawModal">
+        <div class="modalBox">
+            <h3 id="drawModalTitle">Draw results</h3>
+            <div id="drawBody"></div>
+            <button class="closeModal" onclick="closeModal('drawModal')">Close</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+    <script src="/lottery/lottery.js"></script>
+</body>
+</html>
