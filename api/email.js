@@ -14,21 +14,25 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM_EMAIL = process.env.FROM_EMAIL || 'BD win777 <noreply@bdwin777.site>';
 
-// ===============================
-//  EMAIL TEMPLATES (MUST RETURN A STRING)
-// ===============================
-function generateOtpEmail(code, purpose) {
+// Small gap between sends keeps us under Resend's rate limit (10/sec)
+const SEND_GAP_MS = 200;
+const MAX_BULK = 500;
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// ===== Templates =====
+function otpTemplate(code, purpose) {
     return `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><title>OTP Code</title></head>
 <body style="margin:0;padding:0;background:#0a0c10;font-family:Arial,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0c10;padding:20px;">
 <tr><td align="center">
-<table width="100%" max-width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#161b22;border-radius:16px;border:1px solid #2a3340;padding:40px 30px;">
+<table cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#161b22;border-radius:16px;border:1px solid #2a3340;padding:40px 30px;">
 <tr><td align="center"><h1 style="color:#f5a623;font-size:28px;margin:0 0 10px;">BD win777</h1>
 <p style="color:#7c8798;font-size:14px;">Your secure gaming platform</p></td></tr>
 <tr><td style="color:#e8ecf1;text-align:center;padding:20px 0;">
@@ -46,13 +50,13 @@ function generateOtpEmail(code, purpose) {
 </body></html>`;
 }
 
-function generateVerificationEmail(name, link) {
+function verifyTemplate(name, link) {
     return `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><title>Verify Email</title></head>
 <body style="margin:0;padding:0;background:#0a0c10;font-family:Arial,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0c10;padding:20px;">
 <tr><td align="center">
-<table width="100%" max-width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#161b22;border-radius:16px;border:1px solid #2a3340;padding:40px 30px;">
+<table cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#161b22;border-radius:16px;border:1px solid #2a3340;padding:40px 30px;">
 <tr><td align="center"><h1 style="color:#f5a623;font-size:28px;margin:0 0 10px;">BD win777</h1>
 <p style="color:#7c8798;font-size:14px;">Welcome to the winning side</p></td></tr>
 <tr><td style="color:#e8ecf1;text-align:center;padding:20px 0;">
@@ -60,10 +64,10 @@ function generateVerificationEmail(name, link) {
 <p>Please verify your email address to unlock deposits, withdrawals, and full access.</p>
 </td></tr>
 <tr><td align="center" style="padding:10px 0 20px;">
-<a href="${link}" style="display:inline-block;background:#f5a623;color:#0a0c10;padding:14px 40px;border-radius:8px;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 4px 15px rgba(245,166,35,0.4);">Verify Email</a>
+<a href="${link}" style="display:inline-block;background:#f5a623;color:#0a0c10;padding:14px 40px;border-radius:8px;font-weight:700;font-size:16px;text-decoration:none;">Verify Email</a>
 </td></tr>
 <tr><td style="color:#7c8798;font-size:13px;text-align:center;padding:10px 0;">
-<p>Or copy and paste this link into your browser:</p>
+<p>Or paste this link into your browser:</p>
 <p style="word-break:break-all;background:#0f1319;padding:10px;border-radius:8px;border:1px solid #2a3340;color:#7c8798;font-size:12px;">${link}</p>
 </td></tr>
 <tr><td style="color:#7c8798;text-align:center;padding-top:20px;font-size:12px;">
@@ -74,87 +78,95 @@ function generateVerificationEmail(name, link) {
 </body></html>`;
 }
 
-// ===============================
-//  SEND EMAIL VIA RESEND
-// ===============================
-async function sendResendEmail(to, subject, html) {
-    // Log the payload to debug (will appear in Netlify function logs)
-    console.log('Sending email to:', to);
-    console.log('Subject:', subject);
-    console.log('HTML length:', html ? html.length : 0);
+// ===== Send helpers =====
+async function sendEmail(to, subject, html) {
+    if (!html || !html.trim()) throw new Error('Email body is empty');
 
-    if (!html || html.trim().length === 0) {
-        throw new Error('HTML content is empty or missing');
-    }
-
-    const payload = {
-        from: FROM_EMAIL,
-        to: to,
-        subject: subject,
-        html: html
-    };
-
-    const response = await fetch('https://api.resend.com/emails', {
+    const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${RESEND_API_KEY}`
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ from: FROM_EMAIL, to, subject, html })
     });
 
-    if (!response.ok) {
-        const text = await response.text();
-        console.error('Resend error response:', text);
-        throw new Error(`Resend error (${response.status}): ${text}`);
+    if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Resend ${res.status}: ${errText}`);
     }
-    return true;
 }
 
-// ===============================
-//  ROUTES
-// ===============================
+// Sends one email per recipient so addresses stay private.
+async function sendBulk(recipients, subject, html) {
+    let sent = 0;
+    const failed = [];
+    for (const email of recipients) {
+        try {
+            await sendEmail(email, subject, html);
+            sent++;
+            if (SEND_GAP_MS) await new Promise(r => setTimeout(r, SEND_GAP_MS));
+        } catch (e) {
+            failed.push({ email, error: e.message });
+        }
+    }
+    return { sent, failed };
+}
+
+// ===== Routes =====
 app.post('*', async (req, res) => {
     try {
-        const { action, to, code, purpose, name, uid } = req.body;
+        const { action, to, code, purpose, name, uid, subject, html } = req.body;
 
         if (action === 'sendOtp') {
             if (!to || !code || !purpose) {
-                return res.status(400).json({ error: 'Missing fields: to, code, purpose' });
+                return res.status(400).json({ error: 'Missing to, code, or purpose' });
             }
-            const html = generateOtpEmail(code, purpose);
-            if (!html) throw new Error('Failed to generate OTP HTML');
-            await sendResendEmail(to, `Your ${purpose} code for BD win777`, html);
-            return res.json({ success: true, message: 'OTP email sent' });
+            await sendEmail(to, `Your ${purpose} code for BD win777`, otpTemplate(code, purpose));
+            return res.json({ success: true });
         }
 
-        else if (action === 'sendVerification') {
+        if (action === 'sendVerification') {
             if (!to || !uid) {
-                return res.status(400).json({ error: 'Email and UID are required' });
+                return res.status(400).json({ error: 'Missing to or uid' });
             }
+
             const token = crypto.randomBytes(32).toString('hex');
-            const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
             await db.collection('emailVerifications').doc(token).set({
                 uid,
                 email: to,
                 createdAt: admin.firestore.FieldValue.serverTimestamp(),
-                expiresAt,
+                expiresAt: Date.now() + 24 * 60 * 60 * 1000,
                 verified: false
             });
 
-            const verificationLink = `https://bdwin777.site/api/verify?token=${token}`;
-            const html = generateVerificationEmail(name || 'Player', verificationLink);
-            if (!html) throw new Error('Failed to generate verification HTML');
-            await sendResendEmail(to, 'Verify your email for BD win777', html);
-            return res.json({ success: true, message: 'Verification email sent' });
+            const link = `https://bdwin777.site/api/verify?token=${token}`;
+            await sendEmail(to, 'Verify your email for BD win777', verifyTemplate(name || 'Player', link));
+            return res.json({ success: true });
         }
 
-        else {
-            return res.status(400).json({ error: 'Invalid action. Use "sendOtp" or "sendVerification"' });
+        if (action === 'sendBulk') {
+            const list = Array.isArray(to) ? to : (to ? [to] : []);
+            const recipients = [...new Set(
+                list
+                    .filter(e => typeof e === 'string' && EMAIL_RE.test(e.trim()))
+                    .map(e => e.trim())
+            )];
+
+            if (!recipients.length) return res.status(400).json({ error: 'No valid email addresses' });
+            if (!subject || !html) return res.status(400).json({ error: 'subject and html are required' });
+            if (recipients.length > MAX_BULK) {
+                return res.status(400).json({ error: `Max ${MAX_BULK} recipients per request` });
+            }
+
+            const { sent, failed } = await sendBulk(recipients, subject, html);
+            return res.json({ success: true, sent, failed, total: recipients.length });
         }
-    } catch (error) {
-        console.error('Email API error:', error.message);
-        return res.status(500).json({ error: error.message || 'Internal server error' });
+
+        return res.status(400).json({ error: 'Unknown action' });
+    } catch (e) {
+        console.error('Email API error:', e.message);
+        return res.status(500).json({ error: e.message || 'Internal error' });
     }
 });
 
