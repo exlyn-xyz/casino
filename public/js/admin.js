@@ -1139,16 +1139,16 @@ async function sendBulkEmail() {
     if (!confirm(`Send "${subject}" to ${recipients.length} recipient(s)?`)) return;
 
     try {
-        const res = await fetch('/api/send-email', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                to: recipients,
-                subject,
-                html: wrapEmailHtml(body),
-                from: 'BD win777 <noreply@bdwin777.site>'
-            })
-        });
+        const res = await fetch('/api/email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+        action: 'sendBulk',
+        to: recipients,
+        subject,
+        html: wrapEmailHtml(body)
+    })
+});
 
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const result = await res.json();
