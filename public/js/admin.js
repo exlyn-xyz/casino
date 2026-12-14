@@ -1333,14 +1333,27 @@ async function drawLotteryNow(lotteryId) {
             return;
         }
 
-        // Not enough tickets → cancel + refund
+        // ===== CANCEL PATH (not enough tickets) =====
         if (tickets.length < (lottery.minTickets || 0)) {
             await db.runTransaction(async tx => {
-                for (const t of tickets) {
-                    const uRef = db.collection('users').doc(t.uid);
-                    const uSnap = await tx.get(uRef);
-                    if (uSnap.exists) {
-                        tx.update(uRef, { balance: (uSnap.data().balance || 0) + (t.entryFee || 0) });
+                // ---- PHASE 1: ALL READS ----
+                const lotterySnap = await tx.get(ref);
+                if (!lotterySnap.exists) return;
+                const d = lotterySnap.data();
+                if (d.status === 'drawn' || d.status === 'cancelled') return;
+
+                const userRefs = tickets.map(t => db.collection('users').doc(t.uid));
+                const userSnaps = [];
+                for (const uRef of userRefs) {
+                    userSnaps.push(await tx.get(uRef));
+                }
+
+                // ---- PHASE 2: ALL WRITES ----
+                for (let i = 0; i < tickets.length; i++) {
+                    if (userSnaps[i].exists) {
+                        tx.update(userRefs[i], {
+                            balance: (userSnaps[i].data().balance || 0) + (tickets[i].entryFee || 0)
+                        });
                     }
                 }
                 tx.update(ref, {
@@ -1354,6 +1367,8 @@ async function drawLotteryNow(lotteryId) {
             return;
         }
 
+        // ===== DRAW PATH =====
+        // Compute winners outside the transaction — pure computation, no Firestore calls
         const prizeList = (lottery.prizes || []).filter(p => p.amount > 0);
         const winners = await computeWinners(
             tickets, Math.min(prizeList.length, tickets.length),
@@ -1362,13 +1377,24 @@ async function drawLotteryNow(lotteryId) {
         for (let i = 0; i < winners.length; i++) winners[i].prize = prizeList[i].amount;
 
         await db.runTransaction(async tx => {
-            const s = await tx.get(ref);
-            if (s.data().status === 'drawn' || s.data().status === 'cancelled') return;
-            for (const w of winners) {
-                const uRef = db.collection('users').doc(w.uid);
-                const uSnap = await tx.get(uRef);
-                if (uSnap.exists) {
-                    tx.update(uRef, { balance: (uSnap.data().balance || 0) + (w.prize || 0) });
+            // ---- PHASE 1: ALL READS ----
+            const lotterySnap = await tx.get(ref);
+            const d = lotterySnap.data();
+            if (d.status === 'drawn' || d.status === 'cancelled') return;
+
+            const userRefs = winners.map(w => db.collection('users').doc(w.uid));
+            const userSnaps = [];
+            for (const uRef of userRefs) {
+                userSnaps.push(await tx.get(uRef));
+            }
+
+            // ---- PHASE 2: ALL WRITES ----
+            for (let i = 0; i < winners.length; i++) {
+                const w = winners[i];
+                if (userSnaps[i].exists) {
+                    tx.update(userRefs[i], {
+                        balance: (userSnaps[i].data().balance || 0) + (w.prize || 0)
+                    });
                 }
                 tx.set(db.collection('notifications').doc(), {
                     uid: w.uid,
@@ -1392,7 +1418,6 @@ async function drawLotteryNow(lotteryId) {
         showToast('Draw failed: ' + e.message, 'error');
     }
 }
-
 async function cancelLottery(lotteryId) {
     if (!confirm('Cancel this lottery? All ticket holders will be refunded.')) return;
     try {
