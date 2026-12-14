@@ -689,4 +689,18 @@ async function sendChatMessage() {
         botDiv.innerHTML = (data.reply || 'Sorry, I could not process that.') + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
         messages.appendChild(botDiv);
     } catch (e) {
-        typingDiv.remove
+        typingDiv.remove();
+        const botDiv = document.createElement('div');
+        botDiv.className = 'chat-msg bot';
+        botDiv.innerHTML = 'Support is offline — email support@bdwin777.site' + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
+        messages.appendChild(botDiv);
+    }
+    messages.scrollTop = messages.scrollHeight;
+    btn.disabled = false;
+}
+
+document.getElementById('chatInput')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendChatMessage();
+});
+
+console.log('💸 Affiliate dashboard loaded');
