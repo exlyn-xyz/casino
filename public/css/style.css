@@ -202,7 +202,7 @@ html, body {
     gap: 6px;
     padding: 5px 12px;
     background: var(--gold-dim);
-    border: 1px solid var(--gold-line, rgba(240, 168, 40, 0.35));
+    border: 1px solid rgba(240, 168, 40, 0.35);
     border-radius: 30px;
     font-size: 11px;
     font-weight: 700;
@@ -275,77 +275,117 @@ html, body {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
+    position: relative;
+    box-shadow: var(--shadow-sm);
+}
+
+/* Gold accent line across the top — echoes the email header border */
+.authCard::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    z-index: 1;
+    pointer-events: none;
 }
 
 .authHead {
-    padding: 28px 24px 0;
+    padding: 34px 24px 22px;
     text-align: center;
 }
 
 .authHead .logoCircle {
-    width: 56px;
-    height: 56px;
+    width: 60px;
+    height: 60px;
     border-radius: 50%;
-    background: var(--gold-dim);
-    border: 1px solid rgba(240, 168, 40, 0.35);
-    color: var(--gold);
+    background: linear-gradient(135deg, #f0a828, #c98818);
+    color: #14171b;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 0 auto 14px;
-    font-size: 22px;
+    margin: 0 auto 18px;
+    font-size: 24px;
+    box-shadow: 0 6px 20px rgba(240, 168, 40, 0.3);
+    position: relative;
+}
+
+/* Dashed halo — echoes the promo code box in the email */
+.authHead .logoCircle::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    border: 1px dashed rgba(240, 168, 40, 0.4);
+    pointer-events: none;
 }
 
 .authHead h2 {
-    margin: 0 0 4px;
-    font-size: 19px;
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 800;
     color: var(--text);
+    letter-spacing: -0.3px;
 }
 
 .authHead p {
-    margin: 0 0 20px;
+    margin: 0 auto;
     font-size: 13px;
     color: var(--text-muted);
+    line-height: 1.5;
+    max-width: 340px;
 }
 
 .authTabs {
     display: flex;
-    background: var(--bg-input);
+    background: var(--bg-panel2);
     border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
 }
 
 .authTabs button {
     flex: 1;
-    padding: 14px 0;
+    padding: 13px 0;
     border: none;
     border-bottom: 2px solid transparent;
     background: transparent;
     color: var(--text-muted);
     font-weight: 700;
-    font-size: 14px;
+    font-size: 13px;
     cursor: pointer;
-    transition: color var(--transition), border-color var(--transition);
+    transition: color var(--transition), border-color var(--transition), background var(--transition);
+    font-family: inherit;
+    letter-spacing: 0.3px;
 }
 
 .authTabs button.active {
     color: var(--gold);
     border-bottom-color: var(--gold);
+    background: var(--gold-dim);
 }
 
-.authBody { padding: 22px; }
+.authTabs button:hover:not(.active) { color: var(--text); }
+
+.authBody {
+    padding: 22px 24px 24px;
+}
 
 .authGrid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: 14px;
+    margin-bottom: 16px;
 }
 
 .authField { display: grid; gap: 6px; }
+
 .authField label {
     font-size: 11px;
     color: var(--text-muted);
     text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.6px;
     font-weight: 700;
 }
 
@@ -353,25 +393,27 @@ html, body {
 
 .authField .inputWrap i.fld-icon {
     position: absolute;
-    left: 12px;
+    left: 14px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--text-muted);
     font-size: 13px;
     pointer-events: none;
+    transition: color var(--transition);
 }
 
 .authField input,
 .authField select {
     width: 100%;
-    padding: 11px 14px 11px 36px;
+    padding: 12px 14px 12px 40px;
     background: var(--bg-input);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     color: var(--text);
     font-size: 14px;
     outline: none;
-    transition: border-color var(--transition);
+    transition: border-color var(--transition), box-shadow var(--transition);
+    font-family: inherit;
 }
 
 .authField select {
@@ -380,31 +422,47 @@ html, body {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237d8794' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 14px center;
-    padding-right: 34px;
+    padding-right: 38px;
+    cursor: pointer;
 }
 
+.authField input::placeholder { color: #5a6474; }
+
 .authField input:focus,
-.authField select:focus { border-color: var(--gold); }
+.authField select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(240, 168, 40, 0.15);
+}
+
+.authField .inputWrap:focus-within i.fld-icon { color: var(--gold); }
 
 .authField .togglePw {
     position: absolute;
-    right: 10px;
+    right: 8px;
     top: 50%;
     transform: translateY(-50%);
-    background: none;
+    background: transparent;
     border: none;
     color: var(--text-muted);
     cursor: pointer;
     font-size: 13px;
-    padding: 4px;
+    padding: 8px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color var(--transition), background var(--transition);
+    font-family: inherit;
 }
 
-.authField .togglePw:hover { color: var(--text); }
+.authField .togglePw:hover {
+    color: var(--gold);
+    background: var(--gold-dim);
+}
 
 .authSubmitBtn {
     width: 100%;
-    padding: 12px 0;
-    margin-top: 8px;
+    padding: 13px 20px;
     border: none;
     border-radius: var(--radius-sm);
     background: var(--gold);
@@ -412,18 +470,38 @@ html, body {
     font-weight: 800;
     font-size: 14px;
     cursor: pointer;
-    transition: filter var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: filter var(--transition), transform var(--transition), box-shadow var(--transition);
+    box-shadow: 0 3px 0 #a67018, 0 4px 14px rgba(240, 168, 40, 0.2);
+    letter-spacing: 0.3px;
+    font-family: inherit;
 }
 
-.authSubmitBtn:hover { filter: brightness(1.05); }
-.authSubmitBtn:active { filter: brightness(0.95); }
+.authSubmitBtn:hover { filter: brightness(1.06); }
+
+.authSubmitBtn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #a67018;
+}
 
 .authFootNote {
-    margin-top: 14px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
     text-align: center;
     font-size: 12px;
     color: var(--text-muted);
     line-height: 1.6;
+}
+
+#turnstile-container {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 16px;
+    min-height: 65px;
 }
 
 /* ----- GAME GRID (kept for JS empty state) ----- */
@@ -1280,11 +1358,17 @@ html, body {
 }
 
 @media (max-width: 560px) {
-    .authGrid { grid-template-columns: 1fr; }
+    .authGrid { grid-template-columns: 1fr; gap: 12px; }
     .settingsGrid { grid-template-columns: 1fr; }
     .modalBox { padding: 18px; max-width: 95vw; }
-    .limboInfoGrid { grid-template-columns: 1fr; }
-    .limbo-input-row { flex-direction: column; }
+}
+
+@media (max-width: 520px) {
+    .authHead { padding: 28px 20px 16px; }
+    .authHead .logoCircle { width: 52px; height: 52px; font-size: 22px; }
+    .authHead .logoCircle::after { inset: -6px; }
+    .authHead h2 { font-size: 19px; }
+    .authBody { padding: 18px 20px 20px; }
 }
 
 @media (max-width: 480px) {
@@ -1295,10 +1379,6 @@ html, body {
     .bdtBadge { font-size: 10px; padding: 4px 8px; }
     .iconBtn { width: 30px; height: 30px; font-size: 12px; }
     .balance-switch button { font-size: 10px; padding: 3px 9px; }
-    .authHead { padding: 20px 16px 0; }
-    .authHead .logoCircle { width: 48px; height: 48px; font-size: 20px; }
-    .authHead h2 { font-size: 17px; }
-    .authBody { padding: 16px; }
     .gameGrid { grid-template-columns: repeat(2, 1fr); }
     .chat-box { width: calc(100vw - 32px); bottom: 64px; max-height: 420px; }
     .chat-toggle { width: 48px; height: 48px; font-size: 19px; }
