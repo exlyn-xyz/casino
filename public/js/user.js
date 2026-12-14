@@ -21,6 +21,10 @@ let activeBalance = 'main';
 let bonusSettings = { welcomeBonusEnabled: true, welcomeBonusAmount: 200, wageringRequirement: 3 };
 let rateLimit = { lastAction: 0, minInterval: 300 };
 
+// Active Firestore listeners — cleared on every auth change
+let profileUnsubscribe = null;
+let notificationsUnsubscribe = null;
+
 const AVATARS = ['🦊', '🐱', '🐶', '🐺', '🦁', '🐯', '🐮', '🐷', '🐸', '🐵', '🦄', '🐲', '🐉', '🎃', '👾', '🤖', '👻', '💀'];
 
 function fmt(n) { return Number(n).toFixed(2); }
@@ -46,12 +50,19 @@ function initFirebase() {
         db = firebase.firestore();
         firebaseReady = true;
         console.log('🔥 Firebase ready');
-        
+
         firebase.auth().onAuthStateChanged(user => {
             currentUser = user;
+
+            // Tear down previous listeners so old user's data can't leak through
+            if (profileUnsubscribe) { try { profileUnsubscribe(); } catch (e) {} profileUnsubscribe = null; }
+            if (notificationsUnsubscribe) { try { notificationsUnsubscribe(); } catch (e) {} notificationsUnsubscribe = null; }
+
             if (user) {
                 destroyTurnstile();
-                db.collection('users').doc(user.uid).onSnapshot(snap => {
+
+                // Profile — live updates
+                profileUnsubscribe = db.collection('users').doc(user.uid).onSnapshot(snap => {
                     if (snap.exists) {
                         const data = snap.data();
                         currentProfile = () => data;
@@ -62,7 +73,21 @@ function initFirebase() {
                         loadMyRequests();
                     }
                 });
+
+                // Notifications — live updates so broadcasts land instantly
+                notificationsUnsubscribe = db.collection('notifications')
+                    .where('uid', '==', user.uid)
+                    .onSnapshot(snap => {
+                        userNotifications = snap.docs
+                            .map(d => ({ id: d.id, ...d.data() }))
+                            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                        renderNotifications();
+                        updateNotifBadge();
+                    }, err => console.warn('Notifications listener:', err));
             } else {
+                userNotifications = [];
+                renderNotifications();
+                updateNotifBadge();
                 currentProfile = () => null;
                 refreshHeader();
                 renderLobby();
@@ -879,8 +904,10 @@ function updateNotifBadge() {
 
 function markAllRead() {
     if (!db || !currentUser) return;
+    const unread = userNotifications.filter(n => !n.read);
+    if (!unread.length) { showToast('Nothing to mark as read', 'info'); return; }
     const batch = db.batch();
-    userNotifications.filter(n => !n.read).forEach(n => batch.update(db.collection('notifications').doc(n.id), { read: true }));
+    unread.forEach(n => batch.update(db.collection('notifications').doc(n.id), { read: true }));
     batch.commit().then(() => {
         userNotifications.forEach(n => n.read = true);
         renderNotifications();
@@ -891,6 +918,7 @@ function markAllRead() {
 
 function deleteAllNotifications() {
     if (!db || !currentUser) return;
+    if (!userNotifications.length) { showToast('No notifications to delete', 'info'); return; }
     if (!confirm('Delete all notifications?')) return;
     const batch = db.batch();
     userNotifications.forEach(n => batch.delete(db.collection('notifications').doc(n.id)));
@@ -1067,6 +1095,61 @@ function renderFairLog() {
     ).join('');
 }
 
+// ===== ANNOUNCEMENT BAR =====
+// Live banner set by admin (settings/announcement). Shows to guests and players,
+// auto-invalidates dismissal when the admin saves a new version.
+function initAnnouncement() {
+    if (!firebaseReady || !db) {
+        setTimeout(initAnnouncement, 400);
+        return;
+    }
+
+    db.collection('settings').doc('announcement').onSnapshot(snap => {
+        const el = document.getElementById('announcementBar');
+        if (!el) return;
+
+        if (!snap.exists || !snap.data().text) {
+            el.style.display = 'none';
+            el.innerHTML = '';
+            return;
+        }
+
+        const d = snap.data();
+        const version = d.updatedAt || 0;
+
+        let dismissed = false;
+        try { dismissed = sessionStorage.getItem('announceDismissed_' + version) === '1'; } catch (e) {}
+
+        if (dismissed) {
+            el.style.display = 'none';
+            return;
+        }
+
+        el.innerHTML = '';
+        const span = document.createElement('span');
+        span.textContent = d.text;
+        el.appendChild(span);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '✕';
+        btn.setAttribute('aria-label', 'Dismiss');
+        btn.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:inherit;font-size:15px;cursor:pointer;opacity:0.65;padding:2px 6px;';
+        btn.onclick = () => dismissAnnouncement(version);
+        el.appendChild(btn);
+
+        el.style.background = d.bg || '#f5a623';
+        el.style.color = d.color || '#111';
+        el.style.display = 'flex';
+    }, err => console.warn('Announcement listener:', err));
+}
+
+function dismissAnnouncement(version) {
+    const el = document.getElementById('announcementBar');
+    if (el) el.style.display = 'none';
+    try { sessionStorage.setItem('announceDismissed_' + version, '1'); } catch (e) {}
+}
+
 // ===== WELCOME BANNER =====
 function initWelcomeBanner() {
     try { if (sessionStorage.getItem('welcomeBannerDismissed') === '1') return; } catch (e) {}
@@ -1084,6 +1167,7 @@ function dismissWelcomeBanner() {
 renderLobby();
 refreshHeader();
 initFirebase();
+initAnnouncement();
 initWelcomeBanner();
 
 console.log('✅ BD win777 loaded successfully (games removed)!');
