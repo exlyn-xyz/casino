@@ -495,6 +495,28 @@
                                 <div id="payoutReportStatus" class="status-msg"></div>
                             </div>
 
+                            <!-- Payment Methods -->
+                            <div class="setting-card">
+                                <h3>Payment Methods</h3>
+                                <div class="hostNote" style="margin-bottom:10px;">Set the merchant numbers users will send deposits to.</div>
+                                <div id="paymentMethodsForm"></div>
+                                <button class="save-btn" onclick="savePaymentMethods()"><i class="fas fa-save"></i> Save Payment Methods</button>
+                                <div id="paymentMethodsStatus" class="status-msg"></div>
+                            </div>
+
+                            <!-- Maintenance Mode -->
+                            <div class="setting-card">
+                                <h3>Maintenance Mode</h3>
+                                <div class="hostNote" style="margin-bottom:10px;">When enabled, players see a maintenance overlay. Admins keep full access.</div>
+                                <div class="setting-row"><span>Enable maintenance</span><div class="toggle" id="toggleMaintenance" onclick="toggleMaintenanceSetting()"><div class="knob"></div></div></div>
+                                <div class="setting-field">
+                                    <label>Message shown to players</label>
+                                    <textarea id="maintenanceMessage" rows="3" placeholder="We are performing scheduled maintenance. Please check back shortly." style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);resize:vertical;font-family:inherit;"></textarea>
+                                </div>
+                                <button class="save-btn" onclick="saveMaintenance()"><i class="fas fa-save"></i> Save Maintenance Settings</button>
+                                <div id="maintenanceStatus" class="status-msg"></div>
+                            </div>
+
                         </div>
                     </section>
 
