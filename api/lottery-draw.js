@@ -47,7 +47,7 @@ async function attemptDraw(lotteryId, lottery) {
     const tickets = ticketsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
     const lotteryRef = db.collection('lotteries').doc(lotteryId);
 
-    // ===== CANCEL PATH — not enough tickets =====
+    // ===== CANCEL PATH =====
     if (tickets.length < (lottery.minTickets || 0)) {
         await db.runTransaction(async tx => {
             // Phase 1: reads
@@ -56,20 +56,31 @@ async function attemptDraw(lotteryId, lottery) {
             const d = snap.data();
             if (d.status === 'drawn' || d.status === 'cancelled') return;
 
-            const userRefs = tickets.map(t => db.collection('users').doc(t.uid));
-            const userSnaps = [];
-            for (const uRef of userRefs) {
-                userSnaps.push(await tx.get(uRef));
+            const uniqueUids = [...new Set(tickets.map(t => t.uid))];
+            const userRefs = new Map();
+            const userSnaps = new Map();
+            for (const uid of uniqueUids) {
+                const uRef = db.collection('users').doc(uid);
+                const uSnap = await tx.get(uRef);
+                userRefs.set(uid, uRef);
+                userSnaps.set(uid, uSnap);
             }
 
             // Phase 2: writes
-            for (let i = 0; i < tickets.length; i++) {
-                if (userSnaps[i].exists) {
-                    tx.update(userRefs[i], {
-                        balance: (userSnaps[i].data().balance || 0) + (tickets[i].entryFee || 0)
+            // Sum refunds per user
+            const refundsByUid = new Map();
+            for (const t of tickets) {
+                refundsByUid.set(t.uid, (refundsByUid.get(t.uid) || 0) + (t.entryFee || 0));
+            }
+            for (const [uid, totalRefund] of refundsByUid) {
+                const uSnap = userSnaps.get(uid);
+                if (uSnap && uSnap.exists) {
+                    tx.update(userRefs.get(uid), {
+                        balance: (uSnap.data().balance || 0) + totalRefund
                     });
                 }
             }
+
             tx.update(lotteryRef, {
                 status: 'cancelled',
                 cancelledAt: Date.now(),
@@ -80,7 +91,6 @@ async function attemptDraw(lotteryId, lottery) {
     }
 
     // ===== DRAW PATH =====
-    // Compute winners outside the transaction — pure computation
     const prizeList = (lottery.prizes || []).filter(p => p.amount > 0);
     const winners = await selectWinners(
         tickets,
@@ -98,20 +108,33 @@ async function attemptDraw(lotteryId, lottery) {
         const d = snap.data();
         if (d.status === 'drawn' || d.status === 'cancelled') return;
 
-        const userRefs = winners.map(w => db.collection('users').doc(w.uid));
-        const userSnaps = [];
-        for (const uRef of userRefs) {
-            userSnaps.push(await tx.get(uRef));
+        const uniqueUids = [...new Set(winners.map(w => w.uid))];
+        const userRefs = new Map();
+        const userSnaps = new Map();
+        for (const uid of uniqueUids) {
+            const uRef = db.collection('users').doc(uid);
+            const uSnap = await tx.get(uRef);
+            userRefs.set(uid, uRef);
+            userSnaps.set(uid, uSnap);
         }
 
         // Phase 2: writes
-        for (let i = 0; i < winners.length; i++) {
-            const w = winners[i];
-            if (userSnaps[i].exists) {
-                tx.update(userRefs[i], {
-                    balance: (userSnaps[i].data().balance || 0) + (w.prize || 0)
+        // Sum all prizes per user
+        const prizesByUid = new Map();
+        for (const w of winners) {
+            prizesByUid.set(w.uid, (prizesByUid.get(w.uid) || 0) + (w.prize || 0));
+        }
+        for (const [uid, totalPrize] of prizesByUid) {
+            const uSnap = userSnaps.get(uid);
+            if (uSnap && uSnap.exists) {
+                tx.update(userRefs.get(uid), {
+                    balance: (uSnap.data().balance || 0) + totalPrize
                 });
             }
+        }
+
+        // One notification per winning ticket
+        for (const w of winners) {
             tx.set(db.collection('notifications').doc(), {
                 uid: w.uid,
                 message: `🎉 You won ${w.prize.toFixed(2)} ৳ (place #${w.place}) in "${lottery.title}"!`,
@@ -120,6 +143,7 @@ async function attemptDraw(lotteryId, lottery) {
                 read: false
             });
         }
+
         tx.update(lotteryRef, {
             status: 'drawn',
             drawnAt: Date.now(),
