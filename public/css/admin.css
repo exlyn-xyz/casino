@@ -570,7 +570,8 @@ html, body {
 .request-card .actions .deny:hover { filter: brightness(1.15); }
 
 /* ----- Settings ----- */
-.settings-grid {
+.settings-grid,
+.settingsGrid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: 16px;
@@ -684,93 +685,6 @@ html, body {
     font-size: 12px;
     color: var(--green);
 }
-
-/* ----- Game list ----- */
-.game-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 9px 12px;
-    margin-bottom: 4px;
-    background: var(--bg-panel2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-}
-.game-item .info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-.game-item .info .icon   { font-size: 18px; }
-.game-item .info .status { font-size: 11px; font-weight: 700; }
-.game-item .info .status.enabled  { color: var(--green); }
-.game-item .info .status.disabled { color: var(--red); }
-
-.game-item .actions button {
-    padding: 5px 10px;
-    background: #26303c;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color var(--transition), color var(--transition);
-}
-.game-item .actions button:hover {
-    border-color: var(--gold);
-    color: var(--gold);
-}
-.game-item .actions .enable  { background: var(--green-dark); border-color: var(--green-dark); }
-.game-item .actions .disable,
-.game-item .actions .remove  { background: var(--red-dark);   border-color: var(--red-dark); }
-
-.add-game {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-}
-.add-game input {
-    flex: 1;
-    min-width: 100px;
-    padding: 8px 10px;
-    background: var(--bg-input);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    font-size: 13px;
-    outline: none;
-    transition: border-color var(--transition);
-}
-.add-game input:focus { border-color: var(--gold); }
-.add-game .add-btn {
-    width: auto;
-    margin-top: 0;
-    padding: 8px 20px;
-}
-
-/* ----- Broadcast ----- */
-.broadcast-box select,
-.broadcast-box textarea {
-    width: 100%;
-    margin-bottom: 8px;
-    padding: 9px 10px;
-    background: var(--bg-input);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    font-size: 13px;
-    outline: none;
-    transition: border-color var(--transition);
-}
-.broadcast-box textarea {
-    min-height: 100px;
-    resize: vertical;
-}
-.broadcast-box select:focus,
-.broadcast-box textarea:focus { border-color: var(--gold); }
 
 /* ----- Modals ----- */
 .modal {
@@ -898,6 +812,41 @@ html, body {
     border-color: var(--red-dark);
 }
 
+/* ----- Lottery admin ----- */
+.lotteryAdminRow {
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+.lotteryAdminRow .lar-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+.lotteryAdminRow .email {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+/* Progress bar — shared across lottery rows */
+.progress {
+    height: 5px;
+    background: var(--bg-input);
+    border-radius: 6px;
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), #d4861a);
+    transition: width 300ms ease;
+}
+
 /* ----- System ----- */
 .system-status-item {
     display: flex;
@@ -977,9 +926,10 @@ html, body {
 
     .admin-content { padding: 16px; }
 
-    .stats-grid   { grid-template-columns: repeat(2, 1fr); }
-    .settings-grid { grid-template-columns: 1fr; }
-    .charts-row   { grid-template-columns: 1fr; }
+    .stats-grid    { grid-template-columns: repeat(2, 1fr); }
+    .settings-grid,
+    .settingsGrid  { grid-template-columns: 1fr; }
+    .charts-row    { grid-template-columns: 1fr; }
 
     .header-left h1 { font-size: 14px; }
     .header-right #adminUser { font-size: 12px; }
