@@ -964,16 +964,185 @@ function deleteAllNotifications() {
 }
 
 // ===== FOOTER PAGES =====
+// ===== FOOTER PAGES — real content =====
+const FOOTER_CONTENT = {
+    terms: `
+        <p><em>Last updated: January 2026</em></p>
+
+        <h4>1. Acceptance of Terms</h4>
+        <p>By accessing or using BD win777 ("the Site"), you agree to be bound by these Terms of Service. If you do not agree, please stop using the Site immediately.</p>
+
+        <h4>2. Eligibility</h4>
+        <p>You must be at least <strong>18 years old</strong> and legally permitted to participate in online lottery / gaming activities in your jurisdiction. It is your responsibility to check your local laws. BD win777 reserves the right to request proof of age at any time and to close accounts that violate this rule.</p>
+
+        <h4>3. Your Account</h4>
+        <p>You are responsible for maintaining the confidentiality of your login credentials and for all activity that occurs under your account. If you suspect unauthorised access, contact support immediately. BD win777 is not liable for losses caused by your failure to keep your credentials secure.</p>
+
+        <h4>4. Deposits & Withdrawals</h4>
+        <p>Deposits are processed manually after our team verifies your transaction reference. Withdrawals require email verification and are subject to our review. We reserve the right to request identity documents (KYC) before any withdrawal is released.</p>
+        <p>Minimum deposit: <strong>200 ৳</strong>. Minimum withdrawal: <strong>1,000 ৳</strong>.</p>
+
+        <h4>5. Lottery Rules</h4>
+        <p>Each lottery publishes its entry fee, prize structure, pool size, minimum ticket count, and draw time before sales open. Winners are selected by a provably-fair process (SHA-256 committed seed + HMAC-SHA256 winner selection). All results are verifiable after the draw by clicking "Re-verify this draw" on any drawn lottery.</p>
+        <p>If fewer than the minimum number of tickets are sold, the lottery is automatically cancelled and all entry fees are refunded to the original balance within minutes.</p>
+
+        <h4>6. Prohibited Conduct</h4>
+        <p>The following are strictly prohibited and result in permanent account closure:</p>
+        <ul>
+            <li>Using multiple accounts to claim multiple welcome bonuses or free tickets</li>
+            <li>Any attempt to exploit bugs, manipulate outcomes, or interfere with the fairness engine</li>
+            <li>Fraudulent deposits or chargebacks</li>
+            <li>Harassment of staff or other players</li>
+        </ul>
+
+        <h4>7. Termination</h4>
+        <p>BD win777 reserves the right to suspend, freeze, or terminate any account at any time, with or without notice, for violations of these Terms. Balance held in a terminated account may be forfeited if the violation is confirmed.</p>
+
+        <h4>8. Limitation of Liability</h4>
+        <p>BD win777 is provided on an "as is" basis. We are not liable for service interruptions, technical failures, or losses caused by events outside our reasonable control. Our maximum liability to you is limited to the balance held in your account at the time a dispute arises.</p>
+
+        <h4>9. Changes to Terms</h4>
+        <p>We may update these Terms from time to time. Continued use of the Site after changes are posted constitutes acceptance of the new Terms.</p>
+
+        <h4>10. Contact</h4>
+        <p>Questions? Email <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a>.</p>
+    `,
+
+    faq: `
+        <p>Quick answers to the most common questions.</p>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How do I create an account?</summary>
+            <p style="padding:6px 0 10px 14px;color:var(--text-muted);">Click "Register" on the homepage. Choose a username, enter your email, pick a password, and confirm. You'll receive a verification link by email — click it to unlock deposits and withdrawals.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How do I deposit?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Open the wallet icon at the top. Choose Bkash, Nagad, or Rocket. Send the exact amount to the merchant number shown, then paste the transaction ID into the form and submit. Our team verifies deposits usually within a few minutes.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How long do withdrawals take?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Withdrawals are processed manually. Most are completed within a few hours. Large first-time withdrawals may require identity verification (KYC) before release.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">Why do I need to verify my email?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Email verification confirms the account is really yours and is required before any deposit or withdrawal. It's how we prevent account hijacking and fake accounts.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How is the lottery drawn? Is it fair?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Yes. When a lottery is created, we generate a secret server seed and publish its SHA-256 hash immediately. At draw time we reveal the seed and use HMAC-SHA256(seed, "lotteryId:nonce:place") to select each winner. Anyone can verify: hash the revealed seed → must match the published hash; re-run the HMAC → must produce the same winner. Click "Re-verify this draw" on any drawn lottery to check.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">What is a "secret number" and what happens if I forget it?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Your secret number is a private 6-digit code shown on your ticket. It's for your reference only. If you win, the payout is automatic — you don't need the secret number to receive it. Keep it safe anyway; it proves the ticket was yours if there's ever a dispute.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">Can I buy multiple tickets in one lottery?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Yes — buy as many as you like, subject to the pool size. Each ticket gets its own pool number and secret code. Multiple tickets from the same user can win multiple places.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">What's a "free ticket" lottery?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Some lotteries are marked FREE — no balance charge. You can claim one ticket per free lottery. Prizes are fixed by admin and paid the same way as paid draws.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">What happens if a lottery is cancelled?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">If fewer tickets than the minimum are sold by draw time, the lottery is cancelled and every ticket holder is refunded the full entry fee to their balance automatically.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How do I earn referral bonuses?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Share your referral link (Settings → Your referral code). When a friend signs up with your code and makes their first deposit, you earn a commission on it. Later deposits from the same friend earn recurring commission. Track everything from the Affiliate tab.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">What are the minimum amounts?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Minimum deposit: 200 ৳. Minimum withdrawal: 1,000 ৳. Minimum lottery entry: varies by lottery — usually 20 ৳ or higher.</p>
+        </details>
+
+        <details style="margin-bottom:10px;">
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How do I contact support?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Use the chat button in the bottom-right corner — a support agent will reply. Or email <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a>.</p>
+        </details>
+    `,
+
+    responsible: `
+        <p>Gambling is entertainment — not a way to make money. Please play with money you can afford to lose, and never chase losses.</p>
+
+        <h4>Play Responsibly</h4>
+        <ul style="padding-left:20px;line-height:1.9;">
+            <li>Set a budget before you play, and stick to it.</li>
+            <li>Never gamble with money you need for essentials.</li>
+            <li>Take frequent breaks — don't play when you're upset, tired, or intoxicated.</li>
+            <li>Treat losses as the cost of entertainment, not as a debt to recover.</li>
+            <li>Don't gamble to solve financial problems.</li>
+        </ul>
+
+        <h4>Warning Signs</h4>
+        <p>Stop and seek help if you notice any of these:</p>
+        <ul style="padding-left:20px;line-height:1.9;">
+            <li>You gamble longer than you intended.</li>
+            <li>You lie about how much time or money you spend.</li>
+            <li>You borrow money to gamble.</li>
+            <li>Gambling causes problems at work or in relationships.</li>
+            <li>You feel anxious or irritable when not gambling.</li>
+        </ul>
+
+        <h4>Tools Available On Your Account</h4>
+        <p>Contact support at any time to:</p>
+        <ul style="padding-left:20px;line-height:1.9;">
+            <li>Request a temporary account freeze (24h, 7 days, or 30 days)</li>
+            <li>Request a permanent self-exclusion</li>
+            <li>Set a daily deposit limit</li>
+        </ul>
+
+        <h4>Get Help</h4>
+        <p>Free, confidential support is available from:</p>
+        <ul style="padding-left:20px;line-height:1.9;">
+            <li><strong>Gambling Therapy</strong> — <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold);">gamblingtherapy.org</a></li>
+            <li><strong>Gamblers Anonymous</strong> — <a href="https://www.gamblersanonymous.org" target="_blank" rel="noopener" style="color:var(--gold);">gamblersanonymous.org</a></li>
+            <li><strong>Your local helpline</strong> — search "gambling helpline" in your country</li>
+        </ul>
+
+        <h4>Our Commitment</h4>
+        <p>BD win777 is strictly 18+. We reserve the right to refuse service to anyone we believe may be at risk of problem gambling. If you feel your gaming has become a problem, please contact us at <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a> and we will help you close or pause your account.</p>
+    `,
+
+    licence: `
+        <h4>Fair Play</h4>
+        <p>Every lottery on BD win777 uses a <strong>provably-fair</strong> draw process. When a lottery is created, we generate a random server seed and publish its SHA-256 hash immediately. At draw time we reveal the seed and use HMAC-SHA256 to select winners. Anyone can independently verify both the hash commitment and the winner selection — no trust in us is required.</p>
+        <p>Click "Re-verify this draw" on any drawn lottery to confirm the outcome.</p>
+
+        <h4>Data Protection</h4>
+        <p>Your account data is stored in Google Firebase (Firestore). All connections are encrypted over HTTPS/TLS. Sensitive fields (role, status, balance) are locked by Firestore security rules and cannot be modified by your client — only by our server-side functions.</p>
+        <p>We do not sell your personal data. Email addresses are used only for verification, withdrawals, and important account notifications.</p>
+
+        <h4>Complaints</h4>
+        <p>If you have a complaint about a draw result, a deposit, or a withdrawal, contact <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a> within 30 days of the incident with your account details. We aim to respond to every complaint within 48 hours.</p>
+
+        <h4>Age Verification</h4>
+        <p>You must be 18 or older to use BD win777. We may request identity documents at any time to confirm your age. Accounts found to belong to minors will be closed and any balance forfeited.</p>
+
+        <h4>Licensing Statement</h4>
+        <p>BD win777 operates under the laws of the jurisdiction where it is registered. It is your responsibility to confirm that using the site is legal in your country before registering. We are not liable for users who access the site from prohibited jurisdictions.</p>
+    `
+};
+
 function openFooterPage(page) {
-    const titles = { terms: 'Terms of Service', faq: 'Frequently Asked Questions', responsible: 'Responsible Gaming', licence: 'Licence & Regulation' };
+    const titles = {
+        terms: 'Terms of Service',
+        faq: 'Frequently Asked Questions',
+        responsible: 'Responsible Gaming',
+        licence: 'Licence & Fair Play'
+    };
     document.getElementById('footerPageTitle').textContent = titles[page] || 'Page';
-    document.getElementById('footerPageContent').innerHTML = `
-        <div class="coming-soon">
-            <i class="fa-solid fa-file-lines"></i>
-            <p>This page is coming soon.</p>
-            <p style="font-size:12px;color:var(--text-muted);">Please check back later.</p>
-        </div>
-    `;
+    document.getElementById('footerPageContent').innerHTML = FOOTER_CONTENT[page] || '<p>Page not found.</p>';
     openModal('footerPageModal');
 }
 
