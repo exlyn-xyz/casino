@@ -454,6 +454,226 @@
     border-radius: var(--radius-sm);
 }
 
+/* ===== Tier badge ===== */
+.aff-hero-left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.aff-hero-right {
+    flex: 1;
+    min-width: 200px;
+    max-width: 320px;
+}
+.aff-tier-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border: 1px solid;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+.aff-tier-badge i {
+    font-size: 14px;
+}
+.aff-tier-badge #tierIcon {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.aff-tier-progress-text {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    text-align: right;
+}
+.aff-tier-progress-bar {
+    height: 6px;
+    background: var(--bg-input);
+    border-radius: 6px;
+    overflow: hidden;
+}
+.aff-tier-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), #d4861a);
+    transition: width 500ms ease;
+}
+
+/* ===== Promo codes section ===== */
+.aff-promo-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+.aff-promo-count {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-left: 6px;
+}
+
+.aff-promo-card {
+    padding: 14px;
+    margin-bottom: 10px;
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    transition: border-color var(--transition);
+}
+.aff-promo-card:hover { border-color: #3a4453; }
+.aff-promo-card.primary {
+    border-color: rgba(240, 168, 40, 0.35);
+    background: linear-gradient(135deg, rgba(240, 168, 40, 0.04), var(--bg-panel2));
+}
+
+.aff-promo-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+.aff-promo-code-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.aff-promo-code {
+    font-size: 17px;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+}
+.aff-promo-badge {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    background: var(--gold);
+    color: #14171b;
+    text-transform: uppercase;
+}
+.aff-promo-badge.inactive {
+    background: var(--red-dark);
+    color: #fff;
+}
+.aff-promo-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.aff-promo-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.aff-promo-stat {
+    padding: 8px 6px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+}
+.aff-promo-stat .n {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+.aff-promo-stat .l {
+    font-size: 9px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+    font-weight: 700;
+}
+
+.aff-promo-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.aff-promo-url {
+    flex: 1;
+    min-width: 120px;
+    padding: 7px 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    outline: none;
+    cursor: pointer;
+}
+.aff-promo-url:focus { border-color: var(--gold); }
+
+.aff-copy-btn.small {
+    padding: 6px 10px;
+    font-size: 11px;
+    min-width: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.aff-copy-btn.small.danger {
+    background: var(--red-dark);
+    color: #fff;
+}
+.aff-copy-btn.small.danger:hover {
+    filter: brightness(1.15);
+}
+
+/* ===== Commission code badge ===== */
+.aff-comm-code {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    background: rgba(240, 168, 40, 0.12);
+    border: 1px solid rgba(240, 168, 40, 0.3);
+    border-radius: 5px;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+/* ===== Responsive tweaks ===== */
+@media (max-width: 640px) {
+    .aff-hero-right {
+        max-width: 100%;
+        width: 100%;
+    }
+    .aff-promo-stats {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .aff-promo-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .aff-promo-url {
+        width: 100%;
+    }
+    .aff-promo-actions button {
+        width: 100%;
+    }
+   }
 /* ===== Responsive ===== */
 @media (max-width: 768px) {
     .aff-stats { grid-template-columns: repeat(2, 1fr); }
