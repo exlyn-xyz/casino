@@ -528,15 +528,13 @@ async function resolveRequest(id, approve) {
     const reqRef = db.collection('requests').doc(id);
     try {
         await db.runTransaction(async (tx) => {
+            // ===================================================
+            //  PHASE 1: ALL READS
+            // ===================================================
             const reqSnap = await tx.get(reqRef);
             if (!reqSnap.exists) return;
             const r = reqSnap.data();
             if (r.status !== 'pending') return;
-
-            if (!approve) {
-                tx.update(reqRef, { status: 'denied', resolvedAt: Date.now() });
-                return;
-            }
 
             const userRef = db.collection('users').doc(r.uid);
             const userSnap = await tx.get(userRef);
@@ -545,6 +543,38 @@ async function resolveRequest(id, approve) {
                 return;
             }
             const depositor = userSnap.data();
+
+            // Pre-read referral/affiliate docs if the deposit path might use them.
+            // We read these unconditionally when a deposit has a referredBy so
+            // we don't need any tx.get() later in the write phase.
+            let settingsSnap = null;
+            let refRef = null, refSnap = null;
+            let affRef = null, affSnap = null;
+
+            if (approve && r.type === 'deposit' && depositor.referredBy) {
+                settingsSnap = await tx.get(db.collection('settings').doc('global'));
+
+                // Referrer (recurring-deposit bonus) — needed when this is NOT
+                // the referral's first processed deposit (per the existing flag logic)
+                const isFirstDeposit = !depositor.referralBonusAwarded;
+                if (adminState.adminSettings.referralEnabled && !isFirstDeposit) {
+                    refRef = db.collection('users').doc(depositor.referredBy);
+                    refSnap = await tx.get(refRef);
+                }
+
+                // Affiliate doc for commission payout
+                affRef = db.collection('affiliates').doc(depositor.referredBy);
+                affSnap = await tx.get(affRef);
+            }
+
+            // ===================================================
+            //  PHASE 2: ALL WRITES
+            // ===================================================
+            if (!approve) {
+                tx.update(reqRef, { status: 'denied', resolvedAt: Date.now() });
+                return;
+            }
+
             const bal = depositor.balance || 0;
 
             if (r.type === 'deposit') {
@@ -560,13 +590,12 @@ async function resolveRequest(id, approve) {
                     );
                 }
 
-                if (adminState.adminSettings.referralEnabled && depositor.referredBy && !isFirstDeposit) {
-                    const refRef = db.collection('users').doc(depositor.referredBy);
-                    const refSnap = await tx.get(refRef);
-                    if (refSnap.exists) {
-                        const refBonus = r.amount * ((adminState.adminSettings.referralBonusPercent || 30) / 100);
-                        tx.update(refRef, { balance: (refSnap.data().balance || 0) + refBonus });
-                    }
+                // Referral bonus for recurring deposits
+                if (refRef && refSnap && refSnap.exists) {
+                    const refBonus = r.amount * ((adminState.adminSettings.referralBonusPercent || 30) / 100);
+                    tx.update(refRef, { balance: (refSnap.data().balance || 0) + refBonus });
+                }
+                if (refRef) {
                     tx.update(userRef, { referralBonusAwarded: true });
                 }
 
@@ -577,9 +606,8 @@ async function resolveRequest(id, approve) {
                 tx.update(userRef, { balance: bal + r.amount });
                 tx.update(reqRef, { status: 'approved', resolvedAt: Date.now() });
 
-                // Affiliate commission
-                if (depositor.referredBy) {
-                    const settingsSnap = await tx.get(db.collection('settings').doc('global'));
+                // Affiliate commission — settings + affiliate doc already read in phase 1
+                if (affRef && settingsSnap) {
                     let firstPct = 50, recurPct = 20;
                     if (settingsSnap.exists) {
                         const s = settingsSnap.data();
@@ -590,8 +618,6 @@ async function resolveRequest(id, approve) {
                     const commissionAmount = r.amount * (commissionPct / 100);
 
                     if (commissionAmount > 0) {
-                        const affRef = db.collection('affiliates').doc(depositor.referredBy);
-                        const affSnap = await tx.get(affRef);
                         const affData = affSnap.exists ? affSnap.data() : {
                             uid: depositor.referredBy,
                             totalEarnings: 0,
@@ -617,6 +643,7 @@ async function resolveRequest(id, approve) {
                     }
                 }
             } else {
+                // Withdrawal
                 if (bal < r.amount) {
                     tx.update(reqRef, { status: 'denied', resolvedAt: Date.now() });
                     return;
@@ -636,7 +663,6 @@ async function resolveRequest(id, approve) {
         showToast('Could not resolve: ' + e.message, 'error');
     }
 }
-
 // ============================================================
 //  SETTINGS
 // ============================================================
