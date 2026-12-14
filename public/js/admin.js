@@ -1430,11 +1430,23 @@ async function cancelLottery(lotteryId) {
         const tickets = ticketsSnap.docs.map(d => d.data());
 
         await db.runTransaction(async tx => {
-            for (const t of tickets) {
-                const uRef = db.collection('users').doc(t.uid);
-                const uSnap = await tx.get(uRef);
-                if (uSnap.exists) {
-                    tx.update(uRef, { balance: (uSnap.data().balance || 0) + (t.entryFee || 0) });
+            // ---- PHASE 1: ALL READS ----
+            const lotterySnap = await tx.get(ref);
+            if (!lotterySnap.exists) return;
+            if (lotterySnap.data().status !== 'open') return;
+
+            const userRefs = tickets.map(t => db.collection('users').doc(t.uid));
+            const userSnaps = [];
+            for (const uRef of userRefs) {
+                userSnaps.push(await tx.get(uRef));
+            }
+
+            // ---- PHASE 2: ALL WRITES ----
+            for (let i = 0; i < tickets.length; i++) {
+                if (userSnaps[i].exists) {
+                    tx.update(userRefs[i], {
+                        balance: (userSnaps[i].data().balance || 0) + (tickets[i].entryFee || 0)
+                    });
                 }
             }
             tx.update(ref, {
@@ -1451,7 +1463,6 @@ async function cancelLottery(lotteryId) {
         showToast('Could not cancel: ' + e.message, 'error');
     }
 }
-
 async function deleteLottery(lotteryId) {
     if (!confirm('Permanently delete this lottery and its ticket records?')) return;
     try {
