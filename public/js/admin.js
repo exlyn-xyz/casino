@@ -1359,29 +1359,41 @@ async function drawLotteryNow(lotteryId) {
             return;
         }
 
-        // ===== CANCEL PATH (not enough tickets) =====
+        // ===== CANCEL PATH — not enough tickets =====
         if (tickets.length < (lottery.minTickets || 0)) {
             await db.runTransaction(async tx => {
-                // ---- PHASE 1: ALL READS ----
+                // Phase 1: reads
                 const lotterySnap = await tx.get(ref);
                 if (!lotterySnap.exists) return;
                 const d = lotterySnap.data();
                 if (d.status === 'drawn' || d.status === 'cancelled') return;
 
-                const userRefs = tickets.map(t => db.collection('users').doc(t.uid));
-                const userSnaps = [];
-                for (const uRef of userRefs) {
-                    userSnaps.push(await tx.get(uRef));
+                // Read each unique user doc exactly once
+                const uniqueUids = [...new Set(tickets.map(t => t.uid))];
+                const userRefs = new Map();
+                const userSnaps = new Map();
+                for (const uid of uniqueUids) {
+                    const uRef = db.collection('users').doc(uid);
+                    const uSnap = await tx.get(uRef);
+                    userRefs.set(uid, uRef);
+                    userSnaps.set(uid, uSnap);
                 }
 
-                // ---- PHASE 2: ALL WRITES ----
-                for (let i = 0; i < tickets.length; i++) {
-                    if (userSnaps[i].exists) {
-                        tx.update(userRefs[i], {
-                            balance: (userSnaps[i].data().balance || 0) + (tickets[i].entryFee || 0)
+                // Phase 2: writes
+                // Sum refunds per user
+                const refundsByUid = new Map();
+                for (const t of tickets) {
+                    refundsByUid.set(t.uid, (refundsByUid.get(t.uid) || 0) + (t.entryFee || 0));
+                }
+                for (const [uid, totalRefund] of refundsByUid) {
+                    const uSnap = userSnaps.get(uid);
+                    if (uSnap && uSnap.exists) {
+                        tx.update(userRefs.get(uid), {
+                            balance: (uSnap.data().balance || 0) + totalRefund
                         });
                     }
                 }
+
                 tx.update(ref, {
                     status: 'cancelled',
                     cancelledAt: Date.now(),
@@ -1394,7 +1406,7 @@ async function drawLotteryNow(lotteryId) {
         }
 
         // ===== DRAW PATH =====
-        // Compute winners outside the transaction — pure computation, no Firestore calls
+        // Compute winners outside the transaction
         const prizeList = (lottery.prizes || []).filter(p => p.amount > 0);
         const winners = await computeWinners(
             tickets, Math.min(prizeList.length, tickets.length),
@@ -1403,31 +1415,45 @@ async function drawLotteryNow(lotteryId) {
         for (let i = 0; i < winners.length; i++) winners[i].prize = prizeList[i].amount;
 
         await db.runTransaction(async tx => {
-            // ---- PHASE 1: ALL READS ----
+            // Phase 1: reads
             const lotterySnap = await tx.get(ref);
             const d = lotterySnap.data();
             if (d.status === 'drawn' || d.status === 'cancelled') return;
 
-            const userRefs = winners.map(w => db.collection('users').doc(w.uid));
-            const userSnaps = [];
-            for (const uRef of userRefs) {
-                userSnaps.push(await tx.get(uRef));
+            const uniqueUids = [...new Set(winners.map(w => w.uid))];
+            const userRefs = new Map();
+            const userSnaps = new Map();
+            for (const uid of uniqueUids) {
+                const uRef = db.collection('users').doc(uid);
+                const uSnap = await tx.get(uRef);
+                userRefs.set(uid, uRef);
+                userSnaps.set(uid, uSnap);
             }
 
-            // ---- PHASE 2: ALL WRITES ----
-            for (let i = 0; i < winners.length; i++) {
-                const w = winners[i];
-                if (userSnaps[i].exists) {
-                    tx.update(userRefs[i], {
-                        balance: (userSnaps[i].data().balance || 0) + (w.prize || 0)
+            // Phase 2: writes
+            // Sum all prizes per user — one user can win multiple places
+            const prizesByUid = new Map();
+            for (const w of winners) {
+                prizesByUid.set(w.uid, (prizesByUid.get(w.uid) || 0) + (w.prize || 0));
+            }
+            for (const [uid, totalPrize] of prizesByUid) {
+                const uSnap = userSnaps.get(uid);
+                if (uSnap && uSnap.exists) {
+                    tx.update(userRefs.get(uid), {
+                        balance: (uSnap.data().balance || 0) + totalPrize
                     });
                 }
+            }
+
+            // One notification per winning ticket
+            for (const w of winners) {
                 tx.set(db.collection('notifications').doc(), {
                     uid: w.uid,
                     message: `🎉 You won ${fmt(w.prize)} ৳ (place #${w.place}) in "${lottery.title}"!`,
                     type: 'admin', timestamp: Date.now(), read: false
                 });
             }
+
             tx.update(ref, {
                 status: 'drawn',
                 drawnAt: Date.now(),
@@ -1456,25 +1482,36 @@ async function cancelLottery(lotteryId) {
         const tickets = ticketsSnap.docs.map(d => d.data());
 
         await db.runTransaction(async tx => {
-            // ---- PHASE 1: ALL READS ----
+            // Phase 1: reads
             const lotterySnap = await tx.get(ref);
             if (!lotterySnap.exists) return;
             if (lotterySnap.data().status !== 'open') return;
 
-            const userRefs = tickets.map(t => db.collection('users').doc(t.uid));
-            const userSnaps = [];
-            for (const uRef of userRefs) {
-                userSnaps.push(await tx.get(uRef));
+            const uniqueUids = [...new Set(tickets.map(t => t.uid))];
+            const userRefs = new Map();
+            const userSnaps = new Map();
+            for (const uid of uniqueUids) {
+                const uRef = db.collection('users').doc(uid);
+                const uSnap = await tx.get(uRef);
+                userRefs.set(uid, uRef);
+                userSnaps.set(uid, uSnap);
             }
 
-            // ---- PHASE 2: ALL WRITES ----
-            for (let i = 0; i < tickets.length; i++) {
-                if (userSnaps[i].exists) {
-                    tx.update(userRefs[i], {
-                        balance: (userSnaps[i].data().balance || 0) + (tickets[i].entryFee || 0)
+            // Phase 2: writes
+            // Sum refunds per user
+            const refundsByUid = new Map();
+            for (const t of tickets) {
+                refundsByUid.set(t.uid, (refundsByUid.get(t.uid) || 0) + (t.entryFee || 0));
+            }
+            for (const [uid, totalRefund] of refundsByUid) {
+                const uSnap = userSnaps.get(uid);
+                if (uSnap && uSnap.exists) {
+                    tx.update(userRefs.get(uid), {
+                        balance: (uSnap.data().balance || 0) + totalRefund
                     });
                 }
             }
+
             tx.update(ref, {
                 status: 'cancelled',
                 cancelledAt: Date.now(),
