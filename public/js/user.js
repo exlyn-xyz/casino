@@ -1380,6 +1380,22 @@ function renderFairLog() {
     ).join('');
 }
 
+
+// ===== REFERRAL CLICK TRACKER =====
+// Fires once per session when the user lands on ?ref=CODE
+function initReferralClickTracker() {
+    const ref = getUrlParam('ref');
+    if (!ref) return;
+    try {
+        const key = 'refClick_' + ref.toUpperCase();
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
+        db.collection('promoCodes').doc(ref.toUpperCase()).update({
+            clicks: firebase.firestore.FieldValue.increment(1)
+        }).catch(() => {}); // Silent — code might not exist
+    } catch (e) {}
+}
+
 // ===== ANNOUNCEMENT BAR =====
 // Live banner set by admin (settings/announcement). Shows to guests and players,
 // auto-invalidates dismissal when the admin saves a new version.
@@ -1496,6 +1512,7 @@ refreshHeader();
 initFirebase();
 initAnnouncement();
 initMaintenanceCheck();
+initReferralClickTracker();
 initPaymentMethods();
 initWelcomeBanner();
 
