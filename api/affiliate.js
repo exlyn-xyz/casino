@@ -1,5 +1,5 @@
 // api/affiliate.js
-// User-facing affiliate API: register, withdraw, create/delete promo codes
+// User-facing affiliate API: register, withdraw, promo codes, profile update
 
 const express = require('express');
 const serverless = require('serverless-http');
@@ -24,7 +24,6 @@ async function verifyAuth(req, res, next) {
     const header = req.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : null;
     if (!token) return res.status(401).json({ error: 'Missing auth token' });
-
     try {
         const decoded = await admin.auth().verifyIdToken(token);
         req.user = { uid: decoded.uid, email: decoded.email };
@@ -41,6 +40,7 @@ app.post('*', verifyAuth, async (req, res) => {
         if (action === 'withdraw') return await handleWithdraw(req, res);
         if (action === 'createPromoCode') return await handleCreatePromoCode(req, res);
         if (action === 'deletePromoCode') return await handleDeletePromoCode(req, res);
+        if (action === 'updateProfile') return await handleUpdateProfile(req, res);
         return res.status(400).json({ error: 'Unknown action' });
     } catch (e) {
         console.error('affiliate API error:', e);
@@ -108,10 +108,8 @@ async function handleRegister(req, res) {
         commissions: [],
         createdAt: Date.now()
     };
-
     await affRef.set(affDoc);
 
-    // Pre-create the primary promo code (inactive until affiliate is approved)
     try {
         await db.collection('promoCodes').doc(code).set({
             code,
@@ -135,7 +133,6 @@ async function codeInUse(code, exceptUid) {
     for (const doc of snap.docs) {
         if (doc.id !== exceptUid) return true;
     }
-    // Also check promo codes collection
     const promoSnap = await db.collection('promoCodes').doc(code).get();
     if (promoSnap.exists && promoSnap.data().affiliateUid !== exceptUid) return true;
     return false;
@@ -199,7 +196,7 @@ async function handleCreatePromoCode(req, res) {
     if (!/^[A-Z0-9]{4,12}$/.test(normalizedCode)) {
         return res.status(400).json({ error: 'Code must be 4-12 uppercase letters and numbers only' });
     }
-    if (normalizedCode === 'PRIMARY' || normalizedCode === 'ADMIN' || normalizedCode === 'TEST') {
+    if (['PRIMARY', 'ADMIN', 'TEST', 'BDWIN'].includes(normalizedCode)) {
         return res.status(400).json({ error: 'This code is reserved' });
     }
 
@@ -208,19 +205,16 @@ async function handleCreatePromoCode(req, res) {
     if (!affSnap.exists) return res.status(403).json({ error: 'Not an affiliate' });
     if (affSnap.data().status !== 'active') return res.status(403).json({ error: 'Affiliate not active' });
 
-    // Count existing codes
     const existing = await db.collection('promoCodes').where('affiliateUid', '==', uid).get();
     if (existing.size >= MAX_PROMO_CODES) {
         return res.status(400).json({ error: `Maximum ${MAX_PROMO_CODES} promo codes per affiliate` });
     }
 
     const ref = db.collection('promoCodes').doc(normalizedCode);
-
     try {
         await db.runTransaction(async tx => {
             const snap = await tx.get(ref);
             if (snap.exists) throw new Error('This code is already taken');
-
             tx.set(ref, {
                 code: normalizedCode,
                 affiliateUid: uid,
@@ -232,7 +226,6 @@ async function handleCreatePromoCode(req, res) {
                 createdAt: Date.now()
             });
         });
-
         return res.json({ success: true, code: normalizedCode });
     } catch (e) {
         return res.status(400).json({ error: e.message || 'Could not create code' });
@@ -243,19 +236,46 @@ async function handleCreatePromoCode(req, res) {
 async function handleDeletePromoCode(req, res) {
     const uid = req.user.uid;
     const { code } = req.body || {};
-
     const normalizedCode = String(code || '').trim().toUpperCase();
     if (!normalizedCode) return res.status(400).json({ error: 'Missing code' });
 
     const ref = db.collection('promoCodes').doc(normalizedCode);
     const snap = await ref.get();
-
     if (!snap.exists) return res.status(404).json({ error: 'Code not found' });
     if (snap.data().affiliateUid !== uid) return res.status(403).json({ error: 'Not your code' });
     if (snap.data().isPrimary) return res.status(400).json({ error: 'Cannot delete the primary code' });
 
     await ref.delete();
     return res.json({ success: true });
+}
+
+// ===== Update profile (name + payment info) =====
+async function handleUpdateProfile(req, res) {
+    const uid = req.user.uid;
+    const { name, paymentMethod, paymentNumber } = req.body || {};
+
+    if (!name || !name.trim() || name.trim().length < 2) {
+        return res.status(400).json({ error: 'Enter your full name (2+ chars)' });
+    }
+    if (!paymentMethod || !paymentNumber) {
+        return res.status(400).json({ error: 'Payment method and number required' });
+    }
+    if (!/^\d{11}$/.test(String(paymentNumber).trim())) {
+        return res.status(400).json({ error: 'Payment number must be 11 digits' });
+    }
+
+    const affRef = db.collection('affiliates').doc(uid);
+    const affSnap = await affRef.get();
+    if (!affSnap.exists) return res.status(403).json({ error: 'Not an affiliate' });
+
+    await affRef.update({
+        name: name.trim(),
+        paymentMethod: String(paymentMethod).trim(),
+        paymentNumber: String(paymentNumber).trim(),
+        updatedAt: Date.now()
+    });
+
+    return res.json({ success: true, message: 'Profile updated' });
 }
 
 exports.handler = serverless(app);
