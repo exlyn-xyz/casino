@@ -19,6 +19,7 @@ const adminState = {
     users: [],
     requests: [],
     promotions: [],
+    lotteries: [],
     adminSettings: {},
     bonusSettings: {},
     rateLimit: {},
@@ -52,6 +53,39 @@ function emptyBuckets(days) {
         out[dayKey(now - i * DAY_MS)] = { deposits: 0, withdrawals: 0, revenue: 0, count: 0 };
     }
     return out;
+}
+
+// ===== CRYPTO (used by lottery draw) =====
+function randomHex(bytes) {
+    const arr = new Uint8Array(bytes);
+    crypto.getRandomValues(arr);
+    return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function sha256Hex(str) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function hmacSha256Hex(keyHex, msg) {
+    const keyBytes = new Uint8Array(keyHex.match(/.{1,2}/g).map(b => parseInt(b, 16)));
+    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
+    return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Deterministic winner selection — must match the lottery client's logic
+async function computeWinners(tickets, prizeCount, serverSeed, lotteryId, nonce) {
+    const available = [...tickets].sort((a, b) => a.poolNumber - b.poolNumber);
+    const winners = [];
+    for (let place = 1; place <= prizeCount; place++) {
+        if (!available.length) break;
+        const hash = await hmacSha256Hex(serverSeed, `${lotteryId}:${nonce}:${place}`);
+        const idx = parseInt(hash.slice(0, 8), 16) % available.length;
+        const selected = available.splice(idx, 1)[0];
+        winners.push({ ...selected, place });
+    }
+    return winners;
 }
 
 // ===== AUTH =====
@@ -115,6 +149,7 @@ async function loadAllData() {
         loadBonusSettings(),
         loadRateLimitSettings(),
         loadPromotions(),
+        loadLotteries(),
         loadAnnouncement(),
         loadBannedIPs(),
         loadAffiliateSettings()
@@ -123,6 +158,7 @@ async function loadAllData() {
     renderUserList();
     renderRequestList();
     renderPromoList();
+    renderLotteryList();
     populateBroadcastTargets();
     initCharts();
     refreshChartData();
@@ -896,6 +932,391 @@ async function deletePromo(id) {
 }
 
 // ============================================================
+//  LOTTERY
+// ============================================================
+async function loadLotteries() {
+    try {
+        const snap = await db.collection('lotteries').orderBy('drawAt', 'desc').limit(100).get();
+        adminState.lotteries = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderLotteryList();
+    } catch (e) {
+        adminState.lotteries = [];
+        const el = document.getElementById('lotteryList');
+        if (el) el.innerHTML = '<div class="empty-state">Could not load lotteries.</div>';
+    }
+}
+
+function renderLotteryList() {
+    const el = document.getElementById('lotteryList');
+    if (!el) return;
+    if (!adminState.lotteries.length) {
+        el.innerHTML = '<div class="empty-state">No lotteries yet. Click "New lottery" to create one.</div>';
+        return;
+    }
+
+    el.innerHTML = adminState.lotteries.map(l => {
+        const statusColor = l.status === 'open' ? 'var(--green)'
+            : l.status === 'drawn' ? 'var(--gold)'
+            : l.status === 'cancelled' ? 'var(--red)'
+            : 'var(--text-muted)';
+        const sold = l.ticketCount || 0;
+        const pct = l.poolSize ? Math.min(100, (sold / l.poolSize) * 100) : 0;
+        const medals = ['🥇', '🥈', '🥉'];
+        const prizes = (l.prizes || []).filter(p => p.amount > 0).map((p, i) =>
+            `<span style="color:var(--gold);font-weight:700;">${medals[i] || '#' + (i + 1)} ${fmt(p.amount)}৳</span>`
+        ).join(' · ');
+        const drawAt = l.drawAt ? new Date(l.drawAt).toLocaleString() : '—';
+        const canEdit = l.status === 'open';
+        const canDraw = (l.status === 'open' || l.status === 'closed') && Date.now() >= (l.drawAt || 0);
+
+        return `
+            <div class="lotteryAdminRow">
+                <div class="lar-head">
+                    <div>
+                        <strong style="font-size:15px;">${l.title}</strong>
+                        <span class="badge-status" style="background:${statusColor};color:#fff;margin-left:6px;">${(l.status || '').toUpperCase()}</span>
+                        <span class="badge-status" style="background:var(--bg-panel2);color:var(--text-muted);border:1px solid var(--border);">${l.category}</span>
+                    </div>
+                    <div style="color:var(--gold);font-weight:800;">${fmt(l.entryFee)} ৳ entry</div>
+                </div>
+                <div class="email">
+                    Draw: ${drawAt} · Pool: ${sold}/${l.poolSize} · Min: ${l.minTickets || 0} tickets
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin:4px 0;">Prizes: ${prizes || '—'}</div>
+                <div class="progress" style="margin:6px 0;"><div class="progress-fill" style="width:${pct}%"></div></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                    ${canEdit ? `<button class="btn-sm" onclick="openLotteryModal('${l.id}')"><i class="fas fa-edit"></i> Edit</button>` : ''}
+                    ${canDraw ? `<button class="btn-sm success" onclick="drawLotteryNow('${l.id}')"><i class="fas fa-trophy"></i> Draw now</button>` : ''}
+                    ${l.status === 'open' ? `<button class="btn-sm danger" onclick="cancelLottery('${l.id}')"><i class="fas fa-ban"></i> Cancel</button>` : ''}
+                    ${l.status !== 'open' ? `<button class="btn-sm danger" onclick="deleteLottery('${l.id}')"><i class="fas fa-trash"></i> Delete</button>` : ''}
+                    ${l.winners && l.winners.length ? `<button class="btn-sm" onclick="viewLotteryWinners('${l.id}')"><i class="fas fa-eye"></i> Winners</button>` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function openLotteryModal(lotteryId) {
+    const modal = document.getElementById('lotteryModal');
+    modal.style.display = 'flex';
+
+    if (lotteryId) {
+        const l = adminState.lotteries.find(x => x.id === lotteryId);
+        if (!l) return;
+        document.getElementById('lotteryModalTitle').textContent = 'Edit lottery';
+        document.getElementById('lotTitle').value = l.title || '';
+        document.getElementById('lotDesc').value = l.description || '';
+        document.getElementById('lotCategory').value = l.category || '100';
+        document.getElementById('lotEntryFee').value = l.entryFee || 100;
+        document.getElementById('lotPoolSize').value = l.poolSize || 100;
+        document.getElementById('lotMinTickets').value = l.minTickets || 10;
+        document.getElementById('lotStartAt').value = l.startAt ? toLocalInput(l.startAt) : '';
+        document.getElementById('lotDrawAt').value = l.drawAt ? toLocalInput(l.drawAt) : '';
+        document.getElementById('lotEditId').value = l.id;
+        document.getElementById('prizeRows').innerHTML = '';
+        (l.prizes || []).forEach(p => addPrizeRow(p.place, p.amount));
+        updatePrizeValidation();
+    } else {
+        document.getElementById('lotteryModalTitle').textContent = 'Create lottery';
+        document.getElementById('lotTitle').value = '';
+        document.getElementById('lotDesc').value = '';
+        document.getElementById('lotCategory').value = '100';
+        document.getElementById('lotEntryFee').value = 100;
+        document.getElementById('lotPoolSize').value = 100;
+        document.getElementById('lotMinTickets').value = 10;
+
+        const now = new Date();
+        const draw = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+        document.getElementById('lotStartAt').value = toLocalInput(now.getTime());
+        document.getElementById('lotDrawAt').value = toLocalInput(draw.getTime());
+        document.getElementById('lotEditId').value = '';
+
+        document.getElementById('prizeRows').innerHTML = '';
+        addPrizeRow(1, 5000);
+        addPrizeRow(2, 2500);
+        addPrizeRow(3, 1000);
+        updatePrizeValidation();
+    }
+}
+
+function toLocalInput(ts) {
+    const d = new Date(ts);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function closeLotteryModal() {
+    document.getElementById('lotteryModal').style.display = 'none';
+}
+
+function addPrizeRow(place, amount) {
+    const wrap = document.getElementById('prizeRows');
+    const rows = wrap.querySelectorAll('.prizeRow');
+    const nextPlace = place || (rows.length + 1);
+    const div = document.createElement('div');
+    div.className = 'prizeRow';
+    div.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px;';
+    div.innerHTML = `
+        <span style="min-width:36px;font-weight:800;color:var(--gold);">#${nextPlace}</span>
+        <input type="number" class="prizeAmount" value="${amount ?? 0}" min="0" step="100"
+            style="flex:1;padding:6px 8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:6px;"
+            oninput="updatePrizeValidation()" />
+        <span style="color:var(--text-muted);font-size:12px;">৳</span>
+        <button type="button" onclick="this.parentElement.remove(); renumberPrizes(); updatePrizeValidation();"
+            style="background:var(--red-dark);border:none;color:#fff;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;">×</button>
+    `;
+    wrap.appendChild(div);
+    updatePrizeValidation();
+}
+
+function renumberPrizes() {
+    document.querySelectorAll('#prizeRows .prizeRow').forEach((row, i) => {
+        const span = row.querySelector('span');
+        if (span) span.textContent = '#' + (i + 1);
+    });
+}
+
+function getPrizeList() {
+    const out = [];
+    document.querySelectorAll('#prizeRows .prizeRow').forEach((row, i) => {
+        const amt = parseFloat(row.querySelector('.prizeAmount').value) || 0;
+        if (amt > 0) out.push({ place: i + 1, amount: amt });
+    });
+    return out;
+}
+
+function updatePrizeValidation() {
+    const el = document.getElementById('prizeValidation');
+    if (!el) return;
+    const entryFee = parseFloat(document.getElementById('lotEntryFee').value) || 0;
+    const poolSize = parseFloat(document.getElementById('lotPoolSize').value) || 0;
+    const minTickets = parseFloat(document.getElementById('lotMinTickets').value) || 0;
+    const prizes = getPrizeList();
+    const total = prizes.reduce((s, p) => s + p.amount, 0);
+    const maxPool = entryFee * poolSize;
+    const minPool = entryFee * minTickets;
+
+    let msg = `Total prizes: ${fmt(total)} ৳ · Max pool: ${fmt(maxPool)} ৳ (${poolSize} × ${entryFee})`;
+    let color = 'var(--green)';
+
+    if (total > maxPool) {
+        msg += ' ⚠️ Prizes exceed max pool value';
+        color = 'var(--red)';
+    } else if (total > minPool) {
+        msg += ` ⚠️ Prizes exceed min-pool value (${fmt(minPool)} ৳ at ${minTickets} tickets) — draw may cancel if not enough tickets sell`;
+        color = 'var(--gold)';
+    } else {
+        msg += ' ✓';
+    }
+
+    el.textContent = msg;
+    el.style.color = color;
+}
+
+async function saveLottery() {
+    const editId = document.getElementById('lotEditId').value;
+    const title = document.getElementById('lotTitle').value.trim();
+    const description = document.getElementById('lotDesc').value.trim();
+    const category = document.getElementById('lotCategory').value;
+    const entryFee = parseFloat(document.getElementById('lotEntryFee').value) || 0;
+    const poolSize = parseInt(document.getElementById('lotPoolSize').value) || 0;
+    const minTickets = parseInt(document.getElementById('lotMinTickets').value) || 0;
+    const startAt = new Date(document.getElementById('lotStartAt').value).getTime();
+    const drawAt = new Date(document.getElementById('lotDrawAt').value).getTime();
+    const prizes = getPrizeList();
+
+    if (!title) return showToast('Enter a title', 'error');
+    if (entryFee <= 0) return showToast('Entry fee must be positive', 'error');
+    if (poolSize < 2) return showToast('Pool size must be at least 2', 'error');
+    if (minTickets < 1 || minTickets > poolSize) return showToast('Min tickets must be 1..pool size', 'error');
+    if (!startAt || !drawAt) return showToast('Set start and draw times', 'error');
+    if (drawAt <= startAt) return showToast('Draw time must be after start', 'error');
+    if (!prizes.length) return showToast('Add at least one prize', 'error');
+
+    const totalPrizes = prizes.reduce((s, p) => s + p.amount, 0);
+    if (totalPrizes > entryFee * poolSize) {
+        return showToast('Prizes exceed max pool value — reduce prizes or increase pool', 'error');
+    }
+
+    const payload = {
+        title,
+        description,
+        category,
+        entryFee,
+        poolSize,
+        minTickets,
+        startAt,
+        drawAt,
+        prizes,
+        updatedAt: Date.now()
+    };
+
+    try {
+        if (editId) {
+            await db.collection('lotteries').doc(editId).update(payload);
+            showToast('Lottery updated', 'success');
+        } else {
+            const serverSeed = randomHex(32);
+            const serverSeedHash = await sha256Hex(serverSeed);
+            payload.serverSeed = serverSeed;
+            payload.serverSeedHash = serverSeedHash;
+            payload.nonce = 1;
+            payload.status = 'open';
+            payload.ticketCount = 0;
+            payload.winners = [];
+            payload.prizePool = 0;
+            payload.createdAt = Date.now();
+            payload.createdBy = firebase.auth().currentUser?.uid || 'admin';
+
+            await db.collection('lotteries').add(payload);
+            showToast('Lottery created', 'success');
+        }
+        await logAdminAction(`${editId ? 'Updated' : 'Created'} lottery "${title}"`);
+        closeLotteryModal();
+        await loadLotteries();
+    } catch (e) {
+        showToast('Could not save: ' + e.message, 'error');
+    }
+}
+
+async function drawLotteryNow(lotteryId) {
+    if (!confirm('Trigger the draw now? Winners will be paid immediately.')) return;
+    try {
+        const ticketsSnap = await db.collection('lotteryTickets').where('lotteryId', '==', lotteryId).get();
+        const tickets = ticketsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (!tickets.length) {
+            showToast('No tickets sold — nothing to draw', 'error');
+            return;
+        }
+
+        const ref = db.collection('lotteries').doc(lotteryId);
+        const snap = await ref.get();
+        const lottery = snap.data();
+        if (lottery.status === 'drawn' || lottery.status === 'cancelled') {
+            showToast('Already ' + lottery.status, 'error');
+            return;
+        }
+
+        // Not enough tickets → cancel + refund
+        if (tickets.length < (lottery.minTickets || 0)) {
+            await db.runTransaction(async tx => {
+                for (const t of tickets) {
+                    const uRef = db.collection('users').doc(t.uid);
+                    const uSnap = await tx.get(uRef);
+                    if (uSnap.exists) {
+                        tx.update(uRef, { balance: (uSnap.data().balance || 0) + (t.entryFee || 0) });
+                    }
+                }
+                tx.update(ref, {
+                    status: 'cancelled',
+                    cancelledAt: Date.now(),
+                    cancelReason: `Only ${tickets.length} of ${lottery.minTickets} min tickets sold`
+                });
+            });
+            showToast(`Cancelled — only ${tickets.length}/${lottery.minTickets} tickets sold. Refunded.`, 'success');
+            await loadLotteries();
+            return;
+        }
+
+        const prizeList = (lottery.prizes || []).filter(p => p.amount > 0);
+        const winners = await computeWinners(
+            tickets, Math.min(prizeList.length, tickets.length),
+            lottery.serverSeed, lotteryId, lottery.nonce || 1
+        );
+        for (let i = 0; i < winners.length; i++) winners[i].prize = prizeList[i].amount;
+
+        await db.runTransaction(async tx => {
+            const s = await tx.get(ref);
+            if (s.data().status === 'drawn' || s.data().status === 'cancelled') return;
+            for (const w of winners) {
+                const uRef = db.collection('users').doc(w.uid);
+                const uSnap = await tx.get(uRef);
+                if (uSnap.exists) {
+                    tx.update(uRef, { balance: (uSnap.data().balance || 0) + (w.prize || 0) });
+                }
+                tx.set(db.collection('notifications').doc(), {
+                    uid: w.uid,
+                    message: `🎉 You won ${fmt(w.prize)} ৳ (place #${w.place}) in "${lottery.title}"!`,
+                    type: 'admin', timestamp: Date.now(), read: false
+                });
+            }
+            tx.update(ref, {
+                status: 'drawn',
+                drawnAt: Date.now(),
+                drawnBy: firebase.auth().currentUser?.uid || 'admin',
+                winners,
+                prizePool: tickets.length * lottery.entryFee
+            });
+        });
+
+        showToast(`Draw complete — ${winners.length} winners paid`, 'success');
+        await logAdminAction(`Manually drew lottery "${lottery.title}" (${winners.length} winners)`);
+        await loadLotteries();
+    } catch (e) {
+        showToast('Draw failed: ' + e.message, 'error');
+    }
+}
+
+async function cancelLottery(lotteryId) {
+    if (!confirm('Cancel this lottery? All ticket holders will be refunded.')) return;
+    try {
+        const ref = db.collection('lotteries').doc(lotteryId);
+        const snap = await ref.get();
+        if (!snap.exists) return;
+        if (snap.data().status !== 'open') return showToast('Not open', 'error');
+
+        const ticketsSnap = await db.collection('lotteryTickets').where('lotteryId', '==', lotteryId).get();
+        const tickets = ticketsSnap.docs.map(d => d.data());
+
+        await db.runTransaction(async tx => {
+            for (const t of tickets) {
+                const uRef = db.collection('users').doc(t.uid);
+                const uSnap = await tx.get(uRef);
+                if (uSnap.exists) {
+                    tx.update(uRef, { balance: (uSnap.data().balance || 0) + (t.entryFee || 0) });
+                }
+            }
+            tx.update(ref, {
+                status: 'cancelled',
+                cancelledAt: Date.now(),
+                cancelReason: 'Cancelled by admin'
+            });
+        });
+
+        showToast(`Cancelled — ${tickets.length} tickets refunded`, 'success');
+        await logAdminAction(`Cancelled lottery ${lotteryId}`);
+        await loadLotteries();
+    } catch (e) {
+        showToast('Could not cancel: ' + e.message, 'error');
+    }
+}
+
+async function deleteLottery(lotteryId) {
+    if (!confirm('Permanently delete this lottery and its ticket records?')) return;
+    try {
+        const ticketsSnap = await db.collection('lotteryTickets').where('lotteryId', '==', lotteryId).get();
+        const batch = db.batch();
+        ticketsSnap.docs.forEach(d => batch.delete(d.ref));
+        batch.delete(db.collection('lotteries').doc(lotteryId));
+        await batch.commit();
+        showToast('Lottery deleted', 'success');
+        await logAdminAction(`Deleted lottery ${lotteryId}`);
+        await loadLotteries();
+    } catch (e) {
+        showToast('Delete failed: ' + e.message, 'error');
+    }
+}
+
+function viewLotteryWinners(lotteryId) {
+    const l = adminState.lotteries.find(x => x.id === lotteryId);
+    if (!l || !l.winners) return;
+    const medals = ['🥇', '🥈', '🥉'];
+    alert(`Winners for "${l.title}":\n\n` + l.winners.map(w =>
+        `${medals[w.place - 1] || '#' + w.place} ${w.userName} (pool #${w.poolNumber}) — ${fmt(w.prize)} ৳`
+    ).join('\n'));
+}
+
+// ============================================================
 //  AFFILIATES
 // ============================================================
 async function loadAffiliateRequests() {
@@ -1083,7 +1504,6 @@ function populateBroadcastTargets() {
     }
 }
 
-// Broadcast — writes one notification per target user in Firestore
 async function sendBroadcast() {
     const target = document.getElementById('broadcastTarget').value;
     const msg = document.getElementById('broadcastMessage').value.trim();
@@ -1114,7 +1534,6 @@ async function sendBroadcast() {
     }
 }
 
-// Bulk email — sends via /api/send-email (expects `to` array)
 async function sendBulkEmail() {
     const target = document.getElementById('emailTarget').value;
     const subject = document.getElementById('emailSubject').value.trim();
@@ -1140,22 +1559,24 @@ async function sendBulkEmail() {
 
     try {
         const res = await fetch('/api/email', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-        action: 'sendBulk',
-        to: recipients,
-        subject,
-        html: wrapEmailHtml(body)
-    })
-});
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'sendBulk',
+                to: recipients,
+                subject,
+                html: wrapEmailHtml(body)
+            })
+        });
 
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const result = await res.json();
         if (!result.success) throw new Error(result.error || 'Unknown');
 
         await logAdminAction(`Bulk email "${subject}" → ${recipients.length} recipients`);
-        showToast(`Email sent to ${recipients.length} recipients`, 'success');
+        const sent = result.sent ?? recipients.length;
+        const failed = result.failed?.length ?? 0;
+        showToast(`Sent ${sent}/${result.total ?? recipients.length}` + (failed ? ` · ${failed} failed` : ''), failed ? 'error' : 'success');
         document.getElementById('emailSubject').value = '';
         document.getElementById('emailBody').value = '';
     } catch (e) {
@@ -1175,7 +1596,6 @@ function wrapEmailHtml(body) {
     </body></html>`;
 }
 
-// Announcement banner
 async function loadAnnouncement() {
     try {
         const doc = await db.collection('settings').doc('announcement').get();
@@ -1462,7 +1882,6 @@ async function checkSystemHealth() {
     const serverList = document.getElementById('serverStatusList');
     const apiList = document.getElementById('apiHealthList');
 
-    // Firestore
     let firestoreOk = 'down';
     try { await db.collection('settings').doc('global').get(); firestoreOk = 'up'; } catch (e) {}
 
@@ -1475,7 +1894,6 @@ async function checkSystemHealth() {
         `;
     }
 
-    // Backend API endpoints
     if (apiList) {
         apiList.innerHTML = '<div class="empty-state">Checking…</div>';
         const apis = await Promise.all([
@@ -1491,7 +1909,6 @@ async function checkSystemHealth() {
         `).join('');
     }
 
-    // Real error logs
     try {
         const snap = await db.collection('errorLogs').orderBy('timestamp', 'desc').limit(5).get();
         document.getElementById('errorLogs').innerHTML = snap.empty
@@ -1504,14 +1921,13 @@ async function checkSystemHealth() {
         document.getElementById('errorLogs').innerHTML = '<div class="empty-state">Could not read error logs.</div>';
     }
 
-    // Real system stats
     const statsEl = document.getElementById('systemStats');
     if (statsEl) {
         statsEl.innerHTML = `
             <div class="stat-card"><div class="number">${adminState.users.length}</div><div class="label">Total users</div></div>
             <div class="stat-card"><div class="number">${adminState.requests.length}</div><div class="label">Pending requests</div></div>
             <div class="stat-card"><div class="number">${adminState.promotions.length}</div><div class="label">Promotions</div></div>
-            <div class="stat-card"><div class="number">${adminState.bannedIPs.length}</div><div class="label">Banned IPs</div></div>
+            <div class="stat-card"><div class="number">${adminState.lotteries.length}</div><div class="label">Lotteries</div></div>
         `;
     }
 }
@@ -1645,6 +2061,7 @@ function switchTab(tabId) {
     if (tabId === 'dashboard') { renderDashboard(); refreshChartData(); }
     if (tabId === 'users') renderUserList();
     if (tabId === 'requests') renderRequestList();
+    if (tabId === 'lottery') loadLotteries();
     if (tabId === 'analytics') renderAnalytics();
     if (tabId === 'system') checkSystemHealth();
     if (tabId === 'affiliates') loadAffiliateRequests();
@@ -1652,7 +2069,7 @@ function switchTab(tabId) {
 }
 
 // ============================================================
-//  AUTO-REFRESH (dashboard + pending requests only)
+//  AUTO-REFRESH
 // ============================================================
 setInterval(() => {
     const panel = document.getElementById('adminPanel');
@@ -1668,6 +2085,11 @@ setInterval(() => {
         renderRequestList();
         renderDashboard();
     });
+    // Only refresh lotteries if tab is active — avoid slamming Firestore
+    const lotteryTab = document.getElementById('tab-lottery');
+    if (lotteryTab?.classList.contains('active')) {
+        loadLotteries();
+    }
 }, 30000);
 
 // ============================================================
