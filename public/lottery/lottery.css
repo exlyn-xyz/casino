@@ -1,0 +1,534 @@
+/* =========================================================
+   Lottery page — extends /css/style.css
+   ========================================================= */
+
+.lottery-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    position: sticky;
+    top: 0;
+    z-index: 70;
+}
+
+.lottery-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* ===== HERO ===== */
+.lottery-hero {
+    text-align: center;
+    padding: 26px 16px 22px;
+    margin-bottom: 14px;
+    background: radial-gradient(circle at 50% 0%, rgba(240, 168, 40, 0.12), transparent 60%), var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    position: relative;
+    overflow: hidden;
+}
+
+.lottery-hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.lottery-hero .hero-icon {
+    font-size: 44px;
+    line-height: 1;
+    margin-bottom: 8px;
+}
+
+.lottery-hero h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    color: var(--text);
+}
+
+.lottery-hero p {
+    margin: 0 auto 18px;
+    max-width: 480px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+.hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(100px, 1fr));
+    gap: 10px;
+    max-width: 520px;
+    margin: 0 auto;
+}
+
+.hero-stats .stat {
+    padding: 10px 8px;
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    text-align: center;
+}
+
+.hero-stats .stat .n {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--gold);
+    line-height: 1.2;
+}
+
+.hero-stats .stat .l {
+    margin-top: 2px;
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ===== CATEGORY TABS ===== */
+.category-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 0 4px 10px;
+    margin-bottom: 12px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+
+.category-tabs button {
+    flex: 0 0 auto;
+    padding: 8px 16px;
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background var(--transition), border-color var(--transition), color var(--transition);
+    font-family: inherit;
+    white-space: nowrap;
+}
+
+.category-tabs button:hover { color: var(--text); border-color: #3a4453; }
+
+.category-tabs button.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #14171b;
+}
+
+/* ===== LOTTERY GRID ===== */
+.lottery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.lottery-card {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    transition: border-color var(--transition);
+}
+
+.lottery-card.status-open:hover { border-color: var(--gold); }
+.lottery-card.status-drawn { opacity: 0.85; }
+.lottery-card.status-cancelled { opacity: 0.7; }
+
+.lc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 6px;
+}
+
+.catBadge {
+    padding: 3px 10px;
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+}
+
+.statusBadge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.statusBadge.open      { background: rgba(22, 163, 74, 0.15); color: var(--green); border: 1px solid rgba(22, 163, 74, 0.3); }
+.statusBadge.drawn     { background: rgba(240, 168, 40, 0.15); color: var(--gold); border: 1px solid rgba(240, 168, 40, 0.3); }
+.statusBadge.cancelled { background: rgba(220, 38, 38, 0.15); color: var(--red); border: 1px solid rgba(220, 38, 38, 0.3); }
+.statusBadge.pending   { background: var(--bg-panel2); color: var(--text-muted); border: 1px solid var(--border); }
+
+.lc-title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.2px;
+}
+
+.lc-desc {
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    min-height: 18px;
+}
+
+.lc-stats {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.statRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    padding: 2px 0;
+}
+
+.statRow span { color: var(--text-muted); }
+.statRow strong { color: var(--text); font-weight: 700; }
+
+.progress {
+    height: 6px;
+    background: var(--bg-input);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), #d4861a);
+    border-radius: 10px;
+    transition: width 300ms ease;
+}
+
+.prizes {
+    padding: 10px 12px;
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 12px;
+}
+
+.prizesLabel {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.prizeList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.prizeChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 11px;
+}
+
+.prizeChip span { font-size: 14px; line-height: 1; }
+.prizeChip strong { color: var(--gold); font-weight: 800; }
+
+.countdown {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 8px;
+}
+
+.countdown i { font-size: 11px; }
+.countdown .cd { font-variant-numeric: tabular-nums; }
+
+.resultNote {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 0;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.buyBtn {
+    width: 100%;
+    padding: 11px;
+    background: var(--gold);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #14171b;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: filter var(--transition);
+    box-shadow: 0 3px 0 #a67018;
+    font-family: inherit;
+}
+
+.buyBtn:hover { filter: brightness(1.06); }
+.buyBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a67018; }
+
+.buyBtn.secondary {
+    background: var(--bg-panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+.buyBtn.secondary:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+    filter: none;
+}
+
+/* ===== MY TICKETS ===== */
+.myTicketsCard {
+    margin-top: 14px;
+}
+
+.ticketRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+
+.tr-left { flex: 1; min-width: 200px; }
+
+.tr-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+}
+
+.tr-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.tr-meta b { color: var(--gold); font-weight: 700; }
+
+.ticketBadge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.ticketBadge.active   { background: rgba(240, 168, 40, 0.15); color: var(--gold); border: 1px solid rgba(240, 168, 40, 0.3); }
+.ticketBadge.win      { background: rgba(22, 163, 74, 0.15); color: var(--green); border: 1px solid rgba(22, 163, 74, 0.3); }
+.ticketBadge.lost     { background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border); }
+.ticketBadge.refund   { background: rgba(220, 38, 38, 0.15); color: var(--red); border: 1px solid rgba(220, 38, 38, 0.3); }
+
+/* ===== BUY MODAL ===== */
+#buyDetails {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.buySecretRow {
+    margin-bottom: 12px;
+}
+
+.buySecretRow label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+}
+
+.buyFooter {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.modalActions {
+    display: flex;
+    gap: 8px;
+}
+
+.modalActions .betBtn { flex: 1; }
+
+/* ===== DRAW RESULT MODAL ===== */
+.winnerRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 6px;
+}
+
+.wr-medal {
+    font-size: 28px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.wr-info { flex: 1; min-width: 0; }
+
+.wr-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.wr-pool {
+    padding: 1px 8px;
+    background: var(--bg-input);
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-left: 4px;
+}
+
+.wr-prize {
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 700;
+    margin-top: 2px;
+}
+
+.proofBox {
+    margin-top: 14px;
+    padding: 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.proofTitle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--green);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.proofRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    font-size: 11px;
+    flex-wrap: wrap;
+}
+
+.proofRow span { color: var(--text-muted); }
+.proofRow code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    color: var(--text);
+    background: var(--bg-panel2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    word-break: break-all;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 640px) {
+    .lottery-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-stats {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .lottery-hero h1 { font-size: 20px; }
+    .lottery-hero .hero-icon { font-size: 36px; }
+
+    .modalActions {
+        flex-direction: column-reverse;
+    }
+}
+
+@media (max-width: 420px) {
+    .hero-stats .stat .n { font-size: 16px; }
+    .hero-stats .stat .l { font-size: 9px; }
+    .category-tabs button { padding: 6px 12px; font-size: 11px; }
+}
