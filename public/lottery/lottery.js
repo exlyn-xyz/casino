@@ -1,5 +1,6 @@
 // ============================================================
 //  public/lottery/lottery.js — Lottery client
+//  Server-side ticket purchase + scheduled draws via /api/lottery
 // ============================================================
 
 const firebaseConfig = {
@@ -22,7 +23,7 @@ let myTickets = [];
 let activeCategory = 'all';
 let pendingPurchase = null;
 let countdownTimer = null;
-let drawInFlight = new Set();
+let maintenanceState = { enabled: false, message: '' };
 
 // Drawn/cancelled lotteries remain visible for this long after resolution
 const DRAWN_TTL = 5 * 60 * 1000;
@@ -134,30 +135,49 @@ function confettiBurst() {
     setTimeout(() => container.remove(), 2200);
 }
 
-// ===== CRYPTO (winner verification) =====
+// ===== CRYPTO (client-side seed verification) =====
+// SHA-256 is used by verifyDraw() to confirm the seed matches the commitment
+// hash the lottery published at creation time.
 async function sha256Hex(str) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function hmacSha256Hex(keyHex, msg) {
-    const keyBytes = new Uint8Array(keyHex.match(/.{1,2}/g).map(b => parseInt(b, 16)));
-    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
-    return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
+// ===== MAINTENANCE =====
+function applyMaintenance() {
+    const isAdmin = currentProfile?.role === 'admin';
+    const show = maintenanceState.enabled && !isAdmin;
+    const existing = document.getElementById('maintenanceOverlay');
+
+    if (show) {
+        if (!existing) {
+            const overlay = document.createElement('div');
+            overlay.id = 'maintenanceOverlay';
+            overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(11,13,16,0.97);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;';
+            overlay.innerHTML = `
+                <div style="max-width:420px;">
+                    <div style="font-size:64px;margin-bottom:16px;">🛠️</div>
+                    <h1 style="font-size:22px;font-weight:800;color:#fff;margin:0 0 10px;">Under maintenance</h1>
+                    <p id="maintenanceMessage" style="font-size:14px;color:#7d8794;line-height:1.6;margin:0 0 20px;"></p>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        }
+        const msgEl = document.getElementById('maintenanceMessage');
+        if (msgEl) msgEl.textContent = maintenanceState.message;
+    } else {
+        if (existing) existing.remove();
+    }
 }
 
-async function selectWinners(tickets, prizeCount, serverSeed, lotteryId, nonce) {
-    const available = [...tickets].sort((a, b) => a.poolNumber - b.poolNumber);
-    const winners = [];
-    for (let place = 1; place <= prizeCount; place++) {
-        if (!available.length) break;
-        const hash = await hmacSha256Hex(serverSeed, `${lotteryId}:${nonce}:${place}`);
-        const idx = parseInt(hash.slice(0, 8), 16) % available.length;
-        const selected = available.splice(idx, 1)[0];
-        winners.push({ ...selected, place });
-    }
-    return winners;
+function initMaintenanceCheck() {
+    db.collection('settings').doc('maintenance').onSnapshot(snap => {
+        maintenanceState = {
+            enabled: snap.exists && snap.data().enabled === true,
+            message: snap.exists ? (snap.data().message || 'We are performing scheduled maintenance.') : ''
+        };
+        applyMaintenance();
+    }, err => console.warn('Maintenance check:', err));
 }
 
 // ===== AUTH =====
@@ -185,12 +205,12 @@ function renderHeader() {
     document.getElementById('whoName').textContent = currentProfile?.name || 'Player';
     document.getElementById('whoAv').innerHTML = currentProfile?.avatar || '<i class="fa-solid fa-user"></i>';
     document.getElementById('balance').textContent = fmt(currentProfile?.balance) + ' ৳';
+    applyMaintenance();
 }
 
 // ===== LOAD =====
 async function loadAll() {
     await Promise.all([loadLotteries(), loadMyTickets()]);
-    await drawDueLotteries();
     renderLotteries();
     renderMyTickets();
     renderStats();
@@ -215,94 +235,6 @@ async function loadMyTickets() {
         console.error('loadMyTickets:', e);
         myTickets = [];
     }
-}
-
-// ===== AUTO-DRAW =====
-async function drawDueLotteries() {
-    const due = allLotteries.filter(l =>
-        (l.status === 'open' || l.status === 'closed') &&
-        Date.now() >= toMillis(l.drawAt) &&
-        !drawInFlight.has(l.id)
-    );
-    for (const lottery of due) {
-        drawInFlight.add(lottery.id);
-        try {
-            await attemptDraw(lottery.id);
-        } catch (e) {
-            console.warn('draw failed for', lottery.id, e);
-        } finally {
-            drawInFlight.delete(lottery.id);
-        }
-    }
-}
-
-async function attemptDraw(lotteryId) {
-    const ticketsSnap = await db.collection('lotteryTickets').where('lotteryId', '==', lotteryId).get();
-    const tickets = ticketsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-    const lotteryRef = db.collection('lotteries').doc(lotteryId);
-    const lotterySnap = await lotteryRef.get();
-    if (!lotterySnap.exists) return { error: 'not-found' };
-    const lottery = lotterySnap.data();
-
-    if (lottery.status === 'drawn' || lottery.status === 'cancelled') return { skipped: true };
-
-    if (tickets.length < (lottery.minTickets || 0)) {
-        await db.runTransaction(async tx => {
-            const snap = await tx.get(lotteryRef);
-            if (snap.data().status === 'cancelled' || snap.data().status === 'drawn') return;
-            for (const t of tickets) {
-                const uRef = db.collection('users').doc(t.uid);
-                const uSnap = await tx.get(uRef);
-                if (uSnap.exists) {
-                    tx.update(uRef, { balance: (uSnap.data().balance || 0) + (t.entryFee || 0) });
-                }
-            }
-            tx.update(lotteryRef, {
-                status: 'cancelled',
-                cancelledAt: Date.now(),
-                cancelReason: `Only ${tickets.length} of ${lottery.minTickets} min tickets sold`
-            });
-        });
-        return { cancelled: true };
-    }
-
-    const prizeList = (lottery.prizes || []).filter(p => p.amount > 0);
-    const winnerCount = Math.min(prizeList.length, tickets.length);
-    const winners = await selectWinners(tickets, winnerCount, lottery.serverSeed, lotteryId, lottery.nonce || 1);
-    for (let i = 0; i < winners.length; i++) winners[i].prize = prizeList[i].amount;
-
-    return await db.runTransaction(async tx => {
-        const snap = await tx.get(lotteryRef);
-        const d = snap.data();
-        if (d.status === 'drawn' || d.status === 'cancelled') return { alreadyDrawn: true };
-
-        for (const w of winners) {
-            const uRef = db.collection('users').doc(w.uid);
-            const uSnap = await tx.get(uRef);
-            if (uSnap.exists) {
-                tx.update(uRef, { balance: (uSnap.data().balance || 0) + (w.prize || 0) });
-            }
-            const nRef = db.collection('notifications').doc();
-            tx.set(nRef, {
-                uid: w.uid,
-                message: `🎉 You won ${fmt(w.prize)} ৳ (place #${w.place}) in "${lottery.title}"!`,
-                type: 'admin',
-                timestamp: Date.now(),
-                read: false
-            });
-        }
-
-        tx.update(lotteryRef, {
-            status: 'drawn',
-            drawnAt: Date.now(),
-            drawnBy: currentUser?.uid || 'system',
-            winners,
-            prizePool: tickets.length * (lottery.entryFee || 0)
-        });
-
-        return { success: true, winners };
-    });
 }
 
 // ===== VISIBILITY FILTER =====
@@ -478,10 +410,9 @@ function renderStats() {
 }
 
 // ===== COUNTDOWN TICKER =====
-// Every second we re-render the visible list, which:
-//   - updates the countdown text inside each card
-//   - removes drawn/cancelled lotteries that just passed the 5-min TTL
-//   - updates the buy-modal countdown if it's open
+// Refreshes the visible list every second so countdowns tick and drawn/cancelled
+// lotteries vanish once they pass DRAWN_TTL. Draws themselves run server-side
+// via the scheduled /api/lottery-draw function — no client-side draws here.
 function startCountdownTicker() {
     if (countdownTimer) clearInterval(countdownTimer);
     countdownTimer = setInterval(() => {
@@ -493,13 +424,6 @@ function startCountdownTicker() {
             const ts = parseInt(buyCd.getAttribute('data-drawat'), 10);
             if (ts && !isNaN(ts)) buyCd.textContent = formatCountdown(ts);
         }
-
-        // Auto-draw any lottery whose time has come
-        const due = allLotteries.some(l =>
-            (l.status === 'open' || l.status === 'closed') &&
-            Date.now() >= toMillis(l.drawAt)
-        );
-        if (due) loadAll().catch(() => {});
     }, 1000);
 }
 
@@ -562,6 +486,8 @@ function rollSecret() {
     }, 55);
 }
 
+// Purchase runs on the server (/api/lottery) — the API does the atomic balance
+// deduction + ticket creation in a transaction with admin privileges.
 async function confirmPurchase() {
     if (!pendingPurchase) return;
     const lottery = pendingPurchase.lottery;
@@ -577,48 +503,20 @@ async function confirmPurchase() {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing…';
 
     try {
-        const result = await db.runTransaction(async tx => {
-            const lotRef = db.collection('lotteries').doc(lottery.id);
-            const lotSnap = await tx.get(lotRef);
-            if (!lotSnap.exists) throw new Error('Lottery not found');
-            const lot = lotSnap.data();
-
-            if (lot.status !== 'open') throw new Error('Sales closed');
-            if (Date.now() >= toMillis(lot.drawAt)) throw new Error('Sales ended');
-            if ((lot.ticketCount || 0) >= (lot.poolSize || 0)) throw new Error('Pool is full');
-
-            const userRef = db.collection('users').doc(currentUser.uid);
-            const userSnap = await tx.get(userRef);
-            if (!userSnap.exists) throw new Error('User not found');
-            const userData = userSnap.data();
-            if (userData.status?.frozen) throw new Error('Account frozen');
-            if ((userData.balance || 0) < lot.entryFee) throw new Error('Insufficient balance');
-
-            tx.update(userRef, { balance: (userData.balance || 0) - lot.entryFee });
-
-            const poolNumber = (lot.ticketCount || 0) + 1;
-            const ticketRef = db.collection('lotteryTickets').doc();
-            tx.set(ticketRef, {
-                lotteryId: lottery.id,
-                uid: currentUser.uid,
-                userName: userData.name || userData.username || 'Player',
-                poolNumber,
-                secretNumber: secret,
-                purchasedAt: Date.now(),
-                entryFee: lot.entryFee
-            });
-
-            tx.update(lotRef, { ticketCount: poolNumber });
-
-            return { poolNumber, secretNumber: secret, ticketId: ticketRef.id };
+        const idToken = await firebase.auth().currentUser.getIdToken();
+        const res = await fetch('/api/lottery', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+            body: JSON.stringify({ action: 'purchase', lotteryId: lottery.id, secretNumber: secret })
         });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Purchase failed');
 
         closeModal('buyModal');
-        showTicketReceipt(lottery, result);
+        showTicketReceipt(lottery, data);
         playSuccessChime();
         confettiBurst();
         if (navigator.vibrate) navigator.vibrate([30, 30, 60]);
-        await loadAll();
     } catch (e) {
         showToast(e.message || 'Purchase failed', 'error');
         btn.disabled = false;
@@ -748,5 +646,8 @@ db.collection('lotteryTickets').onSnapshot(snap => {
     renderMyTickets();
     renderStats();
 });
+
+// ===== INIT =====
+initMaintenanceCheck();
 
 console.log('🎰 Lottery page loaded');
