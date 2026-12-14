@@ -630,12 +630,13 @@ async function resolveRequest(id, approve) {
                         if (!affData.referredUsers.includes(r.uid)) affData.referredUsers.push(r.uid);
 
                         affData.commissions.push({
-                            userId: r.uid,
-                            depositAmount: r.amount,
-                            commission: commissionAmount,
-                            type: isFirstDeposit ? 'first' : 'recurring',
-                            timestamp: Date.now()
-                        });
+    userId: r.uid,
+    depositAmount: r.amount,
+    commission: commissionAmount,
+    type: isFirstDeposit ? 'first' : 'recurring',
+    timestamp: Date.now(),
+    promoCode: depositor.referredByCode || depositor.referredBy || null
+});
                         affData.totalEarnings = (affData.totalEarnings || 0) + commissionAmount;
                         affData.availableBalance = (affData.availableBalance || 0) + commissionAmount;
                         affData.updatedAt = Date.now();
