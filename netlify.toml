@@ -34,6 +34,24 @@
   status = 200
   force = true
 
+
+
+[functions]
+  directory = "api"
+  node_bundler = "esbuild"
+
+# Explicitly register the schedule — do not rely on self-declared config alone
+[functions."lottery-draw"]
+  schedule = "* * * * *"
+
+# Also expose it as a normal callable endpoint at /api/lottery-draw
+[[redirects]]
+  from = "/api/lottery-draw"
+  to = "/.netlify/functions/lottery-draw"
+  status = 200
+  force = true
+
+  
   [[redirects]]
   from = "/api/affiliate-withdrawals-history"
   to = "/.netlify/functions/affiliate-withdrawals-history"
