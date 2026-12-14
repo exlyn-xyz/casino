@@ -47,18 +47,27 @@ async function attemptDraw(lotteryId, lottery) {
     const tickets = ticketsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
     const lotteryRef = db.collection('lotteries').doc(lotteryId);
 
+    // ===== CANCEL PATH — not enough tickets =====
     if (tickets.length < (lottery.minTickets || 0)) {
         await db.runTransaction(async tx => {
+            // Phase 1: reads
             const snap = await tx.get(lotteryRef);
             if (!snap.exists) return;
             const d = snap.data();
             if (d.status === 'drawn' || d.status === 'cancelled') return;
 
-            for (const t of tickets) {
-                const uRef = db.collection('users').doc(t.uid);
-                const uSnap = await tx.get(uRef);
-                if (uSnap.exists) {
-                    tx.update(uRef, { balance: (uSnap.data().balance || 0) + (t.entryFee || 0) });
+            const userRefs = tickets.map(t => db.collection('users').doc(t.uid));
+            const userSnaps = [];
+            for (const uRef of userRefs) {
+                userSnaps.push(await tx.get(uRef));
+            }
+
+            // Phase 2: writes
+            for (let i = 0; i < tickets.length; i++) {
+                if (userSnaps[i].exists) {
+                    tx.update(userRefs[i], {
+                        balance: (userSnaps[i].data().balance || 0) + (tickets[i].entryFee || 0)
+                    });
                 }
             }
             tx.update(lotteryRef, {
@@ -70,6 +79,8 @@ async function attemptDraw(lotteryId, lottery) {
         return { cancelled: true };
     }
 
+    // ===== DRAW PATH =====
+    // Compute winners outside the transaction — pure computation
     const prizeList = (lottery.prizes || []).filter(p => p.amount > 0);
     const winners = await selectWinners(
         tickets,
@@ -81,16 +92,25 @@ async function attemptDraw(lotteryId, lottery) {
     for (let i = 0; i < winners.length; i++) winners[i].prize = prizeList[i].amount;
 
     await db.runTransaction(async tx => {
+        // Phase 1: reads
         const snap = await tx.get(lotteryRef);
         if (!snap.exists) return;
         const d = snap.data();
         if (d.status === 'drawn' || d.status === 'cancelled') return;
 
-        for (const w of winners) {
-            const uRef = db.collection('users').doc(w.uid);
-            const uSnap = await tx.get(uRef);
-            if (uSnap.exists) {
-                tx.update(uRef, { balance: (uSnap.data().balance || 0) + (w.prize || 0) });
+        const userRefs = winners.map(w => db.collection('users').doc(w.uid));
+        const userSnaps = [];
+        for (const uRef of userRefs) {
+            userSnaps.push(await tx.get(uRef));
+        }
+
+        // Phase 2: writes
+        for (let i = 0; i < winners.length; i++) {
+            const w = winners[i];
+            if (userSnaps[i].exists) {
+                tx.update(userRefs[i], {
+                    balance: (userSnaps[i].data().balance || 0) + (w.prize || 0)
+                });
             }
             tx.set(db.collection('notifications').doc(), {
                 uid: w.uid,
@@ -100,7 +120,6 @@ async function attemptDraw(lotteryId, lottery) {
                 read: false
             });
         }
-
         tx.update(lotteryRef, {
             status: 'drawn',
             drawnAt: Date.now(),
@@ -112,28 +131,3 @@ async function attemptDraw(lotteryId, lottery) {
 
     return { success: true, winners };
 }
-
-exports.handler = async (event, context) => {
-    const now = Date.now();
-    const snap = await db.collection('lotteries').where('status', '==', 'open').get();
-
-    let drawn = 0;
-    let cancelled = 0;
-
-    for (const doc of snap.docs) {
-        const lot = doc.data();
-        const drawAt = toMillis(lot.drawAt);
-        if (!drawAt || now < drawAt) continue;
-
-        try {
-            const result = await attemptDraw(doc.id, lot);
-            if (result?.success) drawn++;
-            else if (result?.cancelled) cancelled++;
-        } catch (e) {
-            console.error('draw failed for', doc.id, e);
-        }
-    }
-
-    console.log(`lottery-draw: drawn=${drawn}, cancelled=${cancelled}`);
-    return { statusCode: 200, body: JSON.stringify({ drawn, cancelled }) };
-};
