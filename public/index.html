@@ -20,663 +20,28 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/logo.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/logo.png" />
     <link rel="manifest" href="/site.webmanifest" />
-
-    <!-- Cloudflare Turnstile -->
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-
-    <!-- ===== DESIGN ENHANCEMENTS ===== -->
-    <style>
-        /* --- Refined visual polish layered on top of base stylesheet --- */
-        :root {
-            --radius-lg: 16px;
-            --radius-xl: 22px;
-            --ease: cubic-bezier(.2,.7,.2,1);
-        }
-
-        * { -webkit-tap-highlight-color: transparent; }
-
-        html, body {
-            background:
-                radial-gradient(1200px 600px at 10% -10%, rgba(138,63,252,0.14), transparent 60%),
-                radial-gradient(900px 500px at 100% 0%, rgba(0,212,255,0.10), transparent 55%),
-                var(--bg, #0b0f14);
-            color: var(--text, #e9edf3);
-            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* --- Topbar --- */
-        .topbar {
-            position: sticky;
-            top: 0;
-            z-index: 40;
-            padding: 12px 16px;
-            gap: 12px;
-            background: rgba(11, 15, 20, 0.85);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
-        }
-        .brand {
-            font-size: 18px;
-            font-weight: 900;
-            letter-spacing: 0.3px;
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-        }
-        .brandLogo {
-            height: 34px;
-            width: 34px;
-            border-radius: 10px;
-            object-fit: cover;
-            box-shadow: 0 4px 14px rgba(138,63,252,0.35);
-        }
-        .topRight { gap: 8px; }
-        .whoami {
-            padding: 6px 12px 6px 6px;
-            border-radius: 999px;
-            background: var(--bg-input, #1a212b);
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            cursor: pointer;
-            transition: border-color .2s var(--ease), transform .15s var(--ease);
-        }
-        .whoami:hover { border-color: var(--gold, #f5a623); transform: translateY(-1px); }
-        .whoami .av {
-            width: 30px; height: 30px;
-            display: grid; place-items: center;
-            background: linear-gradient(135deg, var(--purple, #8a3ffc), var(--gold, #f5a623));
-            border-radius: 50%;
-            font-size: 15px;
-        }
-        .balance-switch {
-            display: inline-flex;
-            padding: 3px;
-            background: var(--bg-input, #1a212b);
-            border-radius: 999px;
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-        }
-        .balance-switch button {
-            padding: 6px 14px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 700;
-            border: none;
-            background: transparent;
-            color: var(--text-muted, #93a0b3);
-            cursor: pointer;
-            transition: all .2s var(--ease);
-        }
-        .balance-switch button.active {
-            background: linear-gradient(135deg, var(--gold, #f5a623), #ffb84d);
-            color: #14181f;
-        }
-        .bdtBadge {
-            padding: 7px 14px;
-            border-radius: 999px;
-            font-weight: 800;
-            font-size: 13px;
-            background: linear-gradient(135deg, rgba(0,212,255,0.16), rgba(138,63,252,0.16));
-            border: 1px solid rgba(0,212,255,0.30);
-            color: #fff;
-        }
-        .bonus-indicator {
-            padding: 7px 12px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 800;
-            background: rgba(245,166,35,0.14);
-            border: 1px solid rgba(245,166,35,0.4);
-            color: var(--gold, #f5a623);
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .iconBtn {
-            width: 40px; height: 40px;
-            border-radius: 12px;
-            display: inline-grid;
-            place-items: center;
-            background: var(--bg-input, #1a212b);
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            color: #fff;
-            font-size: 15px;
-            cursor: pointer;
-            position: relative;
-            transition: all .2s var(--ease);
-        }
-        .iconBtn:hover { border-color: var(--gold, #f5a623); transform: translateY(-1px); background: rgba(245,166,35,0.08); }
-        .iconBtn:active { transform: translateY(0); }
-
-        /* --- Cards --- */
-        .lobbyCard {
-            padding: 24px;
-            margin-bottom: 20px;
-            border-radius: var(--radius-lg);
-            background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            box-shadow: 0 8px 30px rgba(0,0,0,0.25);
-        }
-        .lobbyCard h3 {
-            font-size: 15px;
-            letter-spacing: 0.4px;
-            margin: 0 0 16px;
-            color: #fff;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .lobbyCard h3 i { color: var(--gold, #f5a623); }
-
-        /* --- Promo banner --- */
-        .promoBanner {
-            padding: 0;
-            overflow: hidden;
-            display: flex;
-            align-items: stretch;
-            min-height: 180px;
-            background:
-                radial-gradient(600px 300px at 0% 50%, rgba(138,63,252,0.22), transparent 60%),
-                radial-gradient(500px 300px at 100% 50%, rgba(245,166,35,0.18), transparent 60%),
-                linear-gradient(135deg, #14181f, #1b2330);
-            border: 1px solid rgba(138,63,252,0.28);
-        }
-        .promoBanner img {
-            width: 240px;
-            object-fit: cover;
-            flex-shrink: 0;
-            opacity: 0.95;
-        }
-        .promoCopy {
-            padding: 22px 24px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-        .promoCopy h4 {
-            margin: 0 0 8px;
-            font-size: 21px;
-            font-weight: 900;
-            line-height: 1.2;
-            background: linear-gradient(135deg, #f5a623, #ff6b7a);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .promoCopy p {
-            color: var(--text-muted, #93a0b3);
-            font-size: 13px;
-            line-height: 1.55;
-            margin: 0;
-            max-width: 56ch;
-        }
-
-        /* --- Auth card --- */
-        .authHead { padding: 28px 20px 18px; text-align: center; }
-        .authHead .logoCircle {
-            width: 56px; height: 56px; margin: 0 auto 14px;
-            border-radius: 16px;
-            display: grid; place-items: center;
-            font-size: 24px;
-            background: linear-gradient(135deg, var(--purple, #8a3ffc), var(--gold, #f5a623));
-            box-shadow: 0 10px 30px rgba(138,63,252,0.35);
-        }
-        .authHead h2 { font-size: 22px; margin: 0 0 6px; font-weight: 800; }
-        .authHead p { color: var(--text-muted, #93a0b3); font-size: 13px; margin: 0; }
-        .authTabs {
-            display: flex; padding: 0 24px; gap: 6px;
-            border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
-        }
-        .authTabs button {
-            flex: 1; padding: 13px 10px;
-            background: none; border: none;
-            color: var(--text-muted, #93a0b3);
-            font-weight: 700; font-size: 13px;
-            cursor: pointer;
-            border-bottom: 2px solid transparent;
-            transition: all .2s var(--ease);
-        }
-        .authTabs button.active {
-            color: var(--gold, #f5a623);
-            border-bottom-color: var(--gold, #f5a623);
-        }
-        .authBody { padding: 22px 24px 8px; }
-
-        /* --- Form controls --- */
-        .field label {
-            display: block;
-            font-size: 12px;
-            color: var(--text-muted, #93a0b3);
-            margin-bottom: 6px;
-            font-weight: 600;
-        }
-        .field input,
-        .field select,
-        .smallInput {
-            width: 100%;
-            padding: 12px 14px;
-            background: var(--bg-input, #1a212b);
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            border-radius: 12px;
-            color: #fff;
-            font-size: 14px;
-            transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
-        }
-        .field input:focus,
-        .field select:focus,
-        .smallInput:focus {
-            outline: none;
-            border-color: var(--gold, #f5a623);
-            box-shadow: 0 0 0 3px rgba(245,166,35,0.15);
-        }
-
-        /* --- Buttons --- */
-        .betBtn {
-            border-radius: 12px;
-            padding: 14px 20px;
-            font-weight: 800;
-            font-size: 14px;
-            letter-spacing: 0.3px;
-            cursor: pointer;
-            transition: transform .12s var(--ease), box-shadow .2s var(--ease), filter .2s var(--ease);
-        }
-        .betBtn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
-        .betBtn:active:not(:disabled) { transform: translateY(0); }
-        .betBtn:disabled { opacity: 0.55; cursor: not-allowed; }
-        .betBtn.cancel { background: var(--bg-input, #1a212b); color: #fff; border: 1px solid var(--border, rgba(255,255,255,0.08)); }
-        .betBtn.cashout { background: linear-gradient(135deg, #00c853, #1db954); color: #fff; }
-
-        .authSubmitBtn {
-            width: 100%;
-            padding: 14px;
-            margin-top: 14px;
-            border-radius: 12px;
-            font-weight: 800;
-            font-size: 14px;
-            background: linear-gradient(135deg, var(--gold, #f5a623), #ff6b7a);
-            color: #14181f;
-            border: none;
-            cursor: pointer;
-            transition: transform .12s var(--ease), box-shadow .2s var(--ease);
-        }
-        .authSubmitBtn:hover { transform: translateY(-1px); box-shadow: 0 10px 30px rgba(245,166,35,0.35); }
-
-        /* --- Verify banner --- */
-        .verifyBanner {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            padding: 14px 16px;
-            border-radius: 12px;
-            background: rgba(245,166,35,0.10);
-            border: 1px solid rgba(245,166,35,0.35);
-            font-size: 13px;
-            line-height: 1.45;
-            margin-bottom: 14px;
-        }
-        .verifyBanner button {
-            padding: 7px 14px;
-            border-radius: 8px;
-            background: var(--gold, #f5a623);
-            color: #14181f;
-            border: none;
-            font-weight: 800;
-            font-size: 12px;
-            cursor: pointer;
-        }
-
-        /* --- User panel --- */
-        .userPanel {
-            padding: 16px;
-            background: var(--bg-input, #1a212b);
-            border-radius: 12px;
-            border: 1px solid var(--border, rgba(255,255,255,0.06));
-            margin-bottom: 16px;
-        }
-        .historyList { display: grid; gap: 6px; margin-top: 10px; }
-        .historyItem {
-            display: flex;
-            justify-content: space-between;
-            padding: 8px 12px;
-            background: rgba(255,255,255,0.03);
-            border-radius: 8px;
-            font-size: 12px;
-            color: var(--text-muted, #93a0b3);
-        }
-        .emptyNote {
-            padding: 20px;
-            text-align: center;
-            color: var(--text-muted, #93a0b3);
-            font-size: 13px;
-            background: rgba(255,255,255,0.02);
-            border-radius: 10px;
-            border: 1px dashed var(--border, rgba(255,255,255,0.1));
-        }
-
-        /* --- Modals --- */
-        .modalBox {
-            padding: 24px;
-            border-radius: var(--radius-xl);
-            max-width: 480px;
-            width: calc(100% - 32px);
-            max-height: 90vh;
-            overflow-y: auto;
-            background: linear-gradient(180deg, #161c25, #11161d);
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            box-shadow: 0 24px 60px rgba(0,0,0,0.6);
-        }
-        .modalBox h3 {
-            font-size: 17px;
-            margin: 0 0 18px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .modalBox h3 i { color: var(--gold, #f5a623); }
-        .modalBox h4 {
-            font-size: 13px;
-            color: var(--gold, #f5a623);
-            margin: 18px 0 8px;
-            font-weight: 700;
-            letter-spacing: 0.3px;
-        }
-        .closeModal {
-            width: 100%;
-            padding: 12px;
-            border-radius: 12px;
-            font-weight: 700;
-            font-size: 13px;
-            margin-top: 12px;
-            cursor: pointer;
-            background: var(--bg-input, #1a212b);
-            color: #fff;
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            transition: all .2s var(--ease);
-        }
-        .closeModal:hover { border-color: var(--gold, #f5a623); }
-
-        /* --- Deposit modal --- */
-        .payMethodGrid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-bottom: 14px;
-        }
-        .methodCard {
-            padding: 14px 8px;
-            text-align: center;
-            border-radius: 12px;
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            background: var(--bg-input, #1a212b);
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: 700;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            transition: all .2s var(--ease);
-        }
-        .methodCard i { font-size: 18px; color: var(--gold, #f5a623); }
-        .methodCard:hover { border-color: var(--gold, #f5a623); }
-        .methodCard.active {
-            border-color: var(--gold, #f5a623);
-            background: rgba(245,166,35,0.10);
-            color: var(--gold, #f5a623);
-        }
-        .depTabs {
-            display: flex;
-            gap: 6px;
-            padding: 4px;
-            background: var(--bg-input, #1a212b);
-            border-radius: 12px;
-            margin-bottom: 14px;
-        }
-        .depTabs button {
-            flex: 1;
-            padding: 10px;
-            border-radius: 9px;
-            border: none;
-            background: transparent;
-            color: var(--text-muted, #93a0b3);
-            font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
-            transition: all .2s var(--ease);
-        }
-        .depTabs button.active {
-            background: linear-gradient(135deg, var(--gold, #f5a623), #ffb84d);
-            color: #14181f;
-        }
-        .guideBox {
-            padding: 14px 16px;
-            background: rgba(0,212,255,0.06);
-            border: 1px solid rgba(0,212,255,0.22);
-            border-radius: 12px;
-            margin-bottom: 14px;
-            font-size: 12px;
-            line-height: 1.6;
-        }
-        .reqRow {
-            padding: 12px;
-            border-radius: 10px;
-            background: rgba(255,255,255,0.03);
-            border: 1px solid var(--border, rgba(255,255,255,0.06));
-            margin-bottom: 8px;
-            font-size: 12px;
-        }
-        .reqRow .top {
-            display: flex;
-            justify-content: space-between;
-            font-weight: 700;
-            margin-bottom: 4px;
-        }
-
-        /* --- Notifications --- */
-        .notifActions { display: flex; gap: 8px; margin-bottom: 12px; }
-        .notifActions button {
-            flex: 1;
-            padding: 8px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            background: var(--bg-input, #1a212b);
-            color: #fff;
-            transition: all .2s var(--ease);
-        }
-        .notifActions button:hover { border-color: var(--gold, #f5a623); }
-        .notifItem {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            padding: 10px 12px;
-            border-radius: 10px;
-            background: rgba(255,255,255,0.03);
-            margin-bottom: 6px;
-            font-size: 12px;
-        }
-        .notifItem .time { color: var(--text-muted, #93a0b3); font-size: 10px; margin-left: auto; white-space: nowrap; }
-
-        /* --- Fair log --- */
-        .fairLogItem {
-            padding: 12px;
-            border-radius: 10px;
-            background: rgba(255,255,255,0.03);
-            border: 1px solid var(--border, rgba(255,255,255,0.06));
-            margin-bottom: 8px;
-            font-size: 11px;
-            font-family: 'JetBrains Mono', 'Courier New', monospace;
-            word-break: break-all;
-        }
-        .fairLogItem .row { display: flex; justify-content: space-between; color: var(--text-muted, #93a0b3); margin-bottom: 4px; }
-
-        /* --- Footer --- */
-        .footer {
-            margin-top: 32px;
-            padding: 28px 20px 20px;
-            border-top: 1px solid var(--border, rgba(255,255,255,0.08));
-            background: linear-gradient(180deg, transparent, rgba(0,0,0,0.25));
-        }
-        .footer-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 24px;
-            margin-bottom: 24px;
-        }
-        .footer-col h4 {
-            color: var(--gold, #f5a623);
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin: 0 0 12px;
-            font-weight: 800;
-        }
-        .footer-col a {
-            display: block;
-            padding: 5px 0;
-            color: var(--text-muted, #93a0b3);
-            font-size: 13px;
-            cursor: pointer;
-            transition: color .2s var(--ease);
-            text-decoration: none;
-        }
-        .footer-col a:hover { color: #fff; }
-        .footer-bottom {
-            padding-top: 18px;
-            border-top: 1px solid var(--border, rgba(255,255,255,0.06));
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            align-items: center;
-            text-align: center;
-            font-size: 12px;
-            color: var(--text-muted, #93a0b3);
-        }
-        .badge-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: 12px; }
-
-        /* --- Chat widget --- */
-        .chat-toggle {
-            width: 56px; height: 56px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--purple, #8a3ffc), var(--gold, #f5a623));
-            color: #fff;
-            box-shadow: 0 10px 30px rgba(138,63,252,0.45);
-            border: none;
-            cursor: pointer;
-            display: grid;
-            place-items: center;
-            font-size: 22px;
-            transition: transform .2s var(--ease);
-        }
-        .chat-toggle:hover { transform: translateY(-2px) scale(1.03); }
-        .chat-box {
-            border-radius: var(--radius-lg);
-            overflow: hidden;
-            background: #11161d;
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
-        }
-        .chat-header {
-            padding: 14px 16px;
-            background: linear-gradient(135deg, rgba(138,63,252,0.18), rgba(245,166,35,0.12));
-            border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .chat-header h4 { margin: 0; font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-        .close-chat { background: none; border: none; color: var(--text-muted, #93a0b3); font-size: 18px; cursor: pointer; }
-        .chat-messages { padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 240px; max-height: 320px; overflow-y: auto; }
-        .chat-msg { padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.45; max-width: 82%; position: relative; }
-        .chat-msg.bot { background: var(--bg-input, #1a212b); border: 1px solid var(--border, rgba(255,255,255,0.06)); align-self: flex-start; }
-        .chat-msg.user { background: linear-gradient(135deg, var(--purple, #8a3ffc), #6b3fd6); align-self: flex-end; color: #fff; }
-        .chat-msg .time { display: block; font-size: 10px; opacity: 0.55; margin-top: 4px; }
-        .chat-msg.typing { opacity: 0.7; font-style: italic; }
-        .chat-input-row { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border, rgba(255,255,255,0.08)); }
-        .chat-input-row input {
-            flex: 1;
-            padding: 11px 14px;
-            border-radius: 999px;
-            background: var(--bg-input, #1a212b);
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            color: #fff;
-            font-size: 13px;
-        }
-        .chat-input-row input:focus { outline: none; border-color: var(--gold, #f5a623); }
-        .chat-input-row button {
-            width: 44px; height: 44px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--gold, #f5a623), #ff6b7a);
-            color: #14181f;
-            border: none;
-            cursor: pointer;
-            font-size: 15px;
-            transition: transform .12s var(--ease);
-        }
-        .chat-input-row button:hover { transform: scale(1.05); }
-
-        /* --- Toast --- */
-        .toast {
-            padding: 12px 18px;
-            border-radius: 12px;
-            font-weight: 700;
-            font-size: 13px;
-            background: #161c25;
-            border: 1px solid var(--border, rgba(255,255,255,0.08));
-            box-shadow: 0 12px 40px rgba(0,0,0,0.5);
-            transition: opacity .25s var(--ease), transform .25s var(--ease);
-        }
-        .toast.success { border-color: #00c853; color: #4ade80; }
-        .toast.error { border-color: #e63946; color: #ff6b7a; }
-
-        /* --- Welcome banner --- */
-        #welcomeBanner {
-            background: linear-gradient(135deg, rgba(138,63,252,0.15), rgba(245,166,35,0.12)) !important;
-            border: 1px solid rgba(245,166,35,0.35) !important;
-            border-radius: var(--radius-lg) !important;
-            box-shadow: 0 12px 40px rgba(0,0,0,0.4) !important;
-            backdrop-filter: blur(12px);
-        }
-
-        /* --- Responsive --- */
-        @media (max-width: 720px) {
-            .promoBanner { flex-direction: column; }
-            .promoBanner img { width: 100%; height: 150px; }
-            .lobbyCard { padding: 18px; }
-            .topbar { padding: 10px 12px; }
-            .balance-switch { display: none; }
-            .brand { font-size: 16px; }
-            .bdtBadge { padding: 6px 10px; font-size: 12px; }
-            .iconBtn { width: 36px; height: 36px; }
-        }
-    </style>
 </head>
 <body>
     <div class="wrap">
 
         <!-- ===== TOPBAR ===== -->
-        <div class="topbar">
-            <div class="brand" onclick="goHome()">
-                <img class="brandLogo" src="/logo.png" alt="bdwin777" />BD win777
+        <div class="topbar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div class="brand" onclick="goHome()" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <img class="brandLogo" src="/logo.png" alt="bdwin777" />
+                <span style="font-weight:800;font-size:16px;letter-spacing:-0.3px;background:linear-gradient(135deg,#f5a623,#ff6b6b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">BD win777</span>
             </div>
-            <div class="topRight">
-                <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')">
-                    <div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div>
-                    <span id="whoName">Guest</span>
+            <div class="topRight" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')" style="cursor:pointer;display:flex;align-items:center;gap:6px;">
+                    <div class="av" id="whoAv" style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#f5a623,#8a3ffc);display:flex;align-items:center;justify-content:center;font-size:14px;"><i class="fa-solid fa-user"></i></div>
+                    <span id="whoName" style="font-size:12px;font-weight:700;">Guest</span>
                 </div>
                 <div class="balance-switch" id="balanceSwitch">
                     <button class="active" id="mainBalBtn" onclick="setActiveBalance('main')">Main</button>
                     <button id="bonusBalBtn" onclick="setActiveBalance('bonus')">Bonus</button>
                 </div>
-                <div class="bdtBadge" id="balance">0.00 ৳</div>
-                <div id="bonusIndicator" class="bonus-indicator" style="display:none;" onclick="openModal('depModal')"><i class="fa-solid fa-gift"></i> <span id="bonusAmount">0</span> ৳</div>
+                <div class="bdtBadge" id="balance" style="font-weight:800;">0.00 ৳</div>
+                <div id="bonusIndicator" class="bonus-indicator" style="display:none;cursor:pointer;" onclick="openModal('depModal')"><i class="fa-solid fa-gift"></i> <span id="bonusAmount">0</span> ৳</div>
                 <button class="iconBtn" id="fairBtn" title="Provably fair"><i class="fa-solid fa-shield-halved"></i></button>
                 <button class="iconBtn" id="depBtn" title="Deposit / Withdraw"><i class="fa-solid fa-wallet"></i></button>
                 <button class="iconBtn" id="notifBtn" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notificationBadge" id="notifBadge" style="display:none;">0</span></button>
@@ -686,17 +51,57 @@
         <!-- ===== LOBBY ===== -->
         <div class="screen active" id="screen-lobby">
 
-            <!-- Promo -->
-            <div class="lobbyCard promoBanner">
-                <img src="/bnr.png" alt="Promotion banner" />
-                <div class="promoCopy">
-                    <h4>Welcome to BD win777</h4>
-                    <p>Register in seconds, fund your account, and enjoy a secure, provably fair experience with instant deposits and withdrawals.</p>
-                    <div id="lobbyBonusInfo" style="margin-top:10px;font-size:13px;color:var(--gold);display:none;"><i class="fa-solid fa-gift"></i> You have a <span id="lobbyBonusAmount">0</span> ৳ welcome bonus waiting! Make your first deposit to claim it.</div>
+            <!-- ===== HERO ===== -->
+            <div class="lobbyCard" style="padding:0;overflow:hidden;position:relative;background:radial-gradient(circle at 20% 0%,rgba(245,166,35,0.15),transparent 55%),radial-gradient(circle at 80% 100%,rgba(138,63,252,0.18),transparent 55%),var(--bg-panel);border:1px solid var(--border);">
+                <div style="padding:28px 24px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;">
+                    <div style="flex:1;min-width:240px;">
+                        <div style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;background:rgba(245,166,35,0.12);border:1px solid rgba(245,166,35,0.35);color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;">
+                            <i class="fa-solid fa-bolt"></i> Fast · Secure · Provably Fair
+                        </div>
+                        <h1 style="font-size:28px;font-weight:800;line-height:1.15;margin:0 0 12px;letter-spacing:-0.5px;color:#fff;">
+                            Welcome to <span style="background:linear-gradient(135deg,#f5a623,#ff6b6b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">BD win777</span>
+                        </h1>
+                        <p style="font-size:13px;line-height:1.65;color:var(--text-muted);margin:0 0 18px;max-width:440px;">
+                            Register in seconds, deposit via Bkash / Nagad / Rocket, and manage your account with bank-grade security. 24/7 live support.
+                        </p>
+                        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                            <button onclick="document.getElementById('depBtn').click()" style="padding:11px 20px;border:none;border-radius:9px;background:linear-gradient(135deg,#f5a623,#d4861a);color:#1a1420;font-weight:800;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;box-shadow:0 4px 14px rgba(245,166,35,0.25);">
+                                <i class="fa-solid fa-wallet"></i> Deposit now
+                            </button>
+                            <button onclick="toggleChat()" style="padding:11px 20px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,0.03);color:#fff;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;">
+                                <i class="fa-solid fa-comment-dots"></i> Get help
+                            </button>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;min-width:220px;">
+                        <div style="padding:12px 14px;border-radius:11px;background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.22);text-align:center;">
+                            <div style="font-size:18px;color:#4ade80;"><i class="fa-solid fa-shield-halved"></i></div>
+                            <div style="font-size:11px;font-weight:700;color:#fff;margin-top:4px;">Provably Fair</div>
+                            <div style="font-size:10px;color:var(--text-muted);margin-top:1px;">100% verifiable</div>
+                        </div>
+                        <div style="padding:12px 14px;border-radius:11px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.22);text-align:center;">
+                            <div style="font-size:18px;color:#60a5fa;"><i class="fa-solid fa-lock"></i></div>
+                            <div style="font-size:11px;font-weight:700;color:#fff;margin-top:4px;">SSL Secure</div>
+                            <div style="font-size:10px;color:var(--text-muted);margin-top:1px;">Encrypted</div>
+                        </div>
+                        <div style="padding:12px 14px;border-radius:11px;background:rgba(245,166,35,0.08);border:1px solid rgba(245,166,35,0.22);text-align:center;">
+                            <div style="font-size:18px;color:var(--gold);"><i class="fa-solid fa-bolt"></i></div>
+                            <div style="font-size:11px;font-weight:700;color:#fff;margin-top:4px;">Instant</div>
+                            <div style="font-size:10px;color:var(--text-muted);margin-top:1px;">Fast payouts</div>
+                        </div>
+                        <div style="padding:12px 14px;border-radius:11px;background:rgba(138,63,252,0.08);border:1px solid rgba(138,63,252,0.22);text-align:center;">
+                            <div style="font-size:18px;color:#b48bff;"><i class="fa-solid fa-headset"></i></div>
+                            <div style="font-size:11px;font-weight:700;color:#fff;margin-top:4px;">24/7 Support</div>
+                            <div style="font-size:10px;color:var(--text-muted);margin-top:1px;">Always here</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="lobbyBonusInfo" style="display:none;padding:11px 24px;background:linear-gradient(90deg,rgba(245,166,35,0.15),rgba(138,63,252,0.1));border-top:1px solid rgba(245,166,35,0.25);font-size:12px;color:var(--gold);font-weight:600;">
+                    <i class="fa-solid fa-gift"></i> You have a <b><span id="lobbyBonusAmount">0</span> ৳</b> welcome bonus waiting! Make your first deposit to claim it.
                 </div>
             </div>
 
-            <!-- Auth card -->
+            <!-- ===== AUTH CARD (guest only) ===== -->
             <div class="lobbyCard authCard" id="onboardCard" style="padding:0;">
                 <div class="authHead">
                     <div class="logoCircle"><i class="fa-solid fa-dice"></i></div>
@@ -711,21 +116,55 @@
                 <div id="turnstile-container" style="margin: 12px 0;"></div>
             </div>
 
-            <!-- Account card -->
+            <!-- ===== PROFILE CARD (logged in only) ===== -->
             <div class="lobbyCard" id="profilesCard" style="display:none;">
-                <h3><i class="fa-solid fa-user-circle"></i> Your account</h3>
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+                    <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#f5a623,#8a3ffc);display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <h3 style="margin:0;font-size:15px;font-weight:800;color:#fff;">Your account</h3>
+                        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Manage profile, balance, and history</div>
+                    </div>
+                    <button onclick="openModal('settingsModal');renderSettingsModal();" style="width:34px;height:34px;border-radius:9px;background:var(--bg-input);border:1px solid var(--border);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+                        <i class="fa-solid fa-gear" style="font-size:13px;"></i>
+                    </button>
+                </div>
+
                 <div id="verifyBannerSlot"></div>
                 <div class="userPanel" id="userPanel"></div>
                 <div class="profileRow" id="profileRow"></div>
+
+                <!-- Quick actions (JS won't touch these) -->
+                <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+                    <div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">Quick Actions</div>
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+                        <button onclick="openModal('depModal');switchDepTab('deposit');" style="padding:12px 6px;border-radius:10px;background:rgba(245,166,35,0.1);border:1px solid rgba(245,166,35,0.25);color:var(--gold);font-weight:700;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;">
+                            <i class="fa-solid fa-wallet" style="font-size:15px;"></i>
+                            <span>Deposit</span>
+                        </button>
+                        <button onclick="openModal('depModal');switchDepTab('withdraw');" style="padding:12px 6px;border-radius:10px;background:rgba(138,63,252,0.1);border:1px solid rgba(138,63,252,0.25);color:#b48bff;font-weight:700;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;">
+                            <i class="fa-solid fa-download" style="font-size:15px;"></i>
+                            <span>Withdraw</span>
+                        </button>
+                        <button onclick="openModal('settingsModal');renderSettingsModal();" style="padding:12px 6px;border-radius:10px;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.25);color:#60a5fa;font-weight:700;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;">
+                            <i class="fa-solid fa-user-gear" style="font-size:15px;"></i>
+                            <span>Settings</span>
+                        </button>
+                        <button onclick="toggleChat()" style="padding:12px 6px;border-radius:10px;background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.25);color:#4ade80;font-weight:700;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;">
+                            <i class="fa-solid fa-headset" style="font-size:15px;"></i>
+                            <span>Support</span>
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            <!-- Games card (kept for future admin-added games) -->
+            <!-- ===== GAMES CARD (hidden by JS when empty) ===== -->
             <div class="lobbyCard" id="gamesCard" style="display:none;">
-                <h3><i class="fa-solid fa-gamepad"></i> Games</h3>
+                <h3>🎮 Choose a game</h3>
                 <div class="gameGrid" id="gameGrid"></div>
-                <div class="sportsGrid" id="sportsGrid"></div>
+                <div class="adminHint" style="font-size:12px;color:var(--text-muted);margin-top:12px;">Every game uses a shared provably-fair RNG engine (shield icon top-right).</div>
             </div>
-
         </div>
 
         <!-- ===== FOOTER ===== -->
@@ -740,8 +179,8 @@
                 </div>
                 <div class="footer-col">
                     <h4>Account</h4>
-                    <a onclick="openModal('depModal')">Deposit</a>
-                    <a onclick="openModal('depModal')">Withdraw</a>
+                    <a onclick="openModal('depModal');switchDepTab('deposit');">Deposit</a>
+                    <a onclick="openModal('depModal');switchDepTab('withdraw');">Withdraw</a>
                     <a onclick="openModal('settingsModal');renderSettingsModal();">Settings</a>
                     <a onclick="openFairnessModal()">Provably Fair</a>
                 </div>
@@ -749,6 +188,7 @@
                     <h4>Support</h4>
                     <a onclick="toggleChat()">💬 Live Chat</a>
                     <a href="mailto:support@bdwin777.site">support@bdwin777.site</a>
+                    <a onclick="openFooterPage('faq')">Help Center</a>
                 </div>
                 <div class="footer-col">
                     <h4>Follow Us</h4>
@@ -759,13 +199,8 @@
                 </div>
             </div>
             <div class="footer-bottom">
-                <div class="badge-row">
-                    <span>🔒 SSL Secure</span>
-                    <span>🎰 18+ Only</span>
-                    <span>⚡ Provably Fair</span>
-                    <span>🏆 Licensed</span>
-                </div>
-                <p style="margin:0;">&copy; 2026 BD win777. All rights reserved. Play responsibly.</p>
+                <div class="badge-row"><span>🔒 SSL Secure</span><span>🎰 18+ Only</span><span>⚡ Provably Fair</span><span>🏆 Licensed</span></div>
+                <p>&copy; 2026 BD win777. All rights reserved. Play responsibly.</p>
             </div>
         </div>
 
@@ -787,13 +222,8 @@
         <!-- ===== CHAT WIDGET ===== -->
         <div class="chat-widget">
             <div class="chat-box" id="chatBox">
-                <div class="chat-header">
-                    <h4><i class="fa-solid fa-robot" style="color:var(--gold);"></i> BD win777 Support</h4>
-                    <button class="close-chat" onclick="toggleChat()">✕</button>
-                </div>
-                <div class="chat-messages" id="chatMessages">
-                    <div class="chat-msg bot">👋 Hi! I'm your AI assistant. Ask me anything about BD win777 or support.</div>
-                </div>
+                <div class="chat-header"><h4><i class="fa-solid fa-robot" style="color:var(--gold);"></i> BD win777 Support</h4><button class="close-chat" onclick="toggleChat()">✕</button></div>
+                <div class="chat-messages" id="chatMessages"><div class="chat-msg bot">👋 Hi! I'm your AI assistant. Ask me anything about BD win777, deposits, withdrawals, or support.</div></div>
                 <div class="chat-input-row">
                     <input type="text" id="chatInput" placeholder="Type your message..." />
                     <button id="chatSendBtn" onclick="sendChatMessage()"><i class="fas fa-paper-plane"></i></button>
@@ -806,101 +236,66 @@
         </div>
 
         <!-- ===== MODALS ===== -->
-
-        <!-- Switch account -->
         <div class="modalOverlay" id="switchModal">
-            <div class="modalBox">
-                <h3><i class="fa-solid fa-user-gear"></i> Account</h3>
-                <div class="profileRow" id="switchProfileRow" style="margin-bottom:10px;"></div>
-                <button class="closeModal" style="background:linear-gradient(135deg,var(--purple,#8a3ffc),#6b3fd6);color:#fff;margin-top:0;" onclick="closeModal('switchModal');openModal('settingsModal');renderSettingsModal();">
-                    <i class="fa-solid fa-user-pen"></i> Profile &amp; Security Settings
-                </button>
-                <button class="closeModal" onclick="closeModal('switchModal')">Close</button>
-            </div>
+            <div class="modalBox"><h3>Account</h3><div class="profileRow" id="switchProfileRow" style="margin-bottom:10px;"></div><button class="closeModal" style="background:var(--purple);margin-top:0;" onclick="closeModal('switchModal');openModal('settingsModal');renderSettingsModal();">👤 Profile &amp; Security Settings</button><button class="closeModal" onclick="closeModal('switchModal')">Close</button></div>
         </div>
 
-        <!-- Settings -->
         <div class="modalOverlay" id="settingsModal">
             <div class="modalBox">
-                <h3><i class="fa-solid fa-user-pen"></i> Profile &amp; Settings</h3>
+                <h3>👤 Profile &amp; Settings</h3>
                 <div class="splitStack">
                     <div class="field"><label>Display name</label><input type="text" id="settingsName" /></div>
                     <div class="field"><label>Avatar</label><div class="amountPad" id="settingsAvatarPad"></div></div>
-                    <div class="field"><label>Currency</label>
-                        <select id="settingsCurrency">
-                            <option value="BDT">BDT</option>
-                            <option value="USD">USD</option>
-                            <option value="EUR">EUR</option>
-                        </select>
-                    </div>
-                    <button class="betBtn" style="padding:12px 0;" onclick="saveProfileSettings()">Save profile</button>
+                    <div class="field"><label>Currency</label><select id="settingsCurrency"><option value="BDT">BDT</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div>
+                    <button class="betBtn" style="padding:10px 0;" onclick="saveProfileSettings()">Save profile</button>
                 </div>
-
-                <div class="hostSection" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border, rgba(255,255,255,0.08));">
-                    <h4><i class="fa-solid fa-envelope-circle-check"></i> Email verification</h4>
-                    <div class="hostNote" id="emailVerifyStatusNote">Checking status…</div>
-                    <button class="betBtn cancel" style="padding:10px 0;margin-top:8px;" id="resendVerifyBtn" onclick="resendVerificationEmail()">Resend verification email</button>
+                <div class="hostSection" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+                    <h4>📧 Email verification</h4><div class="hostNote" id="emailVerifyStatusNote">Checking status…</div>
+                    <button class="betBtn cancel" style="padding:9px 0;margin-top:8px;" id="resendVerifyBtn" onclick="resendVerificationEmail()">Resend verification email</button>
                 </div>
-
-                <div class="hostSection" style="padding-top:16px;border-top:1px solid var(--border, rgba(255,255,255,0.08));">
-                    <h4><i class="fa-solid fa-gift"></i> Your referral code</h4>
-                    <div class="hostRow" style="display:flex;gap:8px;">
-                        <input type="text" id="settingsReferralCode" class="smallInput" style="flex:1;" readonly />
-                        <button onclick="copyReferralCode()" style="padding:10px 14px;border-radius:10px;background:var(--bg-input,#1a212b);border:1px solid var(--border,rgba(255,255,255,0.08));color:#fff;cursor:pointer;font-weight:700;">Copy</button>
-                    </div>
+                <div class="hostSection" style="padding-top:14px;border-top:1px solid var(--border);">
+                    <h4>🎁 Your referral code</h4>
+                    <div class="hostRow"><input type="text" id="settingsReferralCode" class="smallInput" style="flex:1;" readonly /><button onclick="copyReferralCode()">Copy</button></div>
                     <div id="settingsReferralEntry"></div>
                 </div>
-
-                <div class="hostSection" style="border-bottom:none;padding-top:16px;border-top:1px solid var(--border, rgba(255,255,255,0.08));">
-                    <h4><i class="fa-solid fa-lock"></i> Password</h4>
-                    <div class="hostRow" style="display:flex;gap:8px;">
-                        <input type="password" id="settingsNewPassword" class="smallInput" placeholder="New password (6+ characters)" style="flex:1;" />
-                        <button onclick="changeAccountPassword()" style="padding:10px 14px;border-radius:10px;background:var(--bg-input,#1a212b);border:1px solid var(--border,rgba(255,255,255,0.08));color:#fff;cursor:pointer;font-weight:700;">Update</button>
-                    </div>
+                <div class="hostSection" style="border-bottom:none;padding-top:14px;border-top:1px solid var(--border);">
+                    <h4>🔒 Password</h4>
+                    <div class="hostRow"><input type="password" id="settingsNewPassword" class="smallInput" placeholder="New password (6+ characters)" style="flex:1;" /><button onclick="changeAccountPassword()">Update</button></div>
                     <div class="hostNote">You may be asked to log in again after changing your password.</div>
                 </div>
-
                 <button class="closeModal" onclick="closeModal('settingsModal')">Close</button>
             </div>
         </div>
 
-        <!-- Email verify -->
         <div class="modalOverlay" id="emailVerifyModal">
             <div class="modalBox">
                 <h3><i class="fa-solid fa-envelope-circle-check"></i> Verify your email</h3>
-                <div class="hostNote" style="margin-bottom:12px;line-height:1.55;">
-                    We sent a verification link to <b id="verifyEmailAddr" style="color:#fff;"></b>. Click the link in that email, then tap "I've verified" below.
-                </div>
-                <button class="betBtn" style="width:100%;padding:12px 0;margin-bottom:8px;" onclick="checkEmailVerifiedNow()">I've verified — check now</button>
-                <button class="betBtn cancel" style="width:100%;padding:12px 0;" onclick="resendVerificationEmail()">Resend verification email</button>
+                <div class="hostNote" style="margin-bottom:10px;">We sent a verification link to <b id="verifyEmailAddr" style="color:#fff;"></b>. Click the link in that email, then tap "I've verified" below.</div>
+                <button class="betBtn" style="padding:10px 0;margin-bottom:8px;" onclick="checkEmailVerifiedNow()">I've verified — check now</button>
+                <button class="betBtn cancel" style="padding:10px 0;" onclick="resendVerificationEmail()">Resend verification email</button>
                 <button class="closeModal" onclick="closeModal('emailVerifyModal')">Close for now</button>
             </div>
         </div>
 
-        <!-- Fairness -->
         <div class="modalOverlay" id="fairModal">
             <div class="modalBox">
                 <h3><i class="fa-solid fa-shield-halved"></i> Provably Fair Engine</h3>
-                <div class="hostNote" style="margin-bottom:12px;line-height:1.65;color:var(--text,#e9edf3);font-size:13px;">
+                <div class="hostNote" style="margin-bottom:10px;line-height:1.6;color:var(--text);">
                     Every round: (1) a secret server seed is created and its SHA-256 hash is shown up front (commitment); (2) your client seed + round nonce combine with the server seed via HMAC-SHA256 to produce the random value; (3) the server seed is then revealed so you can re-hash and verify it matches the hash shown earlier.
                 </div>
-                <div class="field" style="margin-bottom:12px;">
+                <div class="field" style="margin-bottom:10px;">
                     <label>Your client seed (change any time)</label>
-                    <div class="hostRow" style="display:flex;gap:8px;">
-                        <input type="text" id="clientSeedInput" class="smallInput" style="flex:1;" />
-                        <button onclick="updateClientSeed()" style="padding:10px 14px;border-radius:10px;background:var(--bg-input,#1a212b);border:1px solid var(--border,rgba(255,255,255,0.08));color:#fff;cursor:pointer;font-weight:700;">Save</button>
-                    </div>
+                    <div class="hostRow"><input type="text" id="clientSeedInput" class="smallInput" style="flex:1;" /><button onclick="updateClientSeed()">Save</button></div>
                 </div>
-                <h4>Recent rounds</h4>
+                <h4 style="font-size:13px;color:var(--gold);margin:12px 0 6px;">Recent rounds</h4>
                 <div id="fairLog"><div class="emptyNote">No rounds played yet this session.</div></div>
                 <button class="closeModal" onclick="closeModal('fairModal')">Close</button>
             </div>
         </div>
 
-        <!-- Deposit / Withdraw -->
         <div class="modalOverlay" id="depModal">
             <div class="modalBox">
-                <h3><i class="fa-solid fa-wallet"></i> Deposit / Withdraw</h3>
+                <h3><i class="fa-solid fa-wallet"></i> Deposit / Withdraw <span class="rigTag">Secure</span></h3>
                 <div class="depTabs">
                     <button class="active" id="depTabD" onclick="switchDepTab('deposit')">Deposit</button>
                     <button id="depTabW" onclick="switchDepTab('withdraw')">Withdraw</button>
@@ -916,25 +311,21 @@
                     <div class="field" id="withdrawField" style="display:none;"><label>Withdraw number</label><input type="text" id="withdrawNumber" placeholder="Bkash/Nagad/Rocket number" /></div>
                     <div class="field" id="withdrawOtpField" style="display:none;">
                         <label>Email verification code</label>
-                        <div class="hostRow" style="display:flex;gap:8px;">
-                            <input type="text" id="withdrawOtpInput" class="smallInput" maxlength="6" placeholder="6-digit code" style="flex:1;" />
-                            <button onclick="sendWithdrawOtp()" id="withdrawOtpSendBtn" style="padding:10px 14px;border-radius:10px;background:var(--bg-input,#1a212b);border:1px solid var(--border,rgba(255,255,255,0.08));color:#fff;cursor:pointer;font-weight:700;">Send code</button>
-                        </div>
+                        <div class="hostRow"><input type="text" id="withdrawOtpInput" class="smallInput" maxlength="6" placeholder="6-digit code" style="flex:1;" /><button onclick="sendWithdrawOtp()" id="withdrawOtpSendBtn">Send code</button></div>
                         <div class="hostNote">We'll email a 6-digit code to your account address — required for every withdrawal.</div>
                     </div>
                     <div class="field" id="trxField"><label>Transaction ID / Reference</label><input type="text" id="trxId" placeholder="Enter transaction ID" /></div>
-                    <button onclick="submitDepositRequest()" class="betBtn" style="padding:12px 0;width:100%;">Submit request</button>
+                    <button onclick="submitDepositRequest()" class="betBtn" style="padding:10px 0;">Submit request</button>
                 </div>
-                <div class="hostSection" style="border-bottom:none;margin-top:18px;padding-bottom:0;">
+                <div class="hostSection" style="border-bottom:none;margin-top:16px;padding-bottom:0;">
                     <h4><i class="fa-solid fa-file-invoice"></i> Your recent requests</h4>
                     <div id="myRequestList"></div>
-                    <button onclick="loadMyRequests()" style="margin-top:8px;padding:8px 14px;background:var(--bg-input,#1a212b);border:1px solid var(--border,rgba(255,255,255,0.08));color:#fff;border-radius:10px;cursor:pointer;font-size:12px;font-weight:700;">🔄 Refresh</button>
+                    <button onclick="loadMyRequests()" style="margin-top:8px;padding:6px 12px;background:var(--bg-panel2);border:1px solid var(--border);color:#fff;border-radius:6px;cursor:pointer;font-size:12px;">🔄 Refresh</button>
                 </div>
                 <button class="closeModal" onclick="closeModal('depModal')">Close</button>
             </div>
         </div>
 
-        <!-- Notifications -->
         <div class="modalOverlay" id="notifModal">
             <div class="modalBox">
                 <h3><i class="fa-solid fa-bell"></i> Notifications</h3>
@@ -947,14 +338,13 @@
             </div>
         </div>
 
-        <!-- Toast -->
         <div class="toast" id="toast"></div>
 
-        <!-- Welcome banner -->
-        <div id="welcomeBanner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;max-width:520px;width:calc(100% - 28px);padding:14px 40px 14px 16px;">
+        <!-- ===== WELCOME BANNER ===== -->
+        <div id="welcomeBanner" style="display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;max-width:520px;width:calc(100% - 28px);background:linear-gradient(135deg, rgba(245,166,35,0.12), rgba(138,63,252,0.12));border:1px solid rgba(245,166,35,0.3);border-radius:var(--radius);padding:14px 40px 14px 16px;box-shadow:var(--shadow);backdrop-filter:blur(8px);">
             <div style="font-weight:800;font-size:14px;margin-bottom:4px;">👋 Welcome to BD win777</div>
-            <div style="font-size:12px;color:var(--text-muted,#93a0b3);line-height:1.4;">Play responsibly. Every outcome comes from a provably-fair RNG engine.</div>
-            <button onclick="dismissWelcomeBanner()" title="Close" style="position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(255,255,255,0.08);color:#fff;font-size:14px;cursor:pointer;line-height:1;">✕</button>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">Play responsibly. Every outcome comes from a single provably-fair RNG engine.</div>
+            <button onclick="dismissWelcomeBanner()" title="Close" style="position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:none;background:var(--bg-input);color:#fff;font-size:14px;cursor:pointer;line-height:1;">✕</button>
         </div>
 
     </div>
