@@ -324,8 +324,6 @@ function clearAuthForm() {
 }
 
 // ===== PROFILE HELPERS =====
-function newStats() { return { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 }; }
-
 function saveState() {
     if (!firebaseReady || !db || !currentUser) return;
     const p = currentProfile();
@@ -333,71 +331,6 @@ function saveState() {
     const { status, role, uid, email, createdAt, referralBonusAwarded, ...safeFields } = p;
     db.collection('users').doc(currentUser.uid).set(safeFields, { merge: true })
         .catch(err => { console.error('saveState', err); showToast('Could not save.', 'error'); });
-}
-
-function spendBalance(n) {
-    const p = currentProfile();
-    if (!p) { showToast('Please log in.', 'error'); return false; }
-    if (p.status?.frozen) { showToast('Account frozen.', 'error'); return false; }
-    const minBet = state.adminSettings.minBet || MIN_BET;
-    if (Number(n) < minBet) { showToast(`Minimum bet is ${minBet} ৳`, 'error'); return false; }
-    if (activeBalance === 'bonus') {
-        if ((p.bonusBalance || 0) < n) { showToast('Insufficient bonus balance.', 'error'); return false; }
-        p.bonusBalance -= n;
-    } else {
-        if ((p.balance || 0) < n) { showToast('Insufficient main balance.', 'error'); return false; }
-        p.balance -= n;
-    }
-    if (p.bonusWagered !== undefined) { p.bonusWagered += n; }
-    if (p.bonusBalance > 0 && p.bonusWagered >= bonusSettings.wageringRequirement * (p.bonusBalance || 0)) {
-        p.balance += p.bonusBalance;
-        p.bonusBalance = 0;
-        showToast('🎉 Bonus released! Added to main balance.', 'success');
-    }
-    p.stats.wagered += n;
-    p.stats.gamesPlayed++;
-    saveState();
-    refreshHeader();
-    updateBonusUI();
-    return true;
-}
-
-function addBalance(n) {
-    const p = currentProfile();
-    if (!p) return;
-    p.balance += n;
-    saveState();
-    refreshHeader();
-    updateBonusUI();
-}
-
-function addBonusBalance(n) {
-    const p = currentProfile();
-    if (!p) return;
-    if (!p.bonusBalance) p.bonusBalance = 0;
-    p.bonusBalance += n;
-    saveState();
-    refreshHeader();
-    updateBonusUI();
-}
-
-function recordWin(amount) {
-    const p = currentProfile();
-    if (!p) return;
-    p.stats.won += amount;
-    if (amount > p.stats.biggestWin) p.stats.biggestWin = amount;
-    p.stats.streak++;
-    if (p.stats.streak > p.stats.longestStreak) p.stats.longestStreak = p.stats.streak;
-    saveState();
-}
-
-function recordLoss() { const p = currentProfile(); if (!p) return; p.stats.streak = 0; saveState(); }
-
-function logBetEntry(game, amount, result, payout, detail) {
-    const p = currentProfile();
-    if (!p) return;
-    p.betHistory = [{ id: 'h' + Date.now(), game, amount, result, payout, detail, time: new Date().toLocaleString() }, ...(p.betHistory || [])].slice(0, 20);
-    saveState();
 }
 
 function checkFrozen() {
@@ -539,8 +472,11 @@ function renderLobby() {
     }
     onboard.style.display = 'none';
     profilesCard.style.display = 'block';
-    const hasGames = state.games && state.games.length > 0;
-    gamesCard.style.display = hasGames ? 'block' : 'none';
+
+    // Games card is shown for logged-in users (lottery lives here) or if games exist
+    const showGamesCard = (state.games && state.games.length > 0) || !!currentProfile();
+    gamesCard.style.display = showGamesCard ? 'block' : 'none';
+
     const p = currentProfile();
     const chipHTML = `
         <div class="profileChip active ${p.role==='admin'?'host':''}">
@@ -560,7 +496,7 @@ function renderLobby() {
         const statusNote = (p.status?.depositFrozen || p.status?.withdrawFrozen || p.status?.frozen) ?
             `<div class="hostNote" style="color:var(--neon-red);">${p.status.frozen ? '🔒 Account frozen. ' : ''}${p.status.depositFrozen ? 'Deposits restricted. ' : ''}${p.status.withdrawFrozen ? 'Withdrawals restricted.' : ''}</div>` : '';
         const bonusInfo = p.bonusBalance > 0 ?
-            `<div class="hostNote" style="color:var(--gold);"><i class="fa-solid fa-gift"></i> Bonus balance: ${fmt(p.bonusBalance)} ৳ (Wagered: ${fmt(p.bonusWagered||0)}/${fmt(bonusSettings.wageringRequirement * (p.bonusBalance||0))} ৳ to release)</div>` : '';
+            `<div class="hostNote" style="color:var(--gold);"><i class="fa-solid fa-gift"></i> Bonus balance: ${fmt(p.bonusBalance)} ৳</div>` : '';
         userPanel.innerHTML =
             `<div class="hostNote">Account: ${p.name} · ${p.email} · ${p.currency || 'BDT'} · Referral: <b style="color:var(--gold)">${p.referralCode||''}</b></div>${bonusInfo}${statusNote}<div class="historyList">${historyRows || '<div class="emptyNote">No bets placed yet.</div>'}</div>`;
     }
@@ -572,12 +508,30 @@ function renderLobby() {
 function renderGameGrid() {
     const grid = document.getElementById('gameGrid');
     if (!grid) return;
+
     const enabledGames = (state.games || []).filter(g => g.enabled !== false);
-    if (!enabledGames.length) {
+    const hasLottery = !!currentProfile(); // Lottery is shown to logged-in users
+
+    if (!enabledGames.length && !hasLottery) {
         grid.innerHTML = '<div class="emptyNote">No games available yet.</div>';
         return;
     }
-    grid.innerHTML = enabledGames.map(g =>
+
+    let html = '';
+
+    // Lottery — navigates to dedicated page
+    if (hasLottery) {
+        html += `
+            <div class="gameCard" onclick="enterLottery()">
+                <div class="icon">🎰</div>
+                <div class="title">Lottery</div>
+                <div class="desc">Win the prize pool</div>
+                <span class="pill">Big wins</span>
+            </div>
+        `;
+    }
+
+    html += enabledGames.map(g =>
         `<div class="gameCard ${g.enabled===false?'disabled':''}" onclick="${g.enabled===false?'':`enterGame('${g.id}')`}">
             <div class="icon">${g.icon || '🎮'}</div>
             <div class="title">${g.title}</div>
@@ -585,6 +539,8 @@ function renderGameGrid() {
             <span class="pill">${g.id}</span>
         </div>`
     ).join('');
+
+    grid.innerHTML = html;
 }
 
 function goHome() {
@@ -600,6 +556,12 @@ function enterGame(name) {
     if (!target) { showToast('Game not available'); return; }
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     target.classList.add('active');
+}
+
+function enterLottery() {
+    if (!currentProfile()) { showToast('Log in first', 'error'); return; }
+    if (checkFrozen()) return;
+    window.location.href = '/lottery/';
 }
 
 function openModal(id) { document.getElementById(id).classList.add('show'); }
@@ -978,9 +940,8 @@ async function sendChatMessage() {
         const fallbacks = [
             'Welcome to BD win777! How can I help you today?',
             'You can deposit via Bkash, Nagad, or Rocket. Check the wallet icon.',
-            'All our games are provably fair. Click the shield icon to verify.',
+            'Try the Daily Lottery — pick a number and win the pool!',
             'To withdraw, go to wallet → Withdraw → enter amount → verify OTP.',
-            'We offer Aviator, Slots, Roulette, Limbo, Hi-Lo, and more!',
             'Referral bonus: get 30% of your friend\'s first deposit!',
             'We\'re here 24/7. Contact us anytime via this chat.'
         ];
@@ -1170,5 +1131,5 @@ initFirebase();
 initAnnouncement();
 initWelcomeBanner();
 
-console.log('✅ BD win777 loaded successfully (games removed)!');
+console.log('✅ BD win777 loaded — lottery-ready');
 console.log('🔥 Firebase:', firebaseReady ? '✅ Connected' : '❌ Not connected');
