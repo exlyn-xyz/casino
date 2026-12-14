@@ -1,5 +1,6 @@
 // api/lottery-draw.js
 // Scheduled Netlify function — runs every minute via self-declared `config.schedule`.
+// Also callable via POST /api/lottery-draw as a client fallback trigger.
 const crypto = require('crypto');
 const admin = require('firebase-admin');
 
@@ -66,8 +67,7 @@ async function attemptDraw(lotteryId, lottery) {
                 userSnaps.set(uid, uSnap);
             }
 
-            // Phase 2: writes
-            // Sum refunds per user
+            // Phase 2: writes — sum refunds per user
             const refundsByUid = new Map();
             for (const t of tickets) {
                 refundsByUid.set(t.uid, (refundsByUid.get(t.uid) || 0) + (t.entryFee || 0));
@@ -118,8 +118,7 @@ async function attemptDraw(lotteryId, lottery) {
             userSnaps.set(uid, uSnap);
         }
 
-        // Phase 2: writes
-        // Sum all prizes per user
+        // Phase 2: writes — sum all prizes per user
         const prizesByUid = new Map();
         for (const w of winners) {
             prizesByUid.set(w.uid, (prizesByUid.get(w.uid) || 0) + (w.prize || 0));
@@ -155,3 +154,57 @@ async function attemptDraw(lotteryId, lottery) {
 
     return { success: true, winners };
 }
+
+// ============================================================
+//  HANDLER — this is what Netlify actually invokes.
+//  Called by the schedule (no httpMethod) and by the client
+//  fallback (POST /api/lottery-draw).
+// ============================================================
+exports.handler = async (event, context) => {
+    const now = Date.now();
+    const trigger = event?.httpMethod ? 'http' : 'schedule';
+    console.log(`[lottery-draw] invoked — trigger=${trigger} at ${new Date(now).toISOString()}`);
+
+    try {
+        const snap = await db.collection('lotteries').where('status', '==', 'open').get();
+        console.log(`[lottery-draw] found ${snap.size} open lotteries`);
+
+        let drawn = 0;
+        let cancelled = 0;
+        let skipped = 0;
+        const errors = [];
+
+        for (const doc of snap.docs) {
+            const lot = doc.data();
+            const drawAt = toMillis(lot.drawAt);
+            if (!drawAt || now < drawAt) {
+                skipped++;
+                continue;
+            }
+
+            console.log(`[lottery-draw] drawing ${doc.id} "${lot.title}" (due ${new Date(drawAt).toISOString()}, now ${new Date(now).toISOString()})`);
+
+            try {
+                const result = await attemptDraw(doc.id, lot);
+                if (result?.success) drawn++;
+                else if (result?.cancelled) cancelled++;
+            } catch (e) {
+                errors.push({ id: doc.id, error: e.message });
+                console.error(`[lottery-draw] failed for ${doc.id}:`, e);
+            }
+        }
+
+        console.log(`[lottery-draw] done — drawn=${drawn}, cancelled=${cancelled}, skipped=${skipped}, errors=${errors.length}`);
+
+        return {
+            statusCode: 200,
+            body: JSON.stringify({ drawn, cancelled, skipped, errors, trigger })
+        };
+    } catch (e) {
+        console.error('[lottery-draw] fatal error:', e);
+        return {
+            statusCode: 500,
+            body: JSON.stringify({ error: e.message, trigger })
+        };
+    }
+};
