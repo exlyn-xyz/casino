@@ -243,23 +243,52 @@ async function registerAccount() {
         const uid = cred.user.uid;
         const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
         let referredBy = null;
+        let referredByCode = null;
+        let promoDocRef = null;
 
         if (referralCode) {
-            console.log('🔍 Searching for affiliate with referralCode:', referralCode);
+            console.log('🔍 Looking up promo code:', referralCode);
             try {
-                const affSnap = await db.collection('affiliates')
-                    .where('referralCode', '==', referralCode)
-                    .where('status', '==', 'active')
-                    .limit(1)
-                    .get();
-                if (!affSnap.empty) {
-                    referredBy = affSnap.docs[0].id;
-                    console.log('✅ Referral linked to affiliate:', referredBy);
+                // Try new promo codes collection first
+                const promoSnap = await db.collection('promoCodes').doc(referralCode).get();
+                if (promoSnap.exists && promoSnap.data().active !== false) {
+                    // Verify the affiliate is actually active
+                    const affUid = promoSnap.data().affiliateUid;
+                    const affSnap = await db.collection('affiliates').doc(affUid).get();
+                    if (affSnap.exists && affSnap.data().status === 'active') {
+                        referredBy = affUid;
+                        referredByCode = referralCode;
+                        promoDocRef = promoSnap.ref;
+                        console.log('✅ Promo code valid → affiliate', affUid);
+                    } else {
+                        console.warn('⚠️ Promo code belongs to inactive affiliate');
+                    }
                 } else {
-                    console.warn('❌ No active affiliate found for referral code:', referralCode);
+                    // Fallback to legacy lookup on affiliates collection
+                    const affSnap = await db.collection('affiliates')
+                        .where('referralCode', '==', referralCode)
+                        .where('status', '==', 'active')
+                        .limit(1)
+                        .get();
+                    if (!affSnap.empty) {
+                        referredBy = affSnap.docs[0].id;
+                        referredByCode = referralCode;
+                        promoDocRef = db.collection('promoCodes').doc(referralCode);
+                        console.log('✅ Legacy lookup → affiliate', referredBy);
+                    } else {
+                        console.warn('❌ No active affiliate found for code:', referralCode);
+                    }
+                }
+
+                // Prevent self-referral (user signing up with their own affiliate code)
+                if (referredBy === uid) {
+                    console.warn('⚠️ Self-referral blocked');
+                    referredBy = null;
+                    referredByCode = null;
+                    promoDocRef = null;
                 }
             } catch (e) {
-                console.warn('Error checking affiliate:', e);
+                console.warn('Error checking referral:', e);
             }
         }
 
@@ -274,11 +303,24 @@ async function registerAccount() {
             betHistory: [],
             referralCode: generateReferralCode(username),
             referredBy: referredBy,
+            referredByCode: referredByCode,
             referralBonusAwarded: false, phone: '', role: 'user',
             status: { depositFrozen: false, withdrawFrozen: false, banned: false, frozen: false, banReason: '', freezeReason: '' },
             emailVerified: false, createdAt: Date.now()
         };
         await db.collection('users').doc(uid).set(profile);
+
+        // Track signup on the promo code
+        if (promoDocRef) {
+            try {
+                await promoDocRef.update({
+                    signups: firebase.firestore.FieldValue.increment(1)
+                });
+            } catch (e) {
+                console.warn('Could not increment signup count:', e.message);
+            }
+        }
+
         await sendVerificationEmail(email, username, uid);
         if (welcomeBonus > 0) {
             showToast(`Account created! You received ${welcomeBonus} ৳ welcome bonus!`, 'success');
@@ -290,7 +332,6 @@ async function registerAccount() {
         showToast(err.message || 'Could not create account', 'error');
     }
 }
-
 // ---- LOGIN ----
 function loginAccount() {
     if (!checkRateLimit()) return;
