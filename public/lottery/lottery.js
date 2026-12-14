@@ -312,8 +312,7 @@ function renderLotteryCard(l) {
                 <i class="fa-solid fa-clock"></i> Ends in <span class="cd">${formatCountdown(drawAtMs)}</span>
             </div>
             <button class="buyBtn" onclick="openBuyModal('${l.id}')">
-                <span class="buyBtn-label">🎟️ Buy ticket</span>
-                <span class="buyBtn-price">${fmt(l.entryFee)} ৳</span>
+                <span class="buyBtn-label">🎟️ Purchase Ticket</span>
             </button>
         `;
     } else if (isDraw) {
