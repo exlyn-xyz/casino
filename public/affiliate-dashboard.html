@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Affiliates · BD win777</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Affiliate Panel · BD win777</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Bengali:wght@500;700&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Bengali:wght@400;500&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
     <link rel="stylesheet" href="/css/affiliate.css" />
-
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
@@ -19,73 +19,71 @@
 
         <!-- Loading -->
         <div id="loadingState" class="aff-state-page">
-            <div class="state-wrap state-loading">
-                <div class="spinner"></div>
-                <p>Loading your account…</p>
-            </div>
+            <div class="spinner"></div>
+            <p>Loading your affiliate account…</p>
         </div>
 
         <!-- Not an affiliate -->
         <div id="notAffiliate" class="aff-state-page" style="display:none;">
-            <div class="state-wrap">
-                <p class="eyebrow">Affiliate program</p>
-                <div class="state-grid">
-                    <h1>Bring people in. Get paid when they deposit.</h1>
-                    <div class="state-side">
-                        <p>Apply for an affiliate account and you get a link with your name on it. Every time someone who signed up through that link makes a deposit, you earn a commission.</p>
-                        <div class="state-actions">
-                            <button class="btn" onclick="location.href='/affiliate-register.html'">Apply now</button>
-                            <button class="btn ghost" onclick="location.href='/'">Back to the site</button>
-                        </div>
-                    </div>
-                </div>
+            <div class="aff-state-box">
+                <span class="aff-state-kicker">Affiliate programme</span>
+                <h1>Get paid for the people you bring in.</h1>
+                <p>Share your link. When someone signs up and deposits, a cut of that deposit is yours. No fees, no minimum audience.</p>
+                <button class="aff-cta-btn" onclick="location.href='/affiliate-register.html'">
+                    <i class="fa-solid fa-user-plus"></i> Apply now
+                </button>
+                <button class="aff-cta-btn secondary" onclick="location.href='/'">
+                    <i class="fa-solid fa-house"></i> Back to home
+                </button>
             </div>
         </div>
 
         <!-- Pending -->
         <div id="pendingState" class="aff-state-page" style="display:none;">
-            <div class="state-wrap">
-                <p class="eyebrow">Status · <span class="tag tag-wait">Pending</span></p>
-                <div class="state-grid">
-                    <h1>We're reading through your application.</h1>
-                    <div class="state-side">
-                        <p>You'll be notified once it's approved. There's nothing else you need to do.</p>
-                        <p class="hostNote">Submitted <span id="pendingDate">—</span></p>
-                        <div class="state-actions">
-                            <button class="btn ghost" onclick="location.href='/'">Back to the site</button>
-                        </div>
-                    </div>
+            <div class="aff-state-box">
+                <span class="aff-state-kicker">Application</span>
+                <h1>We're reading your application.</h1>
+                <p>Someone on the team will go through it and you'll hear back. You don't need to do anything in the meantime.</p>
+                <div class="aff-status-pill" style="background:var(--gold-soft);border-color:rgba(227,165,58,.35);color:var(--gold);margin:0 0 18px;">
+                    <i class="fa-solid fa-clock"></i> Pending approval
                 </div>
+                <div class="hostNote" style="margin-bottom:22px;">Submitted on <span id="pendingDate">—</span></div>
+                <button class="aff-cta-btn secondary" onclick="location.href='/'">
+                    <i class="fa-solid fa-house"></i> Back to home
+                </button>
             </div>
         </div>
 
         <!-- Rejected -->
         <div id="rejectedState" class="aff-state-page" style="display:none;">
-            <div class="state-wrap">
-                <p class="eyebrow">Status · <span class="tag tag-bad">Not approved</span></p>
-                <div class="state-grid">
-                    <h1>Your application wasn't approved.</h1>
-                    <div class="state-side">
-                        <p>If you think this is a mistake, talk to support and we'll look at it again.</p>
-                        <div class="state-actions">
-                            <button class="btn" onclick="toggleChat()">Talk to support</button>
-                            <button class="btn ghost" onclick="location.href='/'">Back to the site</button>
-                        </div>
-                    </div>
+            <div class="aff-state-box">
+                <span class="aff-state-kicker">Application</span>
+                <h1>Your application wasn't approved.</h1>
+                <p>That's the answer for now. If you think it was a mistake, message support and we'll take another look.</p>
+                <div class="aff-status-pill" style="background:rgba(224,112,95,.14);border-color:rgba(224,112,95,.4);color:var(--red);margin:0 0 18px;">
+                    <i class="fa-solid fa-times-circle"></i> Rejected
                 </div>
+                <button class="aff-cta-btn" onclick="toggleChat()">
+                    <i class="fa-solid fa-headset"></i> Contact support
+                </button>
+                <button class="aff-cta-btn secondary" onclick="location.href='/'">
+                    <i class="fa-solid fa-house"></i> Back to home
+                </button>
             </div>
         </div>
 
         <!-- Active dashboard -->
         <div id="activeState" style="display:none;">
 
+            <!-- Header -->
             <header class="aff-header">
                 <div class="aff-header-left">
-                    <button class="aff-menu-toggle" onclick="toggleSidebar()" aria-label="Open menu">Menu</button>
+                    <button class="aff-menu-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation">
+                        <i class="fas fa-bars"></i>
+                    </button>
                     <div class="aff-brand" onclick="location.href='/'">
-                        <img src="/logo.png" alt="" />
-                        <span>BD win777</span>
-                        <em>Affiliates</em>
+                        <img src="/logo.png" alt="BD win777" />
+                        <span>BD win777 <em>Affiliate</em></span>
                     </div>
                 </div>
                 <div class="aff-header-right">
@@ -93,400 +91,386 @@
                         <div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div>
                         <span id="whoName">Loading…</span>
                     </div>
-                    <button class="home-link" onclick="location.href='/'">Back to site &rarr;</button>
+                    <button class="iconBtn" onclick="location.href='/' " aria-label="Home">
+                        <i class="fa-solid fa-house"></i>
+                    </button>
                 </div>
             </header>
 
             <div class="aff-body">
-
+                <!-- Sidebar -->
                 <nav class="aff-sidebar" id="affSidebar">
                     <ul>
-                        <li class="active" data-tab="overview" onclick="switchTab('overview')"><span class="n">01</span><span>Overview</span></li>
-                        <li data-tab="links" onclick="switchTab('links')"><span class="n">02</span><span>Links &amp; codes</span></li>
-                        <li data-tab="commissions" onclick="switchTab('commissions')"><span class="n">03</span><span>Commissions</span></li>
-                        <li data-tab="referrals" onclick="switchTab('referrals')"><span class="n">04</span><span>Referrals</span></li>
-                        <li data-tab="withdrawals" onclick="switchTab('withdrawals')"><span class="n">05</span><span>Withdrawals</span></li>
-                        <li data-tab="analytics" onclick="switchTab('analytics')"><span class="n">06</span><span>Analytics</span></li>
-                        <li data-tab="settings" onclick="switchTab('settings')"><span class="n">07</span><span>Settings</span></li>
-                        <li data-tab="help" onclick="switchTab('help')"><span class="n">08</span><span>Help</span></li>
+                        <li class="active" data-tab="overview" onclick="switchTab('overview')"><span>Overview</span></li>
+                        <li data-tab="links" onclick="switchTab('links')"><span>Links &amp; Codes</span></li>
+                        <li data-tab="commissions" onclick="switchTab('commissions')"><span>Commissions</span></li>
+                        <li data-tab="referrals" onclick="switchTab('referrals')"><span>Referrals</span></li>
+                        <li data-tab="withdrawals" onclick="switchTab('withdrawals')"><span>Withdrawals</span></li>
+                        <li data-tab="analytics" onclick="switchTab('analytics')"><span>Analytics</span></li>
+                        <li data-tab="settings" onclick="switchTab('settings')"><span>Settings</span></li>
+                        <li data-tab="help" onclick="switchTab('help')"><span>Help</span></li>
                     </ul>
                 </nav>
 
                 <main class="aff-content">
 
-                    <!-- 01 OVERVIEW -->
+                    <!-- ===== OVERVIEW ===== -->
                     <section id="tab-overview" class="aff-tab-pane active">
-                        <header class="pane-head">
-                            <p class="eyebrow">01 — Overview</p>
-                            <h1 id="heroGreeting">Welcome back</h1>
-                            <div class="tier-line">
-                                <div class="tier-badge" id="tierBadge">
-                                    <span id="tierIcon"></span>
+                        <div class="aff-section-header">
+                            <h2>Overview</h2>
+                        </div>
+
+                        <div class="aff-hero">
+                            <div class="aff-hero-left">
+                                <div class="aff-hero-greeting" id="heroGreeting">Welcome back</div>
+                                <div class="aff-tier-badge" id="tierBadge">
                                     <span id="tierName">Bronze</span>
-                                </div>
-                                <div class="tier-progress">
-                                    <span class="tier-progress-text" id="tierProgressText">— ৳ to Silver</span>
-                                    <div class="tier-bar"><div class="tier-fill" id="tierProgressFill" style="width:0%"></div></div>
+                                    <span id="tierIcon">🥉</span>
                                 </div>
                             </div>
-                        </header>
-
-                        <div class="ledger">
-                            <div class="ledger-main">
-                                <p class="label">Total earned</p>
-                                <p class="figure" id="statTotal">0 ৳</p>
-                            </div>
-                            <dl class="ledger-side">
-                                <div><dt>Available to withdraw</dt><dd id="statAvailable" class="pos">0 ৳</dd></div>
-                                <div><dt>Earned this month</dt><dd id="statMonth">0 ৳</dd></div>
-                                <div><dt>People referred</dt><dd id="statReferred">0</dd></div>
-                            </dl>
-                        </div>
-
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Where to next</h2>
-                            </div>
-                            <div class="block-body">
-                                <button class="jump" onclick="switchTab('links')"><span>Copy your link and share it</span><i>&rarr;</i></button>
-                                <button class="jump" onclick="switchTab('withdrawals')"><span>Withdraw your balance</span><i>&rarr;</i></button>
-                                <button class="jump" onclick="switchTab('analytics')"><span>See which codes bring in money</span><i>&rarr;</i></button>
-                                <button class="jump" onclick="switchTab('settings')"><span>Update your payment number</span><i>&rarr;</i></button>
+                            <div class="aff-hero-right">
+                                <div class="aff-tier-progress">
+                                    <div class="aff-tier-progress-text" id="tierProgressText">— ৳ to Silver</div>
+                                    <div class="aff-tier-progress-bar">
+                                        <div class="aff-tier-progress-fill" id="tierProgressFill" style="width:0%"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Latest commissions</h2>
-                                <button class="text-btn" onclick="switchTab('commissions')">See all</button>
+                        <div class="aff-stats">
+                            <div class="aff-stat">
+                                <div class="n" id="statReferred">0</div>
+                                <div class="l">Referred users</div>
                             </div>
-                            <div class="block-body">
-                                <div id="overviewCommissions">
-                                    <div class="emptyNote">Nothing here yet.</div>
-                                </div>
+                            <div class="aff-stat">
+                                <div class="n" id="statTotal">0 ৳</div>
+                                <div class="l">Total earned</div>
+                            </div>
+                            <div class="aff-stat">
+                                <div class="n" id="statAvailable" style="color:var(--green);">0 ৳</div>
+                                <div class="l">Available</div>
+                            </div>
+                            <div class="aff-stat">
+                                <div class="n" id="statMonth">0 ৳</div>
+                                <div class="l">This month</div>
+                            </div>
+                        </div>
+
+                        <div class="lobbyCard">
+                            <h3>Where to go next</h3>
+                            <ul class="aff-jump-list">
+                                <li><button onclick="switchTab('links')">Share your link</button></li>
+                                <li><button onclick="switchTab('withdrawals')">Ask for a withdrawal</button></li>
+                                <li><button onclick="switchTab('analytics')">Look at the numbers</button></li>
+                                <li><button onclick="switchTab('settings')">Change payment details</button></li>
+                            </ul>
+                        </div>
+
+                        <div class="lobbyCard">
+                            <div class="aff-promo-header">
+                                <h3>Latest commissions</h3>
+                                <button class="btn-refresh" onclick="switchTab('commissions')">See all</button>
+                            </div>
+                            <div id="overviewCommissions">
+                                <div class="emptyNote">No commissions yet.</div>
                             </div>
                         </div>
                     </section>
 
-                    <!-- 02 LINKS -->
+                    <!-- ===== LINKS ===== -->
                     <section id="tab-links" class="aff-tab-pane">
-                        <header class="pane-head">
-                            <p class="eyebrow">02 — Links &amp; codes</p>
-                            <h1>Your links</h1>
-                        </header>
+                        <div class="aff-section-header">
+                            <h2>Links &amp; codes</h2>
+                        </div>
 
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Main link</h2>
-                                <p class="hostNote">This one was made when you joined. It can't be deleted.</p>
-                            </div>
-                            <div class="block-body">
-                                <div class="aff-ref-layout">
-                                    <div class="aff-ref-left">
-                                        <p class="label">Your code</p>
-                                        <p class="ref-code" id="refCode">—</p>
-
-                                        <label class="label" for="refUrl">Link to share</label>
+                        <div class="lobbyCard">
+                            <h3>Primary referral link</h3>
+                            <div class="aff-ref-layout">
+                                <div class="aff-ref-left">
+                                    <div class="aff-ref-code-box">
+                                        <div class="lbl">Your primary code</div>
+                                        <div class="code" id="refCode">—</div>
+                                    </div>
+                                    <div class="aff-ref-url-box">
+                                        <label>Share this link</label>
                                         <div class="row">
                                             <input type="text" id="refUrl" readonly />
-                                            <button onclick="copyRefLink('refUrl')" class="aff-copy-btn">Copy</button>
-                                        </div>
-
-                                        <div class="share-row">
-                                            <button class="text-btn" onclick="shareWhatsApp('refUrl')">WhatsApp</button>
-                                            <button class="text-btn" onclick="shareTelegram('refUrl')">Telegram</button>
-                                            <button class="text-btn" onclick="shareNative('refUrl')">Other apps</button>
+                                            <button onclick="copyRefLink('refUrl')" class="aff-copy-btn">
+                                                <i class="fa-solid fa-copy"></i> Copy
+                                            </button>
                                         </div>
                                     </div>
-                                    <div class="aff-ref-right">
-                                        <p class="label">Scan to sign up</p>
-                                        <div class="aff-qr-box" id="refQR"></div>
+                                    <div class="aff-share-row">
+                                        <button class="aff-share-btn whatsapp" onclick="shareWhatsApp('refUrl')">
+                                            <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                                        </button>
+                                        <button class="aff-share-btn telegram" onclick="shareTelegram('refUrl')">
+                                            <i class="fa-brands fa-telegram"></i> Telegram
+                                        </button>
+                                        <button class="aff-share-btn" onclick="shareNative('refUrl')">
+                                            <i class="fa-solid fa-share-nodes"></i> More
+                                        </button>
                                     </div>
+                                </div>
+                                <div class="aff-ref-right">
+                                    <div class="aff-qr-label">Scan to sign up</div>
+                                    <div class="aff-qr-box" id="refQR"></div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Campaign codes <span class="aff-promo-count" id="promoCount">0</span></h2>
-                                <p class="hostNote">Make up to 10 extra codes, one per place you post (Instagram, TikTok, a group chat). Each one is counted separately.</p>
-                                <button class="btn small" onclick="openPromoModal()">New code</button>
+                        <div class="lobbyCard">
+                            <div class="aff-promo-header">
+                                <h3>Custom promo codes <span class="aff-promo-count" id="promoCount">0</span></h3>
+                                <button class="btn-refresh" onclick="openPromoModal()">
+                                    <i class="fas fa-plus"></i> New code
+                                </button>
                             </div>
-                            <div class="block-body">
-                                <div id="promoCodeList">
-                                    <div class="emptyNote">Loading codes…</div>
-                                </div>
+                            <div class="hostNote" style="margin-bottom:12px;">
+                                Create up to 10 unique codes to track different campaigns (Instagram, TikTok, etc.).
+                            </div>
+                            <div id="promoCodeList">
+                                <div class="emptyNote">Loading codes…</div>
                             </div>
                         </div>
                     </section>
 
-                    <!-- 03 COMMISSIONS -->
+                    <!-- ===== COMMISSIONS ===== -->
                     <section id="tab-commissions" class="aff-tab-pane">
-                        <header class="pane-head">
-                            <p class="eyebrow">03 — Commissions</p>
-                            <h1>Every commission you've earned</h1>
-                        </header>
+                        <div class="aff-section-header">
+                            <h2>Commission history</h2>
+                        </div>
 
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Filter</h2>
-                            </div>
-                            <div class="block-body">
-                                <div class="filter-bar">
+                        <div class="lobbyCard">
+                            <div class="filter-bar">
+                                <div class="filter-group">
                                     <select id="commissionTypeFilter" onchange="renderCommissionTab()">
                                         <option value="">All types</option>
                                         <option value="first">First deposit</option>
                                         <option value="recurring">Recurring</option>
                                     </select>
+                                </div>
+                                <div class="filter-group">
                                     <select id="commissionCodeFilter" onchange="renderCommissionTab()">
                                         <option value="">All codes</option>
                                     </select>
-                                    <button class="text-btn" onclick="renderCommissionTab()">Reload list</button>
                                 </div>
-                                <div id="commissionTabList">
-                                    <div class="emptyNote">Nothing here yet.</div>
+                                <div class="filter-group">
+                                    <button class="btn-refresh" onclick="renderCommissionTab()">
+                                        <i class="fas fa-sync"></i> Refresh
+                                    </button>
                                 </div>
+                            </div>
+                            <div id="commissionTabList">
+                                <div class="emptyNote">No commissions yet.</div>
                             </div>
                         </div>
                     </section>
 
-                    <!-- 04 REFERRALS -->
+                    <!-- ===== REFERRALS ===== -->
                     <section id="tab-referrals" class="aff-tab-pane">
-                        <header class="pane-head">
-                            <p class="eyebrow">04 — Referrals</p>
-                            <h1>People you've brought in</h1>
-                        </header>
+                        <div class="aff-section-header">
+                            <h2>Your referrals</h2>
+                        </div>
 
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Depositors</h2>
-                                <p class="hostNote">Shows people who signed up with your codes and made at least one deposit. Names are hidden to protect their privacy.</p>
+                        <div class="lobbyCard">
+                            <div class="hostNote" style="margin-bottom:14px;">
+                                Users who signed up with your codes and have made at least one deposit.
+                                Names are anonymised for privacy.
                             </div>
-                            <div class="block-body">
-                                <div id="referralList">
-                                    <div class="emptyNote">Nobody yet.</div>
-                                </div>
+                            <div id="referralList">
+                                <div class="emptyNote">No referrals yet.</div>
                             </div>
                         </div>
                     </section>
 
-                    <!-- 05 WITHDRAWALS -->
+                    <!-- ===== WITHDRAWALS ===== -->
                     <section id="tab-withdrawals" class="aff-tab-pane">
-                        <header class="pane-head">
-                            <p class="eyebrow">05 — Withdrawals</p>
-                            <h1>Take your money out</h1>
-                        </header>
-
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>New request</h2>
-                            </div>
-                            <div class="block-body">
-                                <div class="aff-withdraw-box">
-                                    <div class="aff-withdraw-info">
-                                        <div class="statRow"><span>Available balance</span><strong id="availableForWithdraw" class="pos">0 ৳</strong></div>
-                                        <div class="statRow"><span>Minimum withdrawal</span><strong>500 ৳</strong></div>
-                                        <div class="statRow"><span>Pays out to</span><strong id="savedPaymentMethod">—</strong></div>
-                                    </div>
-                                    <div>
-                                        <button id="withdrawBtn" class="btn" onclick="openWithdrawModal()">Request withdrawal</button>
-                                    </div>
-                                </div>
-                            </div>
+                        <div class="aff-section-header">
+                            <h2>Withdrawals</h2>
                         </div>
 
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Past requests</h2>
-                            </div>
-                            <div class="block-body">
-                                <div id="withdrawHistoryList">
-                                    <div class="emptyNote">No withdrawals yet.</div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- 06 ANALYTICS -->
-                    <section id="tab-analytics" class="aff-tab-pane">
-                        <header class="pane-head">
-                            <p class="eyebrow">06 — Analytics</p>
-                            <h1>How it's going</h1>
-                        </header>
-
-                        <div class="figures">
-                            <div class="fig">
-                                <p class="fig-n" id="anaTotalDeposits">0 ৳</p>
-                                <p class="fig-l">Deposited by your referrals</p>
-                            </div>
-                            <div class="fig">
-                                <p class="fig-n" id="anaTotalCommission">0 ৳</p>
-                                <p class="fig-l">Your commission</p>
-                            </div>
-                            <div class="fig">
-                                <p class="fig-n" id="anaAvgCommission">0 ৳</p>
-                                <p class="fig-l">Average per person</p>
-                            </div>
-                            <div class="fig">
-                                <p class="fig-n" id="anaActiveCodes">0</p>
-                                <p class="fig-l">Codes in use</p>
-                            </div>
-                        </div>
-
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Last 12 months</h2>
-                                <p class="hostNote">Commission earned each month.</p>
-                            </div>
-                            <div class="block-body">
-                                <div class="chart-box"><canvas id="earningsChart"></canvas></div>
-                            </div>
-                        </div>
-
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Best codes</h2>
-                                <p class="hostNote">Commission per code, top eight.</p>
-                            </div>
-                            <div class="block-body">
-                                <div class="chart-box"><canvas id="codeChart"></canvas></div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- 07 SETTINGS -->
-                    <section id="tab-settings" class="aff-tab-pane">
-                        <header class="pane-head">
-                            <p class="eyebrow">07 — Settings</p>
-                            <h1>Your details</h1>
-                        </header>
-
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Profile and payout</h2>
-                                <p class="hostNote">Withdrawals are sent to the number below. You can change it whenever you like. Requests already pending keep the details you had when you made them.</p>
-                            </div>
-                            <div class="block-body">
-                                <div class="settingsGrid">
-                                    <div class="setting-field">
-                                        <label for="settingsName">Full name</label>
-                                        <input type="text" id="settingsName" placeholder="Your name (shown to admin)" />
-                                    </div>
-                                    <div class="setting-field">
-                                        <label for="settingsEmail">Email (can't be changed)</label>
-                                        <input type="email" id="settingsEmail" disabled />
-                                    </div>
-                                    <div class="setting-field">
-                                        <label for="settingsMethod">Payment method</label>
-                                        <select id="settingsMethod">
-                                            <option value="Bkash">Bkash</option>
-                                            <option value="Nagad">Nagad</option>
-                                            <option value="Rocket">Rocket</option>
-                                        </select>
-                                    </div>
-                                    <div class="setting-field">
-                                        <label for="settingsNumber">Payment number (11 digits)</label>
-                                        <input type="text" id="settingsNumber" maxlength="11" inputmode="numeric" placeholder="01XXXXXXXXX" />
-                                    </div>
-                                </div>
-                                <button class="btn" onclick="saveAffiliateProfile()">Save changes</button>
-                                <div id="settingsStatus" class="status-msg"></div>
-                            </div>
-                        </div>
-
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Account</h2>
-                            </div>
-                            <div class="block-body">
+                        <div class="lobbyCard">
+                            <h3>Request a withdrawal</h3>
+                            <div class="aff-withdraw-box">
                                 <div class="aff-withdraw-info">
-                                    <div class="statRow"><span>Referral code</span><strong id="infoRefCode">—</strong></div>
-                                    <div class="statRow"><span>Status</span><strong id="infoStatus">Active</strong></div>
-                                    <div class="statRow"><span>Joined</span><strong id="infoJoined">—</strong></div>
+                                    <div class="statRow"><span>Available balance</span><strong id="availableForWithdraw" style="color:var(--green);">0 ৳</strong></div>
+                                    <div class="statRow"><span>Minimum withdrawal</span><strong>500 ৳</strong></div>
+                                    <div class="statRow"><span>Payment method</span><strong id="savedPaymentMethod">—</strong></div>
                                 </div>
+                                <button id="withdrawBtn" class="aff-cta-btn" onclick="openWithdrawModal()">
+                                    <i class="fa-solid fa-arrow-up-from-bracket"></i> Request withdrawal
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="lobbyCard">
+                            <h3>Withdrawal history</h3>
+                            <div id="withdrawHistoryList">
+                                <div class="emptyNote">No withdrawals yet.</div>
                             </div>
                         </div>
                     </section>
 
-                    <!-- 08 HELP -->
-                    <section id="tab-help" class="aff-tab-pane">
-                        <header class="pane-head">
-                            <p class="eyebrow">08 — Help</p>
-                            <h1>How this works</h1>
-                        </header>
+                    <!-- ===== ANALYTICS ===== -->
+                    <section id="tab-analytics" class="aff-tab-pane">
+                        <div class="aff-section-header">
+                            <h2>Analytics</h2>
+                        </div>
 
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>The short version</h2>
+                        <div class="aff-analytics-grid">
+                            <div class="aff-analytic-card">
+                                <div class="aff-analytic-number" id="anaTotalDeposits">0 ৳</div>
+                                <div class="aff-analytic-label">Total referrals' deposits</div>
                             </div>
-                            <div class="block-body">
-                                <ol class="aff-help-list">
-                                    <li>Send your link or code to friends.</li>
-                                    <li>When someone signs up through it, they stay tied to your account for good.</li>
-                                    <li>When they deposit and an admin approves it, your commission is added automatically.</li>
-                                    <li><strong>First deposit:</strong> paid at the first-deposit rate.</li>
-                                    <li><strong>Every deposit after that:</strong> paid at the recurring rate.</li>
-                                    <li>Commission goes straight into your available balance.</li>
-                                    <li>Once your balance reaches <strong>500 ৳</strong> you can ask for a withdrawal. An admin reviews it and sends the money.</li>
-                                </ol>
+                            <div class="aff-analytic-card">
+                                <div class="aff-analytic-number" id="anaTotalCommission">0 ৳</div>
+                                <div class="aff-analytic-label">Your total commission</div>
+                            </div>
+                            <div class="aff-analytic-card">
+                                <div class="aff-analytic-number" id="anaAvgCommission">0 ৳</div>
+                                <div class="aff-analytic-label">Avg per referral</div>
+                            </div>
+                            <div class="aff-analytic-card">
+                                <div class="aff-analytic-number" id="anaActiveCodes">0</div>
+                                <div class="aff-analytic-label">Active promo codes</div>
                             </div>
                         </div>
 
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Questions people ask</h2>
-                            </div>
-                            <div class="block-body">
-                                <div class="aff-faq">
-                                    <details>
-                                        <summary>How do I make more promo codes?</summary>
-                                        <p>Open <strong>Links &amp; codes</strong> and press <em>New code</em>. Each code is counted on its own, so you can see which campaign brings in the most signups. You can have up to 10.</p>
-                                    </details>
-                                    <details>
-                                        <summary>Why isn't my referral showing up?</summary>
-                                        <p>People only appear under <strong>Referrals</strong> after they make a first deposit and an admin approves it. Anyone who signed up but never deposited isn't listed.</p>
-                                    </details>
-                                    <details>
-                                        <summary>Main code or custom code: is there a difference?</summary>
-                                        <p>Your <strong>main code</strong> is created when you become an affiliate. Custom codes are ones you make to track a specific campaign. They pay the same rate. Custom codes just tell you which channel is working.</p>
-                                    </details>
-                                    <details>
-                                        <summary>When does my tier go up?</summary>
-                                        <p>Tiers follow your <strong>total lifetime earnings</strong> and change on their own once you pass a line:</p>
-                                        <ul>
-                                            <li>Bronze: from 0 ৳</li>
-                                            <li>Silver: from 1,000 ৳</li>
-                                            <li>Gold: from 5,000 ৳</li>
-                                            <li>Platinum: from 20,000 ৳</li>
-                                        </ul>
-                                    </details>
-                                    <details>
-                                        <summary>What if a withdrawal is rejected?</summary>
-                                        <p>The amount goes <strong>straight back to your available balance</strong>. You can ask again once you have at least 500 ৳.</p>
-                                    </details>
-                                    <details>
-                                        <summary>Can I refer myself?</summary>
-                                        <p><strong>No.</strong> Self-referrals are blocked automatically. Trying it can get the commission reversed and the account suspended.</p>
-                                    </details>
-                                    <details>
-                                        <summary>How do I change my payment number?</summary>
-                                        <p>Go to <strong>Settings</strong>, change the method and number, then press <em>Save changes</em>. Later withdrawals will use the new details.</p>
-                                    </details>
-                                    <details>
-                                        <summary>What are clicks?</summary>
-                                        <p>Each time someone opens your link, the click count on that code goes up by one. It lets you compare how much interest each campaign gets, even before anyone signs up.</p>
-                                    </details>
+                        <div class="lobbyCard">
+                            <h3>Earnings (last 12 months)</h3>
+                            <canvas id="earningsChart" height="240" style="max-height:280px;"></canvas>
+                        </div>
+
+                        <div class="lobbyCard">
+                            <h3>Top performing codes</h3>
+                            <canvas id="codeChart" height="240" style="max-height:280px;"></canvas>
+                        </div>
+                    </section>
+
+                    <!-- ===== SETTINGS ===== -->
+                    <section id="tab-settings" class="aff-tab-pane">
+                        <div class="aff-section-header">
+                            <h2>Settings</h2>
+                        </div>
+
+                        <div class="lobbyCard">
+                            <h3>Profile &amp; payment</h3>
+                            <div class="settingsGrid">
+                                <div class="setting-field">
+                                    <label>Full name</label>
+                                    <input type="text" id="settingsName" placeholder="Your name (shown to admin)" />
+                                </div>
+                                <div class="setting-field">
+                                    <label>Email (locked)</label>
+                                    <input type="email" id="settingsEmail" disabled />
+                                </div>
+                                <div class="setting-field">
+                                    <label>Payment method</label>
+                                    <select id="settingsMethod">
+                                        <option value="Bkash">Bkash</option>
+                                        <option value="Nagad">Nagad</option>
+                                        <option value="Rocket">Rocket</option>
+                                    </select>
+                                </div>
+                                <div class="setting-field">
+                                    <label>Payment number (11 digits)</label>
+                                    <input type="text" id="settingsNumber" maxlength="11" inputmode="numeric" placeholder="01XXXXXXXXX" />
                                 </div>
                             </div>
+                            <div class="hostNote" style="margin-top:10px;">
+                                This is where admin will send your withdrawal money. Update it any time — existing pending withdrawals use the info saved when they were requested.
+                            </div>
+                            <button class="save-btn" onclick="saveAffiliateProfile()">
+                                <i class="fas fa-save"></i> Save changes
+                            </button>
+                            <div id="settingsStatus" class="status-msg"></div>
                         </div>
 
-                        <div class="block">
-                            <div class="block-head">
-                                <h2>Still stuck?</h2>
+                        <div class="lobbyCard">
+                            <h3>Account info</h3>
+                            <div class="aff-withdraw-info">
+                                <div class="statRow"><span>Referral code</span><strong id="infoRefCode">—</strong></div>
+                                <div class="statRow"><span>Status</span><strong id="infoStatus" style="color:var(--green);">Active</strong></div>
+                                <div class="statRow"><span>Joined</span><strong id="infoJoined">—</strong></div>
                             </div>
-                            <div class="block-body">
-                                <p class="plain">Ask in chat, or write to <a href="mailto:support@bdwin777.site">support@bdwin777.site</a>.</p>
-                                <button class="btn" onclick="toggleChat()">Open chat</button>
+                        </div>
+                    </section>
+
+                    <!-- ===== HELP ===== -->
+                    <section id="tab-help" class="aff-tab-pane">
+                        <div class="aff-section-header">
+                            <h2>Help &amp; FAQ</h2>
+                        </div>
+
+                        <div class="lobbyCard">
+                            <h3>How it works</h3>
+                            <ol class="aff-help-list">
+                                <li>Share your referral link or promo code with friends.</li>
+                                <li>When they sign up using your link, they're permanently linked to your account.</li>
+                                <li>When they make a deposit and it's approved by admin, you earn commission automatically.</li>
+                                <li><strong>First deposit:</strong> you earn the "first deposit" commission rate.</li>
+                                <li><strong>Every deposit after that:</strong> you earn the "recurring" rate.</li>
+                                <li>Commission is added to your "Available balance" instantly.</li>
+                                <li>Request a withdrawal once your balance reaches <strong>500 ৳</strong>. Admin will review and send the money.</li>
+                            </ol>
+                        </div>
+
+                        <div class="lobbyCard">
+                            <h3>Common questions</h3>
+                            <div class="aff-faq">
+                                <details>
+                                    <summary>How do I create multiple promo codes?</summary>
+                                    <p>Go to <strong>Links &amp; Codes</strong> → click <em>New code</em>. Each code is tracked separately so you can see which campaign drives the most signups. You can have up to 10 codes.</p>
+                                </details>
+                                <details>
+                                    <summary>Why is my referral not showing?</summary>
+                                    <p>Referrals only appear in your <strong>Referrals</strong> tab after they make their first deposit and admin approves it. People who signed up but never deposited are not shown.</p>
+                                </details>
+                                <details>
+                                    <summary>What's the difference between the primary code and my custom codes?</summary>
+                                    <p>Your <strong>primary code</strong> is auto-generated when you become an affiliate. Custom codes are created by you to track specific campaigns (Instagram, TikTok, etc.). Both earn the same commission rate — custom codes just let you see which marketing channel works best.</p>
+                                </details>
+                                <details>
+                                    <summary>When does my tier upgrade?</summary>
+                                    <p>Your tier is based on <strong>total lifetime earnings</strong>. Tiers upgrade automatically once you cross the threshold:</p>
+                                    <ul>
+                                        <li>🥉 Bronze: 0 ৳</li>
+                                        <li>🥈 Silver: 1,000 ৳</li>
+                                        <li>🥇 Gold: 5,000 ৳</li>
+                                        <li>💎 Platinum: 20,000 ৳</li>
+                                    </ul>
+                                </details>
+                                <details>
+                                    <summary>My withdrawal was rejected — what happens?</summary>
+                                    <p>The amount is <strong>refunded to your available balance immediately</strong>. You can request a new withdrawal once you have at least 500 ৳.</p>
+                                </details>
+                                <details>
+                                    <summary>Can I refer myself?</summary>
+                                    <p><strong>No.</strong> Self-referrals are automatically blocked. Attempting to refer yourself may result in commission reversal and account suspension.</p>
+                                </details>
+                                <details>
+                                    <summary>How do I change my payment number?</summary>
+                                    <p>Go to <strong>Settings</strong> → update the payment method and number → click <em>Save changes</em>. Future withdrawals will use the new info.</p>
+                                </details>
+                                <details>
+                                    <summary>What is click tracking?</summary>
+                                    <p>Every time someone visits your referral link, the "Clicks" count on that code increments. This helps you compare which campaigns get the most interest even before signups.</p>
+                                </details>
+                            </div>
+                        </div>
+
+                        <div class="lobbyCard" style="text-align:center;">
+                            <h3>Still need help?</h3>
+                            <p style="color:var(--text-muted);font-size:13px;margin-bottom:12px;">
+                                Our support team replies within a few minutes.
+                            </p>
+                            <button class="aff-cta-btn" onclick="toggleChat()">
+                                <i class="fas fa-comment-dots"></i> Open live chat
+                            </button>
+                            <div class="hostNote" style="margin-top:10px;">
+                                Or email <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a>
                             </div>
                         </div>
                     </section>
@@ -498,63 +482,72 @@
     <!-- Withdraw modal -->
     <div class="modalOverlay" id="withdrawModal">
         <div class="modalBox">
-            <h3>Request a withdrawal</h3>
+            <h3>Request withdrawal</h3>
             <div id="withdrawDetails" class="aff-withdraw-details"></div>
             <div class="field">
-                <label for="withdrawAmount">Amount (৳)</label>
+                <label>Amount (৳)</label>
                 <div class="amount-row">
                     <input type="number" id="withdrawAmount" min="500" step="1" />
-                    <button type="button" class="btn ghost small" onclick="fillMaxAmount()">Max</button>
+                    <button type="button" class="betBtn cancel" onclick="fillMaxAmount()">Max</button>
                 </div>
             </div>
             <div class="field">
-                <label for="withdrawBank">Payment details</label>
+                <label>Payment details</label>
                 <input type="text" id="withdrawBank" placeholder="e.g. Bkash 01611684309 · Sadia" />
             </div>
-            <p class="aff-withdraw-note">The amount leaves your available balance as soon as you submit. If the request is rejected, it comes back.</p>
+            <div class="aff-withdraw-note">
+                <i class="fa-solid fa-info-circle"></i>
+                The amount leaves your available balance straight away. If the request is rejected, it goes back.
+            </div>
             <div class="modalActions">
-                <button class="btn ghost" onclick="closeModal('withdrawModal')">Cancel</button>
-                <button class="btn" id="withdrawSubmitBtn" onclick="submitWithdraw()">Submit request</button>
+                <button class="betBtn cancel" onclick="closeModal('withdrawModal')">Cancel</button>
+                <button class="betBtn" id="withdrawSubmitBtn" onclick="submitWithdraw()">Submit request</button>
             </div>
         </div>
     </div>
 
-    <!-- New promo code modal -->
+    <!-- Create promo modal -->
     <div class="modalOverlay" id="promoModal">
         <div class="modalBox">
-            <h3>New campaign code</h3>
-            <p class="hostNote lead">4 to 12 capital letters and numbers. Pick something your audience will remember.</p>
+            <h3>Create promo code</h3>
+            <div class="hostNote" style="margin-bottom:16px;">
+                Four to twelve characters, letters and numbers. Make it something your audience will remember.
+            </div>
             <div class="field">
-                <label for="promoCodeInput">Code</label>
+                <label>Code</label>
                 <input type="text" id="promoCodeInput" class="code-input" placeholder="INSTA2024" maxlength="12" />
             </div>
             <div class="field">
-                <label for="promoLabelInput">Label (so you remember what it's for)</label>
+                <label>Label (what's this for?)</label>
                 <input type="text" id="promoLabelInput" placeholder="Instagram campaign" maxlength="40" />
             </div>
             <div class="modalActions">
-                <button class="btn ghost" onclick="closeModal('promoModal')">Cancel</button>
-                <button class="btn" id="promoCreateBtn" onclick="submitPromoCode()">Create code</button>
+                <button class="betBtn cancel" onclick="closeModal('promoModal')">Cancel</button>
+                <button class="betBtn" id="promoCreateBtn" onclick="submitPromoCode()">Create code</button>
             </div>
         </div>
     </div>
 
-    <!-- Support chat -->
+    <!-- Chat -->
     <div class="chat-widget">
         <div class="chat-box" id="chatBox">
             <div class="chat-header">
                 <h4>Affiliate support</h4>
-                <button class="close-chat" onclick="toggleChat()" aria-label="Close chat">Close</button>
+                <button class="close-chat" onclick="toggleChat()">✕</button>
             </div>
             <div class="chat-messages" id="chatMessages">
-                <div class="chat-msg bot">Questions about your affiliate account? Ask here.</div>
+                <div class="chat-msg bot">👋 Need help with your affiliate account? Ask away.</div>
             </div>
             <div class="chat-input-row">
-                <input type="text" id="chatInput" placeholder="Write a message" />
-                <button id="chatSendBtn" onclick="sendChatMessage()">Send</button>
+                <input type="text" id="chatInput" placeholder="Type your message..." />
+                <button id="chatSendBtn" onclick="sendChatMessage()" aria-label="Send">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
             </div>
         </div>
-        <button class="chat-toggle" id="chatToggle" onclick="toggleChat()">Support</button>
+        <button class="chat-toggle" id="chatToggle" onclick="toggleChat()" aria-label="Open support chat">
+            <i class="fa-solid fa-comment-dots"></i>
+        </button>
     </div>
 
     <div class="toast" id="toast"></div>
