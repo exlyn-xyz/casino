@@ -720,14 +720,12 @@ async function loadBonusSettings() {
         if (doc.exists) {
             const d = doc.data();
             adminState.bonusSettings = {
-                welcomeBonusEnabled: d.welcomeBonusEnabled ?? true,
-                welcomeBonusAmount: d.welcomeBonusAmount ?? 200,
-                depositBonusEnabled: d.depositBonusEnabled ?? false,
-                depositBonusPercent: d.depositBonusPercent ?? 0,
-                minDepositForBonus: d.minDepositForBonus ?? 0,
-                maxBonusAmount: d.maxBonusAmount ?? 0,
-                wageringRequirement: d.wageringRequirement ?? 3
-            };
+    depositBonusEnabled: d.depositBonusEnabled ?? false,
+    depositBonusPercent: d.depositBonusPercent ?? 0,
+    minDepositForBonus: d.minDepositForBonus ?? 0,
+    maxBonusAmount: d.maxBonusAmount ?? 0,
+    wageringRequirement: d.wageringRequirement ?? 3
+};
         }
         renderBonusSettingsForm();
     } catch (e) { /* silent */ }
