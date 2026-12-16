@@ -348,7 +348,7 @@ async function handleWithdraw(req, res) {
 async function codeInUse(code, exceptUid) {
     const snap = await db.collection('promoCodes').doc(code).get();
     if (!snap.exists) return false;
-    if (excetUid && snap.data().ownerUid === exceptUid) return false;
+    if (exceptUid && snap.data().ownerUid === exceptUid) return false;
     return true;
 }
 // (fix typo above — see corrected version below)
