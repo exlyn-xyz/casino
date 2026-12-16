@@ -304,7 +304,7 @@ function renderPage() {
 }
 
 function referralUrl(code) {
-    return `${location.origin}/register?ref=${encodeURIComponent(code || '')}`;
+    return `https://bdwin777.site/register?ref=${encodeURIComponent(code || '')}`;
 }
 function campaignUrl(c) {
     const destination = String(c.destination || '/register');
