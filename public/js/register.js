@@ -6,6 +6,10 @@
 //    • NO player referral code is generated or stored
 //    • Referral code accepted ONLY at signup, ONLY from an
 //      active affiliate. Invalid code = silently ignored.
+//    • A player email and a partner email CAN be the same.
+//      If the Gmail is already a Firebase Auth user (e.g. as a
+//      partner), we sign in with the same credentials and
+//      activate the player profile on that UID.
 //
 //  DO NOT load user.js or main.js on this page — duplicate
 //  top-level `const db` / `const AVATARS` will crash both scripts.
@@ -92,8 +96,8 @@ async function sendVerificationEmail(email, name, uid) {
 }
 
 // Resolve referral code → active affiliate UID, or null.
-// Active affiliates ONLY. Anything else (unknown code, inactive
-// affiliate, garbage) returns null and signup proceeds silently.
+// Active affiliates ONLY. Anything else returns null and signup
+// proceeds silently.
 async function resolveAffiliate(rawCode) {
     const code = String(rawCode || '').trim().toUpperCase();
     if (!code) return null;
@@ -110,6 +114,52 @@ async function resolveAffiliate(rawCode) {
         console.warn('Referral lookup skipped:', e.message);
     }
     return null;
+}
+
+// Write the player profile. Used for both:
+//   - normal new signups (referralCode = whatever the user typed)
+//   - partner-account → player activation (referralCode = null)
+async function createPlayerProfile(uid, email, username, currency, referralCode) {
+    const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+    const referral = referralCode ? await resolveAffiliate(referralCode) : null;
+
+    const profile = {
+        id: uid,
+        uid,
+        name: username,
+        username,
+        email,
+        currency,
+        avatar: av,
+
+        // No signup bonus. Bonus funds arrive only server-side
+        // when a qualifying deposit is approved.
+        balance: 100,
+        bonusBalance: 0,
+        bonusWagered: 0,
+        depositBonusClaimed: false,
+
+        stats: { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 },
+        betHistory: [],
+
+        // Referral attached once, at creation. Never editable after.
+        referredBy: referral ? referral.uid : null,
+        referredByCode: referral ? referral.code : null,
+        referralBonusAwarded: false,
+
+        phone: '',
+        role: 'user',
+        status: {
+            depositFrozen: false, withdrawFrozen: false,
+            banned: false, frozen: false,
+            banReason: '', freezeReason: ''
+        },
+        emailVerified: false,
+        createdAt: Date.now()
+    };
+
+    await db.collection('users').doc(uid).set(profile);
+    await sendVerificationEmail(email, username, uid);
 }
 
 async function doRegister() {
@@ -137,61 +187,66 @@ async function doRegister() {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating account...';
 
     try {
-        // Partner emails can't be used as player accounts
+        // ============================================================
+        //  Attempt to create the Firebase Auth user.
+        //  If the email is already used (e.g. a partner account),
+        //  try signing in with the submitted password to verify
+        //  ownership, then handle the existing account.
+        // ============================================================
+        let cred;
         try {
-            const partnerCheck = await db.collection('affiliates')
-                .where('email', '==', email).limit(1).get();
-            if (!partnerCheck.empty) {
-                showToast('This email is registered as a partner account. Use a different email.', 'error');
+            cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
+        } catch (err) {
+            if (err.code !== 'auth/email-already-in-use') throw err;
+
+            // Email is already a Firebase Auth user — try to sign in
+            let signed;
+            try {
+                signed = await firebase.auth().signInWithEmailAndPassword(email, password);
+            } catch (signErr) {
+                showToast('This email is already registered. Please log in instead, or use a different email.', 'error');
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create account';
                 return;
             }
-        } catch (e) { /* rules may block the query — non-fatal */ }
 
-        const cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
-        const uid  = cred.user.uid;
-        const av   = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+            const uid = signed.user.uid;
+            const [userDoc, affDoc] = await Promise.all([
+                db.collection('users').doc(uid).get(),
+                db.collection('affiliates').doc(uid).get()
+            ]);
 
-        const referral = enteredCode ? await resolveAffiliate(enteredCode) : null;
+            if (userDoc.exists) {
+                // Already a player account
+                showToast('You already have a player account. Redirecting…', 'success');
+                setTimeout(() => { window.location.href = HOME_URL; }, 700);
+                return;
+            }
 
-        const profile = {
-            id: uid,
-            uid,
-            name: username,
-            username,
-            email,
-            currency,
-            avatar: av,
+            if (affDoc.exists) {
+                // Partner account exists with this Gmail → activate player
+                // profile on the SAME uid. No referral attribution on this
+                // path (a partner shouldn't be attributed to another affiliate).
+                await createPlayerProfile(uid, email, username, currency, null);
+                showToast('Player access activated on your partner account! Redirecting…', 'success');
+                setTimeout(() => { window.location.href = HOME_URL; }, 800);
+                return;
+            }
 
-            // No signup bonus. Bonus funds arrive only server-side
-            // when a qualifying deposit is approved.
-            balance: 100,
-            bonusBalance: 0,
-            bonusWagered: 0,
-            depositBonusClaimed: false,
+            // Firebase Auth user exists but neither users nor affiliates doc —
+            // orphan auth account. Ask them to log in or use another email.
+            showToast('This email is already in use. Please log in instead.', 'error');
+            await firebase.auth().signOut();
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create account';
+            return;
+        }
 
-            stats: { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 },
-            betHistory: [],
-
-            // Referral attached once, at creation. Never editable after.
-            referredBy: referral ? referral.uid : null,
-            referredByCode: referral ? referral.code : null,
-            referralBonusAwarded: false,
-
-            phone: '',
-            role: 'user',
-            status: {
-                depositFrozen: false, withdrawFrozen: false,
-                banned: false, frozen: false,
-                banReason: '', freezeReason: ''
-            },
-            emailVerified: false,
-            createdAt: Date.now()
-        };
-
-        await db.collection('users').doc(uid).set(profile);
-        await sendVerificationEmail(email, username, uid);
+        // ============================================================
+        //  Brand-new signup path
+        // ============================================================
+        const uid = cred.user.uid;
+        await createPlayerProfile(uid, email, username, currency, enteredCode);
 
         showToast('Account created! Check your email for the verification link.', 'success');
         setTimeout(() => { window.location.href = HOME_URL; }, 800);
@@ -203,12 +258,16 @@ async function doRegister() {
     }
 }
 
-// Already signed in → bounce to home
+// Already signed in → bounce to home (partner-only accounts get
+// auto-activated from login.js, not from here — signup only handles
+// the explicit "create player profile" moment).
 firebase.auth().onAuthStateChanged(async (user) => {
     if (!user) { renderTurnstile(); return; }
     try {
         const userDoc = await db.collection('users').doc(user.uid).get();
         if (userDoc.exists) { window.location.href = HOME_URL; return; }
+        // Partner-only signed in → let them stay on the register form
+        // so they can complete the "activate as player" flow above.
     } catch (e) { /* fall through to form */ }
     renderTurnstile();
 });
@@ -220,4 +279,4 @@ if (refParam) {
     if (field) field.value = refParam.toUpperCase();
 }
 
-console.log('📝 Register page loaded (no welcome bonus, affiliate-only referral)');
+console.log('📝 Register page loaded (no welcome bonus, affiliate-only referral, dual-role allowed)');
