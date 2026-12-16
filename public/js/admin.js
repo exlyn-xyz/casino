@@ -747,14 +747,12 @@ function toggleBonusSetting(key) {
 
 async function saveBonusSettings() {
     const payload = {
-        welcomeBonusEnabled: document.getElementById('toggleWelcomeBonus').classList.contains('on'),
-        welcomeBonusAmount: parseFloat(document.getElementById('welcomeBonusAmount').value) || 0,
-        depositBonusEnabled: document.getElementById('toggleDepositBonus').classList.contains('on'),
-        depositBonusPercent: parseFloat(document.getElementById('depositBonusPercent').value) || 0,
-        minDepositForBonus: parseFloat(document.getElementById('minDepositForBonus').value) || 0,
-        maxBonusAmount: parseFloat(document.getElementById('maxBonusAmount').value) || 0,
-        wageringRequirement: parseFloat(document.getElementById('wageringRequirement').value) || 0
-    };
+    depositBonusEnabled: document.getElementById('toggleDepositBonus').classList.contains('on'),
+    depositBonusPercent: parseFloat(document.getElementById('depositBonusPercent').value) || 0,
+    minDepositForBonus: parseFloat(document.getElementById('minDepositForBonus').value) || 0,
+    maxBonusAmount: parseFloat(document.getElementById('maxBonusAmount').value) || 0,
+    wageringRequirement: parseFloat(document.getElementById('wageringRequirement').value) || 0
+};
     try {
         await db.collection('settings').doc('global').set(payload, { merge: true });
         adminState.bonusSettings = { ...adminState.bonusSettings, ...payload };
