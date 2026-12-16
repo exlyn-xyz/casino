@@ -187,7 +187,7 @@ function earningsPage() {
     const rows = (state.data.commissions || []).map(c => `<tr>
         <td>${date(c.timestamp)}</td><td>${money(c.depositAmount)}</td>
         <td>${money(c.commission)}</td><td>${esc(c.type || 'commission')}</td>
-        <td><span class="badge ${c.status === 'pending' ? 'pending' : 'good'}">${esc(c.status || 'credited')}</span></td>
+        <td><span class="badge ${c.status === 'pending' ? 'Pending' : 'good'}">${esc(c.status || 'Credited')}</span></td>
     </tr>`).join('');
 
     return `${pageHeader('Earnings & Commission History', 'Review recorded affiliate commissions.')}
