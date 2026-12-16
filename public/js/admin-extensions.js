@@ -4,6 +4,14 @@
 //  adds: extended dashboard, Deposits / Withdrawals / Wallet tabs,
 //  crypto config, stats tracking, force logout, online count.
 // ============================================================
+// Self-contained escaper — admin.js doesn't define one.
+if (typeof window.esc !== 'function') {
+    window.esc = function(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) {
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+        });
+    };
+}
 
 const CRYPTO_CURRENCIES = {
     btc:        { name: 'Bitcoin', network: 'BTC' },
