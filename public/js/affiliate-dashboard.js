@@ -1,6 +1,6 @@
 // ============================================================
 //  public/js/affiliate-dashboard.js
-//  Affiliate dashboard — stats, promo codes, tier, QR, withdraw
+//  Full affiliate dashboard — codes, earnings, referrals, withdraw, marketing
 // ============================================================
 
 const firebaseConfig = {
@@ -15,24 +15,22 @@ if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
 const MIN_WITHDRAW = 500;
-const MAX_PROMO_CODES = 10;
 const SITE_URL = 'https://bdwin777.site';
 
 let currentUser = null;
 let currentUserProfile = null;
 let currentAffiliate = null;
-let allPromoCodes = [];
-let affiliateUnsubscribe = null;
-let promoUnsubscribe = null;
-let withdrawHistoryUnsubscribe = null;
+let myPromoCodes = [];
+let myReferrals = [];
+let withdrawHistory = [];
 
-// Tier thresholds (totalEarnings based)
-const TIERS = [
-    { name: 'Bronze',   min: 0,     icon: '🥉', color: '#cd7f32' },
-    { name: 'Silver',   min: 1000,  icon: '🥈', color: '#c0c0c0' },
-    { name: 'Gold',     min: 5000,  icon: '🥇', color: '#ffd700' },
-    { name: 'Platinum', min: 20000, icon: '💎', color: '#e5e4e2' }
-];
+let affiliateUnsub = null;
+let promoCodesUnsub = null;
+let referralsUnsub = null;
+let withdrawHistoryUnsub = null;
+
+let pendingConfirmAction = null;
+let activeTab = 'codes';
 
 // ===== HELPERS =====
 function fmt(n) { return Number(n || 0).toFixed(2); }
@@ -73,18 +71,20 @@ function startOfMonth() {
     return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
 }
 
-function computeTier(totalEarnings) {
-    let current = TIERS[0];
-    for (const t of TIERS) {
-        if (totalEarnings >= t.min) current = t;
-        else break;
-    }
-    const idx = TIERS.indexOf(current);
-    const next = TIERS[idx + 1] || null;
-    const progress = next
-        ? Math.min(100, ((totalEarnings - current.min) / (next.min - current.min)) * 100)
-        : 100;
-    return { current, next, progress };
+function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function showView(id) {
+    ['loadingState', 'errorState', 'notAffiliate', 'pendingState', 'rejectedState', 'activeState'].forEach(v => {
+        const el = document.getElementById(v);
+        if (el) el.style.display = (v === id) ? 'block' : 'none';
+    });
+}
+
+function showError(msg) {
+    document.getElementById('errorMessage').textContent = msg;
+    showView('errorState');
 }
 
 // ===== AUTH =====
@@ -95,23 +95,26 @@ firebase.auth().onAuthStateChanged(async user => {
         return;
     }
 
-    const userDoc = await db.collection('users').doc(user.uid).get();
-    currentUserProfile = userDoc.exists ? userDoc.data() : null;
+    try {
+        const userDoc = await db.collection('users').doc(user.uid).get();
+        currentUserProfile = userDoc.exists ? userDoc.data() : null;
 
-    document.getElementById('whoName').textContent = currentUserProfile?.name || 'Player';
-    document.getElementById('whoAv').innerHTML = currentUserProfile?.avatar || '<i class="fa-solid fa-user"></i>';
+        document.getElementById('whoName').textContent = currentUserProfile?.name || 'Player';
+        document.getElementById('whoAv').innerHTML = currentUserProfile?.avatar || '<i class="fa-solid fa-user"></i>';
 
-    subscribeAffiliate();
+        subscribeAffiliate();
+    } catch (e) {
+        console.error('Auth setup failed:', e);
+        showError('Could not load your profile. Please try again.');
+    }
 });
 
-// ===== SUBSCRIBE AFFILIATE =====
+// ===== AFFILIATE SUBSCRIPTION =====
 function subscribeAffiliate() {
-    if (affiliateUnsubscribe) affiliateUnsubscribe();
+    if (affiliateUnsub) affiliateUnsub();
 
-    affiliateUnsubscribe = db.collection('affiliates').doc(currentUser.uid)
+    affiliateUnsub = db.collection('affiliates').doc(currentUser.uid)
         .onSnapshot(snap => {
-            document.getElementById('loadingState').style.display = 'none';
-
             if (!snap.exists) {
                 currentAffiliate = null;
                 showView('notAffiliate');
@@ -128,75 +131,50 @@ function subscribeAffiliate() {
             } else if (currentAffiliate.status === 'active') {
                 showView('activeState');
                 renderActiveDashboard();
-                ensurePrimaryPromoCode();
                 subscribePromoCodes();
+                subscribeReferrals();
             } else {
                 showView('notAffiliate');
             }
         }, err => {
             console.error('Affiliate snapshot error:', err);
-            showView('notAffiliate');
+            showError('Could not load your affiliate account. ' + (err.message || ''));
         });
 }
 
-function showView(id) {
-    ['loadingState', 'notAffiliate', 'pendingState', 'rejectedState', 'activeState'].forEach(v => {
-        const el = document.getElementById(v);
-        if (el) el.style.display = (v === id) ? 'block' : 'none';
-    });
-}
-
-// ===== ENSURE PRIMARY PROMO CODE =====
-// For older affiliates (before promo codes existed), create the primary doc
-async function ensurePrimaryPromoCode() {
-    if (!currentAffiliate?.referralCode) return;
-    const code = currentAffiliate.referralCode;
-    const ref = db.collection('promoCodes').doc(code);
-
-    try {
-        const snap = await ref.get();
-        if (!snap.exists) {
-            await ref.set({
-                code,
-                affiliateUid: currentUser.uid,
-                label: 'Primary link',
-                active: true,
-                clicks: 0,
-                signups: 0,
-                isPrimary: true,
-                createdAt: currentAffiliate.createdAt || Date.now()
-            });
-        } else if (!snap.data().isPrimary) {
-            await ref.update({ isPrimary: true });
-        }
-        // Ensure active if affiliate is active
-        if (snap.exists && snap.data().active === false && currentAffiliate.status === 'active') {
-            await ref.update({ active: true });
-        }
-    } catch (e) {
-        console.warn('ensurePrimaryPromoCode:', e.message);
-    }
-}
-
-// ===== SUBSCRIBE PROMO CODES =====
+// ===== PROMO CODES SUBSCRIPTION =====
 function subscribePromoCodes() {
-    if (promoUnsubscribe) promoUnsubscribe();
+    if (promoCodesUnsub) promoCodesUnsub();
 
-    promoUnsubscribe = db.collection('promoCodes')
-        .where('affiliateUid', '==', currentUser.uid)
+    promoCodesUnsub = db.collection('promoCodes')
+        .where('ownerUid', '==', currentUser.uid)
         .onSnapshot(snap => {
-            allPromoCodes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            // Sort: primary first, then by signups desc, then newest
-            allPromoCodes.sort((a, b) => {
-                if (a.isPrimary && !b.isPrimary) return -1;
-                if (!a.isPrimary && b.isPrimary) return 1;
-                return (b.signups || 0) - (a.signups || 0) ||
-                       (b.createdAt || 0) - (a.createdAt || 0);
-            });
+            myPromoCodes = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
             renderPromoCodes();
+            updateMarketingTemplates();
         }, err => {
-            console.warn('Promo codes listener:', err);
-            document.getElementById('promoCodeList').innerHTML = '<div class="emptyNote">Could not load codes</div>';
+            console.error('Promo codes listener error:', err);
+            document.getElementById('promoCodesList').innerHTML =
+                '<div class="emptyNote">Could not load promo codes.</div>';
+        });
+}
+
+// ===== REFERRALS SUBSCRIPTION =====
+function subscribeReferrals() {
+    if (referralsUnsub) referralsUnsub();
+
+    // Query by referredBy field (which stores the affiliate UID)
+    referralsUnsub = db.collection('users')
+        .where('referredBy', '==', currentUser.uid)
+        .onSnapshot(snap => {
+            myReferrals = snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            renderReferrals();
+        }, err => {
+            console.warn('Referrals listener:', err);
+            myReferrals = [];
+            renderReferrals();
         });
 }
 
@@ -205,6 +183,7 @@ function renderActiveDashboard() {
     const a = currentAffiliate;
 
     document.getElementById('heroGreeting').textContent = `Welcome back, ${a.name || currentUserProfile?.name || 'Affiliate'}`;
+    document.getElementById('heroJoined').textContent = a.createdAt ? new Date(a.createdAt).toLocaleDateString() : '—';
 
     const referredCount = Array.isArray(a.referredUsers) ? a.referredUsers.length : 0;
     document.getElementById('statReferred').textContent = referredCount;
@@ -218,30 +197,9 @@ function renderActiveDashboard() {
         .reduce((s, c) => s + (c.commission || 0), 0);
     document.getElementById('statMonth').textContent = fmt(monthTotal) + ' ৳';
 
-    // Tier
-    const tier = computeTier(a.totalEarnings || 0);
-    document.getElementById('tierName').textContent = tier.current.name;
-    document.getElementById('tierIcon').textContent = tier.current.icon;
-    document.getElementById('tierBadge').style.borderColor = tier.current.color + '55';
-    document.getElementById('tierBadge').style.background = tier.current.color + '18';
-    document.getElementById('tierBadge').style.color = tier.current.color;
+    renderCommissions(commissions);
 
-    if (tier.next) {
-        const remaining = tier.next.min - (a.totalEarnings || 0);
-        document.getElementById('tierProgressText').textContent = `${fmt(remaining)} ৳ to ${tier.next.name}`;
-        document.getElementById('tierProgressFill').style.width = tier.progress + '%';
-    } else {
-        document.getElementById('tierProgressText').textContent = 'Top tier reached 🎉';
-        document.getElementById('tierProgressFill').style.width = '100%';
-    }
-
-    // Primary referral link
-    const code = a.referralCode || '';
-    const link = `${SITE_URL}/?ref=${code}`;
-    document.getElementById('refCode').textContent = code || '—';
-    document.getElementById('refUrl').value = link;
-    renderQR(link);
-
+    // Withdraw section
     document.getElementById('availableForWithdraw').textContent = fmt(a.availableBalance) + ' ৳';
     document.getElementById('savedPaymentMethod').textContent = a.paymentMethod
         ? `${a.paymentMethod} · ${a.paymentNumber || ''}`
@@ -254,50 +212,111 @@ function renderActiveDashboard() {
         ? '<i class="fa-solid fa-arrow-up-from-bracket"></i> Request withdrawal'
         : `<i class="fa-solid fa-lock"></i> Min ${MIN_WITHDRAW} ৳ to withdraw`;
 
-    renderCommissionHistory(commissions);
+    // Marketing kit uses the primary code
+    updateMarketingTemplates();
 }
 
-function renderQR(text) {
-    const container = document.getElementById('refQR');
-    if (!container) return;
-    container.innerHTML = '';
-    try {
-        new QRCode(container, {
-            text: text,
-            width: 160,
-            height: 160,
-            colorDark: '#000000',
-            colorLight: '#ffffff',
-            correctLevel: QRCode.CorrectLevel.M
-        });
-    } catch (e) {
-        console.error('QR generation failed:', e);
-        container.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">QR unavailable</div>';
+// ===== RENDER PROMO CODES =====
+function renderPromoCodes() {
+    const el = document.getElementById('promoCodesList');
+    if (!el) return;
+
+    if (!myPromoCodes.length) {
+        el.innerHTML = '<div class="emptyNote">You have no promo codes yet. Click "New code" to create one.</div>';
+        return;
     }
+
+    el.innerHTML = myPromoCodes.map(c => {
+        const link = `${SITE_URL}/?ref=${c.code}`;
+        const isBase = currentAffiliate?.referralCode === c.code;
+        const totalCommission = c.totalCommission || 0;
+        const signups = c.signups || 0;
+        const deposits = c.deposits || 0;
+        const clicks = c.clicks || 0;
+
+        return `
+            <div class="promo-card ${!c.active ? 'is-inactive' : ''}" data-code="${escapeHtml(c.code)}">
+                <div class="pc-head">
+                    <div class="pc-code-row">
+                        <div class="pc-code">${escapeHtml(c.code)}</div>
+                        ${isBase ? '<span class="pc-badge pc-badge-primary">DEFAULT</span>' : ''}
+                        ${!c.active ? '<span class="pc-badge pc-badge-off">DISABLED</span>' : ''}
+                    </div>
+                    <div class="pc-label">${escapeHtml(c.label || 'Promo code')}</div>
+                </div>
+
+                <div class="pc-link-row">
+                    <input type="text" class="pc-link-input" value="${escapeHtml(link)}" readonly onclick="this.select()" />
+                    <button class="pc-icon-btn" onclick="copyCodeLink('${escapeHtml(c.code)}')" title="Copy link">
+                        <i class="fa-solid fa-copy"></i>
+                    </button>
+                    <button class="pc-icon-btn" onclick="shareCode('${escapeHtml(c.code)}')" title="Share">
+                        <i class="fa-solid fa-share-nodes"></i>
+                    </button>
+                    <button class="pc-icon-btn" onclick="openQRModal('${escapeHtml(c.code)}')" title="Show QR">
+                        <i class="fa-solid fa-qrcode"></i>
+                    </button>
+                </div>
+
+                <div class="pc-stats">
+                    <div class="pc-stat">
+                        <div class="n">${signups}</div>
+                        <div class="l">Signups</div>
+                    </div>
+                    <div class="pc-stat">
+                        <div class="n">${deposits}</div>
+                        <div class="l">Deposits</div>
+                    </div>
+                    <div class="pc-stat">
+                        <div class="n" style="color:var(--green);">${fmt(totalCommission)} ৳</div>
+                        <div class="l">Earned</div>
+                    </div>
+                    <div class="pc-stat">
+                        <div class="n">${clicks}</div>
+                        <div class="l">Clicks</div>
+                    </div>
+                </div>
+
+                <div class="pc-actions">
+                    <button class="pc-action-btn" onclick="toggleCodeActive('${escapeHtml(c.code)}', ${c.active !== false})">
+                        <i class="fa-solid fa-${c.active !== false ? 'pause' : 'play'}"></i>
+                        ${c.active !== false ? 'Disable' : 'Enable'}
+                    </button>
+                    <button class="pc-action-btn" onclick="viewCodeDetails('${escapeHtml(c.code)}')">
+                        <i class="fa-solid fa-eye"></i> Details
+                    </button>
+                    <button class="pc-action-btn danger" onclick="deleteCode('${escapeHtml(c.code)}')">
+                        <i class="fa-solid fa-trash"></i> Delete
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
-function renderCommissionHistory(commissions) {
+// ===== RENDER COMMISSIONS =====
+function renderCommissions(commissions) {
     const el = document.getElementById('commissionList');
     if (!commissions || !commissions.length) {
-        el.innerHTML = '<div class="emptyNote">No commissions yet. Share your link to start earning.</div>';
+        el.innerHTML = '<div class="emptyNote">No commissions yet. Share your promo codes to start earning.</div>';
         return;
     }
 
     const sorted = [...commissions].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-    const visible = sorted.slice(0, 50);
+    const visible = sorted.slice(0, 100);
 
     el.innerHTML = visible.map(c => {
         const typeLabel = c.type === 'first' ? 'First deposit' : 'Recurring';
         const typeClass = c.type === 'first' ? 'first' : 'recurring';
-        const codeBadge = c.promoCode
-            ? `<span class="aff-comm-code">${c.promoCode}</span>`
-            : '';
+        const code = c.code || '';
         return `
             <div class="aff-comm-row">
                 <div class="aff-comm-left">
                     <div class="aff-comm-type ${typeClass}">${typeLabel}</div>
                     <div class="aff-comm-meta">
-                        Deposit ${fmt(c.depositAmount)} ৳ · ${timeAgo(c.timestamp)} ${codeBadge}
+                        Deposit ${fmt(c.depositAmount)} ৳
+                        ${code ? ` · via <b style="color:var(--gold);">${escapeHtml(code)}</b>` : ''}
+                        · ${timeAgo(c.timestamp)}
                     </div>
                 </div>
                 <div class="aff-comm-right">
@@ -307,184 +326,202 @@ function renderCommissionHistory(commissions) {
         `;
     }).join('');
 
-    if (sorted.length > 50) {
-        el.innerHTML += `<div class="hostNote" style="text-align:center;margin-top:10px;">Showing latest 50 of ${sorted.length} commissions</div>`;
+    if (sorted.length > 100) {
+        el.innerHTML += `<div class="hostNote" style="text-align:center;margin-top:10px;">Showing latest 100 of ${sorted.length} commissions</div>`;
     }
 }
 
-// ===== RENDER PROMO CODES =====
-function renderPromoCodes() {
-    const el = document.getElementById('promoCodeList');
-    const countEl = document.getElementById('promoCount');
-    if (countEl) countEl.textContent = `(${allPromoCodes.length} / ${MAX_PROMO_CODES})`;
+// ===== RENDER REFERRALS =====
+function renderReferrals() {
+    const el = document.getElementById('referralsList');
+    if (!el) return;
 
-    if (!allPromoCodes.length) {
-        el.innerHTML = '<div class="emptyNote">Loading codes…</div>';
+    if (!myReferrals.length) {
+        el.innerHTML = '<div class="emptyNote">No referrals yet. Share your code to invite friends.</div>';
         return;
     }
 
-    // Group commissions by promoCode
-    const commissions = Array.isArray(currentAffiliate?.commissions) ? currentAffiliate.commissions : [];
-    const commissionByCode = {};
-    commissions.forEach(c => {
-        const key = c.promoCode || currentAffiliate.referralCode;
-        commissionByCode[key] = (commissionByCode[key] || 0) + (c.commission || 0);
-    });
-
-    el.innerHTML = allPromoCodes.map(pc => {
-        const code = pc.code;
-        const link = `${SITE_URL}/?ref=${code}`;
-        const commission = commissionByCode[code] || 0;
-        const isPrimary = pc.isPrimary === true;
+    el.innerHTML = myReferrals.map(r => {
+        const name = r.name || 'Player';
+        const initial = name.charAt(0).toUpperCase();
+        const joined = r.createdAt ? timeAgo(r.createdAt) : '—';
+        const code = r.referredByCode || '—';
+        const verified = r.emailVerified ? '✓' : '○';
 
         return `
-            <div class="aff-promo-card${isPrimary ? ' primary' : ''}">
-                <div class="aff-promo-head">
-                    <div class="aff-promo-code-wrap">
-                        <div class="aff-promo-code">${code}</div>
-                        ${isPrimary ? '<span class="aff-promo-badge">PRIMARY</span>' : ''}
-                        ${pc.active === false ? '<span class="aff-promo-badge inactive">INACTIVE</span>' : ''}
-                    </div>
-                    <div class="aff-promo-label">${pc.label || code}</div>
+            <div class="aff-ref-row">
+                <div class="aff-ref-avatar">${initial}</div>
+                <div class="aff-ref-info">
+                    <div class="aff-ref-name">${escapeHtml(name)}</div>
+                    <div class="aff-ref-meta">Joined ${joined} · via <b style="color:var(--gold);">${escapeHtml(code)}</b></div>
                 </div>
-
-                <div class="aff-promo-stats">
-                    <div class="aff-promo-stat">
-                        <div class="n">${pc.signups || 0}</div>
-                        <div class="l">Signups</div>
-                    </div>
-                    <div class="aff-promo-stat">
-                        <div class="n">${pc.clicks || 0}</div>
-                        <div class="l">Clicks</div>
-                    </div>
-                    <div class="aff-promo-stat">
-                        <div class="n" style="color:var(--green);">${fmt(commission)} ৳</div>
-                        <div class="l">Commission</div>
-                    </div>
-                </div>
-
-                <div class="aff-promo-actions">
-                    <input type="text" class="aff-promo-url" value="${link}" readonly onclick="this.select()" />
-                    <button class="aff-copy-btn small" onclick="copyText('${link}')" title="Copy link">
-                        <i class="fa-solid fa-copy"></i>
-                    </button>
-                    <button class="aff-copy-btn small" onclick="shareWhatsAppUrl('${link}', '${code}')" title="Share on WhatsApp">
-                        <i class="fa-brands fa-whatsapp"></i>
-                    </button>
-                    <button class="aff-copy-btn small" onclick="shareTelegramUrl('${link}', '${code}')" title="Share on Telegram">
-                        <i class="fa-brands fa-telegram"></i>
-                    </button>
-                    ${!isPrimary ? `
-                        <button class="aff-copy-btn small danger" onclick="deletePromoCode('${code}')" title="Delete code">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    ` : ''}
+                <div class="aff-ref-status" title="Email verified">
+                    ${verified}
                 </div>
             </div>
         `;
     }).join('');
 }
 
-// ===== SHARE ACTIONS =====
-function copyText(text) {
-    if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(text)
-            .then(() => showToast('Copied!', 'success'))
-            .catch(() => { fallbackCopy(text); });
+// ===== MARKETING TEMPLATES =====
+function updateMarketingTemplates() {
+    const primaryCode = currentAffiliate?.referralCode || (myPromoCodes[0]?.code) || 'YOURCODE';
+    const link = `${SITE_URL}/?ref=${primaryCode}`;
+
+    document.getElementById('tplWhatsapp').textContent =
+        `🎰 Join BD win777 — play the daily lottery and win big!\n\nSign up with my code ${primaryCode} or click here: ${link}\n\n✅ Fast deposits via Bkash/Nagad\n✅ Provably fair draws\n✅ Instant lottery wins`;
+
+    document.getElementById('tplFacebook').textContent =
+        `🎰 Big wins are happening every day on BD win777!\n\nJoin the lottery, pick your lucky number, and win the prize pool.\n\nSign up here: ${link}\nUse my code: ${primaryCode}`;
+
+    document.getElementById('tplSms').textContent =
+        `Win big on BD win777! Sign up with code ${primaryCode}: ${link}`;
+}
+
+function copyTemplate(elId) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const text = el.textContent;
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied!', 'success'))
+            .catch(() => showToast('Could not copy', 'error'));
     } else {
-        fallbackCopy(text);
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Copied!', 'success'); } catch (e) { showToast('Could not copy', 'error'); }
+        document.body.removeChild(ta);
+    }
+}
+
+// ===== COPY / SHARE CODE =====
+function copyCodeLink(code) {
+    const link = `${SITE_URL}/?ref=${code}`;
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(link)
+            .then(() => showToast(`Link copied — ${code}`, 'success'))
+            .catch(() => fallbackCopy(link));
+    } else {
+        fallbackCopy(link);
     }
 }
 
 function fallbackCopy(text) {
     const ta = document.createElement('textarea');
     ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
     document.body.appendChild(ta);
     ta.select();
-    try {
-        document.execCommand('copy');
-        showToast('Copied!', 'success');
-    } catch (e) {
-        showToast('Copy manually', 'error');
-    }
+    try { document.execCommand('copy'); showToast('Link copied!', 'success'); } catch (e) { showToast('Could not copy', 'error'); }
     document.body.removeChild(ta);
 }
 
-function copyRefLink(inputId) {
-    const input = document.getElementById(inputId);
-    if (input) {
-        input.select();
-        copyText(input.value);
-    }
-}
-
-function shareWhatsApp(inputId) {
-    const input = document.getElementById(inputId);
-    if (!input) return;
-    const link = input.value;
-    const text = `🎰 Join me on BD win777! Play the daily lottery and win big.\n${link}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-}
-
-function shareTelegram(inputId) {
-    const input = document.getElementById(inputId);
-    if (!input) return;
-    const link = input.value;
-    const text = `🎰 Join me on BD win777! Play the daily lottery and win big.`;
-    window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`, '_blank');
-}
-
-function shareNative(inputId) {
-    const input = document.getElementById(inputId);
-    if (!input) return;
-    const link = input.value;
+function shareCode(code) {
+    const link = `${SITE_URL}/?ref=${code}`;
+    const text = `Join me on BD win777 — use my code ${code}!`;
     if (navigator.share) {
-        navigator.share({
-            title: 'BD win777',
-            text: 'Join me on BD win777 — win big with the daily lottery!',
-            url: link
-        }).catch(() => {});
+        navigator.share({ title: 'BD win777', text, url: link }).catch(() => {});
     } else {
-        copyRefLink(inputId);
+        copyCodeLink(code);
     }
 }
 
-function shareWhatsAppUrl(link, code) {
-    const text = `🎰 Join me on BD win777 with code ${code}! Play the daily lottery and win big.\n${link}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+// ===== QR MODAL (inline, doesn't require a separate modal in HTML) =====
+function openQRModal(code) {
+    const link = `${SITE_URL}/?ref=${code}`;
+    const existing = document.getElementById('qrModal');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'qrModal';
+    modal.className = 'modalOverlay show';
+    modal.innerHTML = `
+        <div class="modalBox" style="max-width:400px;text-align:center;">
+            <h3>QR for ${escapeHtml(code)}</h3>
+            <div id="qrContainer" style="display:inline-flex;align-items:center;justify-content:center;padding:14px;background:#fff;border-radius:12px;margin:14px auto;"></div>
+            <div class="hostNote" style="word-break:break-all;">${escapeHtml(link)}</div>
+            <button class="closeModal" onclick="document.getElementById('qrModal').remove()">Close</button>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    // Generate QR
+    try {
+        new QRCode(document.getElementById('qrContainer'), {
+            text: link, width: 220, height: 220,
+            colorDark: '#000000', colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+        });
+    } catch (e) {
+        document.getElementById('qrContainer').innerHTML = '<div style="color:#666;font-size:12px;">QR unavailable</div>';
+    }
+
+    modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
 }
 
-function shareTelegramUrl(link, code) {
-    const text = `🎰 Join me on BD win777 with code ${code}!`;
-    window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`, '_blank');
+// ===== CREATE CODE =====
+function openNewCodeModal() {
+    document.getElementById('newCodeValue').value = '';
+    document.getElementById('newCodeLabel').value = '';
+    document.getElementById('newCodeStatus').textContent = '';
+    document.getElementById('newCodeSubmitBtn').disabled = false;
+    document.getElementById('newCodeSubmitBtn').textContent = 'Create code';
+    openModal('newCodeModal');
 }
 
-// ===== PROMO CODE CREATE / DELETE =====
-function openPromoModal() {
-    if (allPromoCodes.length >= MAX_PROMO_CODES) {
-        showToast(`You've reached the limit of ${MAX_PROMO_CODES} codes`, 'error');
+let codeCheckTimer = null;
+function checkNewCode(value) {
+    const el = document.getElementById('newCodeStatus');
+    const upper = value.toUpperCase();
+    if (!upper) {
+        el.textContent = '';
         return;
     }
-    document.getElementById('promoCodeInput').value = '';
-    document.getElementById('promoLabelInput').value = '';
-    openModal('promoModal');
-}
-
-async function submitPromoCode() {
-    const codeInput = document.getElementById('promoCodeInput');
-    const labelInput = document.getElementById('promoLabelInput');
-
-    const code = codeInput.value.trim().toUpperCase();
-    const label = labelInput.value.trim();
-
-    if (!/^[A-Z0-9]{4,12}$/.test(code)) {
-        showToast('Code must be 4-12 uppercase letters and numbers', 'error');
+    if (upper.length < 3) {
+        el.textContent = 'Min 3 characters';
+        el.style.color = 'var(--text-muted)';
+        return;
+    }
+    if (!/^[A-Z0-9_-]+$/.test(upper)) {
+        el.textContent = 'Only letters and numbers';
+        el.style.color = 'var(--red)';
         return;
     }
 
-    const btn = document.getElementById('promoCreateBtn');
+    clearTimeout(codeCheckTimer);
+    el.textContent = 'Checking…';
+    el.style.color = 'var(--text-muted)';
+
+    codeCheckTimer = setTimeout(async () => {
+        try {
+            const snap = await db.collection('promoCodes').doc(upper).get();
+            if (snap.exists) {
+                el.textContent = '✗ Already taken';
+                el.style.color = 'var(--red)';
+            } else {
+                el.textContent = '✓ Available';
+                el.style.color = 'var(--green)';
+            }
+        } catch (e) {
+            el.textContent = '';
+        }
+    }, 400);
+}
+
+async function submitNewCode() {
+    const code = document.getElementById('newCodeValue').value.trim().toUpperCase();
+    const label = document.getElementById('newCodeLabel').value.trim();
+
+    if (!code || code.length < 3) {
+        showToast('Enter a code (3+ chars)', 'error');
+        return;
+    }
+    if (!/^[A-Z0-9_-]+$/.test(code)) {
+        showToast('Only A-Z, 0-9, _, - allowed', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('newCodeSubmitBtn');
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating…';
 
@@ -493,42 +530,149 @@ async function submitPromoCode() {
         const res = await fetch('/api/affiliate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-            body: JSON.stringify({
-                action: 'createPromoCode',
-                code,
-                label: label || code
-            })
+            body: JSON.stringify({ action: 'createCode', code, label })
         });
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Could not create code');
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to create code');
 
-        closeModal('promoModal');
-        showToast(`Code ${code} created!`, 'success');
-        // Realtime snapshot will update the list
+        closeModal('newCodeModal');
+        showToast(`Code "${code}" created!`, 'success');
+        // Subscription will refresh the list automatically
     } catch (e) {
         showToast(e.message || 'Could not create code', 'error');
         btn.disabled = false;
-        btn.innerHTML = 'Create code';
+        btn.textContent = 'Create code';
     }
 }
 
-async function deletePromoCode(code) {
-    if (!confirm(`Delete promo code ${code}? This cannot be undone.`)) return;
+// ===== DELETE CODE =====
+function deleteCode(code) {
+    pendingConfirmAction = async () => {
+        try {
+            const idToken = await firebase.auth().currentUser.getIdToken();
+            const res = await fetch('/api/affiliate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+                body: JSON.stringify({ action: 'deleteCode', code })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Failed');
 
+            showToast(`Code "${code}" deleted`, 'success');
+            return true;
+        } catch (e) {
+            showToast(e.message || 'Delete failed', 'error');
+            return false;
+        }
+    };
+    document.getElementById('confirmTitle').textContent = `Delete "${code}"?`;
+    document.getElementById('confirmMessage').textContent =
+        'This code will stop working immediately. Existing referrals from this code will remain attributed to you, but new signups cannot use it. This cannot be undone.';
+    openModal('confirmModal');
+}
+
+async function confirmAction() {
+    if (!pendingConfirmAction) return;
+    const btn = document.getElementById('confirmOkBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Working…';
+    const ok = await pendingConfirmAction();
+    btn.disabled = false;
+    btn.textContent = 'Confirm';
+    if (ok) closeModal('confirmModal');
+    pendingConfirmAction = null;
+}
+
+// ===== TOGGLE CODE ACTIVE =====
+async function toggleCodeActive(code, currentlyActive) {
     try {
         const idToken = await firebase.auth().currentUser.getIdToken();
         const res = await fetch('/api/affiliate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-            body: JSON.stringify({ action: 'deletePromoCode', code })
+            body: JSON.stringify({ action: 'updateCode', code, active: !currentlyActive })
         });
         const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || 'Delete failed');
-
-        showToast('Code deleted', 'success');
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed');
+        showToast(`Code ${currentlyActive ? 'disabled' : 'enabled'}`, 'success');
     } catch (e) {
-        showToast(e.message || 'Delete failed', 'error');
+        showToast(e.message || 'Could not update code', 'error');
     }
+}
+
+// ===== CODE DETAILS =====
+async function viewCodeDetails(code) {
+    try {
+        const idToken = await firebase.auth().currentUser.getIdToken();
+        const res = await fetch('/api/affiliate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+            body: JSON.stringify({ action: 'getCodeStats', code })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed');
+
+        const c = data.code;
+        const referred = data.referred || [];
+
+        const existing = document.getElementById('codeDetailsModal');
+        if (existing) existing.remove();
+
+        const modal = document.createElement('div');
+        modal.id = 'codeDetailsModal';
+        modal.className = 'modalOverlay show';
+        modal.innerHTML = `
+            <div class="modalBox" style="max-width:520px;">
+                <h3>Details: ${escapeHtml(code)}</h3>
+                <div class="statRow"><span>Label</span><strong>${escapeHtml(c.label || '—')}</strong></div>
+                <div class="statRow"><span>Status</span><strong style="color:${c.active !== false ? 'var(--green)' : 'var(--red)'};">${c.active !== false ? 'Active' : 'Disabled'}</strong></div>
+                <div class="statRow"><span>Created</span><strong>${formatDate(c.createdAt)}</strong></div>
+                <div class="statRow"><span>Signups</span><strong>${c.signups || 0}</strong></div>
+                <div class="statRow"><span>Deposits</span><strong>${c.deposits || 0}</strong></div>
+                <div class="statRow"><span>Total commission</span><strong style="color:var(--green);">${fmt(c.totalCommission)} ৳</strong></div>
+                <div class="statRow"><span>Clicks</span><strong>${c.clicks || 0}</strong></div>
+
+                <h4 style="margin-top:16px;font-size:13px;color:var(--gold);">Referred users (${referred.length})</h4>
+                <div style="max-height:180px;overflow-y:auto;margin-top:8px;">
+                    ${referred.length
+                        ? referred.map(r => `
+                            <div class="aff-ref-row" style="margin-bottom:4px;">
+                                <div class="aff-ref-avatar" style="width:28px;height:28px;font-size:12px;">${(r.name || 'P').charAt(0).toUpperCase()}</div>
+                                <div class="aff-ref-info">
+                                    <div class="aff-ref-name" style="font-size:13px;">${escapeHtml(r.name || 'Player')}</div>
+                                    <div class="aff-ref-meta">Joined ${r.joined ? new Date(r.joined).toLocaleDateString() : '—'}</div>
+                                </div>
+                            </div>
+                        `).join('')
+                        : '<div class="emptyNote">No signups with this code yet.</div>'
+                    }
+                </div>
+
+                <button class="closeModal" onclick="document.getElementById('codeDetailsModal').remove()">Close</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+    } catch (e) {
+        showToast(e.message || 'Could not load code details', 'error');
+    }
+}
+
+// ===== TABS =====
+function switchAffTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.aff-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.aff-tab-pane').forEach(p => p.classList.remove('active'));
+
+    const map = {
+        codes: 'affTabCodes',
+        earnings: 'affTabEarnings',
+        referrals: 'affTabReferrals',
+        withdraw: 'affTabWithdraw',
+        marketing: 'affTabMarketing'
+    };
+    const el = document.getElementById(map[tab]);
+    if (el) el.classList.add('active');
 }
 
 // ===== WITHDRAW =====
@@ -543,12 +687,16 @@ function openWithdrawModal() {
     document.getElementById('withdrawDetails').innerHTML = `
         <div class="statRow"><span>Available balance</span><strong style="color:var(--green);">${fmt(a.availableBalance)} ৳</strong></div>
         <div class="statRow"><span>Minimum withdrawal</span><strong>${MIN_WITHDRAW} ৳</strong></div>
-        <div class="statRow"><span>Payment method</span><strong>${a.paymentMethod || '—'}</strong></div>
+        <div class="statRow"><span>Payment method</span><strong>${escapeHtml(a.paymentMethod || '—')}</strong></div>
     `;
 
     document.getElementById('withdrawAmount').value = a.availableBalance;
     document.getElementById('withdrawAmount').max = a.availableBalance;
     document.getElementById('withdrawBank').value = `${a.paymentMethod || ''} ${a.paymentNumber || ''}`.trim();
+
+    const btn = document.getElementById('withdrawSubmitBtn');
+    btn.disabled = false;
+    btn.textContent = 'Submit request';
 
     openModal('withdrawModal');
 }
@@ -595,16 +743,16 @@ async function submitWithdraw() {
     } catch (e) {
         showToast(e.message || 'Withdrawal failed', 'error');
         btn.disabled = false;
-        btn.innerHTML = 'Submit request';
+        btn.textContent = 'Submit request';
     }
 }
 
-// ===== WITHDRAWAL HISTORY =====
+// ===== WITHDRAW HISTORY =====
 function openHistoryModal() {
     openModal('historyModal');
-    if (withdrawHistoryUnsubscribe) return;
+    if (withdrawHistoryUnsub) return;
 
-    withdrawHistoryUnsubscribe = db.collection('affiliateWithdrawals')
+    withdrawHistoryUnsub = db.collection('affiliateWithdrawals')
         .where('affiliateUid', '==', currentUser.uid)
         .orderBy('createdAt', 'desc')
         .limit(50)
@@ -630,7 +778,7 @@ function openHistoryModal() {
                     <div class="aff-withdraw-row">
                         <div class="aff-withdraw-left">
                             <div class="aff-withdraw-amount">${fmt(d.amount)} ৳</div>
-                            <div class="aff-withdraw-meta">${d.bankDetails || '—'}</div>
+                            <div class="aff-withdraw-meta">${escapeHtml(d.bankDetails || '—')}</div>
                             <div class="aff-withdraw-time">${formatDate(d.createdAt)}</div>
                         </div>
                         <div class="aff-withdraw-right">
@@ -643,7 +791,8 @@ function openHistoryModal() {
             }).join('');
         }, err => {
             console.warn('Withdrawal history error:', err);
-            document.getElementById('withdrawHistoryList').innerHTML = '<div class="emptyNote">Could not load history</div>';
+            const list = document.getElementById('withdrawHistoryList');
+            if (list) list.innerHTML = '<div class="emptyNote">Could not load history.</div>';
         });
 }
 
@@ -665,7 +814,7 @@ async function sendChatMessage() {
 
     const userDiv = document.createElement('div');
     userDiv.className = 'chat-msg user';
-    userDiv.innerHTML = msg + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
+    userDiv.innerHTML = escapeHtml(msg) + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
     messages.appendChild(userDiv);
     input.value = '';
     messages.scrollTop = messages.scrollHeight;
@@ -686,13 +835,13 @@ async function sendChatMessage() {
         typingDiv.remove();
         const botDiv = document.createElement('div');
         botDiv.className = 'chat-msg bot';
-        botDiv.innerHTML = (data.reply || 'Sorry, I could not process that.') + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
+        botDiv.innerHTML = escapeHtml(data.reply || 'Sorry, I could not process that.') + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
         messages.appendChild(botDiv);
     } catch (e) {
         typingDiv.remove();
         const botDiv = document.createElement('div');
         botDiv.className = 'chat-msg bot';
-        botDiv.innerHTML = 'Support is offline — email support@bdwin777.site' + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
+        botDiv.innerHTML = 'Support is offline — please email support@bdwin777.site' + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
         messages.appendChild(botDiv);
     }
     messages.scrollTop = messages.scrollHeight;
