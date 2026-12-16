@@ -29,7 +29,7 @@
                         <label><i class="fas fa-lock"></i> Password</label>
                         <input type="password" id="loginPassword" placeholder="Password" />
                     </div>
-                    <button type="submit" class="login-btn" onclick="adminLogin()"
+                    <button type="submit" class="login-btn" onclick="adminLogin()">
                         <i class="fas fa-sign-in-alt"></i> Login
                     </button>
                     <div id="loginError" class="login-error"></div>
@@ -65,9 +65,9 @@
                     <ul>
                         <li class="active" data-tab="dashboard" onclick="switchTab('dashboard')"><i class="fas fa-chart-pie"></i> <span>Dashboard</span></li>
                         <li data-tab="users" onclick="switchTab('users')"><i class="fas fa-users"></i> <span>Users</span></li>
-                        <li data-tab="deposits"    onclick="switchTab('deposits')"><i class="fas fa-arrow-down"></i> Deposits</li>
-                        <li data-tab="withdrawals" onclick="switchTab('withdrawals')"><i class="fas fa-arrow-up"></i> Withdrawals</li>
-                        <li data-tab="wallet"      onclick="switchTab('wallet')"><i class="fas fa-wallet"></i> Wallets</li>
+                        <li data-tab="deposits" onclick="switchTab('deposits')"><i class="fas fa-arrow-down"></i> <span>Deposits</span></li>
+                        <li data-tab="withdrawals" onclick="switchTab('withdrawals')"><i class="fas fa-arrow-up"></i> <span>Withdrawals</span></li>
+                        <li data-tab="wallet" onclick="switchTab('wallet')"><i class="fas fa-wallet"></i> <span>Wallets</span></li>
                         <li data-tab="requests" onclick="switchTab('requests')"><i class="fas fa-file-invoice"></i> <span>Requests</span></li>
                         <li data-tab="lottery" onclick="switchTab('lottery')"><i class="fas fa-ticket-alt"></i> <span>Lottery</span></li>
                         <li data-tab="analytics" onclick="switchTab('analytics')"><i class="fas fa-chart-bar"></i> <span>Analytics</span></li>
@@ -82,7 +82,7 @@
 
                 <main class="admin-content">
 
-                    <!-- Dashboard -->
+                    <!-- ============== DASHBOARD ============== -->
                     <section id="tab-dashboard" class="tab-pane active">
                         <div class="section-header">
                             <h2><i class="fas fa-chart-line"></i> Dashboard</h2>
@@ -91,86 +91,21 @@
 
                         <div class="stats-grid" id="statsGrid"></div>
 
-                        <!-- ======== DASHBOARD EXTRAS ======== -->
-<!-- Inside #tab-dashboard, right below #statsGrid -->
-<div class="section-title" style="margin-top:20px;">Extended metrics</div>
-<div class="stats-grid" id="extStatsGrid" style="margin-bottom:16px;"></div>
+                        <div class="section-header" style="margin-top:20px;">
+                            <h2><i class="fas fa-chart-bar"></i> Extended metrics</h2>
+                        </div>
+                        <div class="stats-grid" id="extStatsGrid" style="margin-bottom:16px;"></div>
 
-<div class="charts-row">
-    <div class="chart-card">
-        <div class="chart-title">Bets vs Winnings (7d)</div>
-        <canvas id="betsWinsChart" height="220"></canvas>
-    </div>
-    <div class="chart-card">
-        <div class="chart-title">Profit trend / GGR (7d)</div>
-        <canvas id="profitChart" height="220"></canvas>
-    </div>
-</div>
-
-<!-- ======== DEPOSITS TAB ======== -->
-<div class="tab-pane" id="tab-deposits">
-    <h2>Deposits</h2>
-    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-        <input type="text" id="depositSearch" placeholder="Search by name / UID / TX" 
-               oninput="adminExtRenderDeposits()" style="flex:1;min-width:200px;" />
-        <select id="depositStatusFilter" onchange="adminExtRenderDeposits()">
-            <option value="">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-            <option value="denied">Denied</option>
-        </select>
-    </div>
-    <div id="depositsList" class="request-list"></div>
-</div>
-
-<!-- ======== WITHDRAWALS TAB ======== -->
-<div class="tab-pane" id="tab-withdrawals">
-    <h2>Withdrawals</h2>
-    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-        <input type="text" id="withdrawSearch" placeholder="Search by name / UID / crypto address" 
-               oninput="adminExtRenderWithdrawals()" style="flex:1;min-width:200px;" />
-        <select id="withdrawStatusFilter" onchange="adminExtRenderWithdrawals()">
-            <option value="">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="processing">Processing</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-        </select>
-    </div>
-    <div id="withdrawalsList" class="request-list"></div>
-</div>
-
-<!-- ======== WALLET TAB ======== -->
-<div class="tab-pane" id="tab-wallet">
-    <h2>Wallet overview</h2>
-    <div id="walletOverview"></div>
-</div>
-
-<!-- ======== CRYPTO SETTINGS (add inside #tab-settings, at the bottom) ======== -->
-<div class="section-title" style="margin-top:24px;">Crypto payments</div>
-<div id="cryptoMethodsForm"></div>
-
-<!-- ======== WITHDRAW ALBUM MODAL ======== -->
-<div class="modal" id="withdrawApprovalModal" style="display:none;">
-    <div class="modal-content" style="max-width:500px;">
-        <h3>Approve withdrawal</h3>
-        <div id="withdrawApprovalDetails" style="background:var(--bg-panel2);padding:12px;border-radius:8px;margin:12px 0;font-size:13px;"></div>
-        <div id="withdrawTxHashField" style="display:none;">
-            <label>TX Hash (recorded to the request)</label>
-            <input type="text" id="withdrawTxHash" placeholder="0x… / transaction id" style="width:100%;" />
-        </div>
-        <div style="margin-top:10px;">
-            <label>Note (optional)</label>
-            <input type="text" id="withdrawApprovalNote" placeholder="Reference / note" style="width:100%;" />
-        </div>
-        <input type="hidden" id="withdrawApprovalId" />
-        <div class="actions" style="margin-top:16px;">
-            <button class="approve" onclick="adminExtConfirmWithdrawApproval()">✅ Confirm &amp; record</button>
-            <button onclick="adminExtCloseWithdrawApproval()">Cancel</button>
-        </div>
-    </div>
-</div>
+                        <div class="charts-row">
+                            <div class="chart-card">
+                                <div class="chart-title">Bets vs Winnings (7d)</div>
+                                <canvas id="betsWinsChart" height="220"></canvas>
+                            </div>
+                            <div class="chart-card">
+                                <div class="chart-title">Profit trend / GGR (7d)</div>
+                                <canvas id="profitChart" height="220"></canvas>
+                            </div>
+                        </div>
 
                         <div class="charts-row">
                             <div class="chart-card"><h4>Revenue (last 7 days)</h4><canvas id="revenueChart" height="180"></canvas></div>
@@ -188,7 +123,64 @@
                         </div>
                     </section>
 
-                    <!-- Users -->
+                    <!-- ============== DEPOSITS ============== -->
+                    <section id="tab-deposits" class="tab-pane">
+                        <div class="section-header">
+                            <h2><i class="fas fa-arrow-down"></i> Deposits</h2>
+                            <button class="btn-refresh" onclick="adminExtRenderDeposits()"><i class="fas fa-sync"></i></button>
+                        </div>
+                        <div class="filter-bar">
+                            <div class="filter-group">
+                                <input type="text" id="depositSearch" placeholder="Search by name / UID / TX"
+                                       oninput="adminExtRenderDeposits()" />
+                            </div>
+                            <div class="filter-group">
+                                <select id="depositStatusFilter" onchange="adminExtRenderDeposits()">
+                                    <option value="">All statuses</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                    <option value="denied">Denied</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="depositsList" class="request-list"></div>
+                    </section>
+
+                    <!-- ============== WITHDRAWALS ============== -->
+                    <section id="tab-withdrawals" class="tab-pane">
+                        <div class="section-header">
+                            <h2><i class="fas fa-arrow-up"></i> Withdrawals</h2>
+                            <button class="btn-refresh" onclick="adminExtRenderWithdrawals()"><i class="fas fa-sync"></i></button>
+                        </div>
+                        <div class="filter-bar">
+                            <div class="filter-group">
+                                <input type="text" id="withdrawSearch" placeholder="Search by name / UID / crypto address"
+                                       oninput="adminExtRenderWithdrawals()" />
+                            </div>
+                            <div class="filter-group">
+                                <select id="withdrawStatusFilter" onchange="adminExtRenderWithdrawals()">
+                                    <option value="">All statuses</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="processing">Processing</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="withdrawalsList" class="request-list"></div>
+                    </section>
+
+                    <!-- ============== WALLET ============== -->
+                    <section id="tab-wallet" class="tab-pane">
+                        <div class="section-header">
+                            <h2><i class="fas fa-wallet"></i> Wallet overview</h2>
+                            <button class="btn-refresh" onclick="adminExtRenderWallet()"><i class="fas fa-sync"></i></button>
+                        </div>
+                        <div id="walletOverview"></div>
+                    </section>
+
+                    <!-- ============== USERS ============== -->
                     <section id="tab-users" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-users"></i> Player Management</h2>
@@ -200,7 +192,7 @@
 
                         <div class="filter-bar">
                             <div class="filter-group">
-                                <input type="text" id="userSearch" placeholder="Search name or email" oninput="renderUserList()" />
+                                <input type="text" id="userSearch" placeholder="Search name, email, UID, phone" oninput="renderUserList()" />
                             </div>
                             <div class="filter-group">
                                 <select id="userStatusFilter" onchange="renderUserList()">
@@ -226,7 +218,6 @@
 
                         <div id="userList"></div>
 
-                        <!-- User profile -->
                         <div id="userProfileModal" class="modal" style="display:none;">
                             <div class="modal-content">
                                 <div class="modal-header">
@@ -258,7 +249,6 @@
                             </div>
                         </div>
 
-                        <!-- Bulk action -->
                         <div id="bulkModal" class="modal" style="display:none;">
                             <div class="modal-content" style="max-width:500px;">
                                 <div class="modal-header">
@@ -286,7 +276,7 @@
                         </div>
                     </section>
 
-                    <!-- Requests -->
+                    <!-- ============== REQUESTS ============== -->
                     <section id="tab-requests" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-file-invoice"></i> Pending Requests</h2>
@@ -295,7 +285,7 @@
                         <div id="requestList"></div>
                     </section>
 
-                    <!-- Lottery -->
+                    <!-- ============== LOTTERY ============== -->
                     <section id="tab-lottery" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-ticket-alt"></i> Lottery Management</h2>
@@ -371,7 +361,7 @@
                         </div>
                     </section>
 
-                    <!-- Analytics -->
+                    <!-- ============== ANALYTICS ============== -->
                     <section id="tab-analytics" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-chart-bar"></i> Advanced Analytics</h2>
@@ -394,7 +384,7 @@
                         <div class="stats-grid" id="analyticsStats" style="margin-top:12px;"></div>
                     </section>
 
-                    <!-- Promotions -->
+                    <!-- ============== PROMOTIONS ============== -->
                     <section id="tab-promotions" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-gift"></i> Promotions</h2>
@@ -432,7 +422,7 @@
                         </div>
                     </section>
 
-                    <!-- Affiliates -->
+                    <!-- ============== AFFILIATES ============== -->
                     <section id="tab-affiliates" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-handshake"></i> Affiliate Management</h2>
@@ -451,7 +441,7 @@
                         <div id="affiliateRequestsList"></div>
                     </section>
 
-                    <!-- Affiliate withdrawals -->
+                    <!-- ============== AFFILIATE WITHDRAWALS ============== -->
                     <section id="tab-affiliateWithdrawals" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-hand-holding-usd"></i> Affiliate Withdrawals</h2>
@@ -460,7 +450,7 @@
                         <div id="affiliateWithdrawalsList"></div>
                     </section>
 
-                    <!-- System -->
+                    <!-- ============== SYSTEM ============== -->
                     <section id="tab-system" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-server"></i> System Monitoring</h2>
@@ -477,7 +467,7 @@
                         </div>
                     </section>
 
-                    <!-- Communication -->
+                    <!-- ============== COMMUNICATION ============== -->
                     <section id="tab-communication" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-bullhorn"></i> Communication</h2>
@@ -518,7 +508,7 @@
                         </div>
                     </section>
 
-                    <!-- Settings -->
+                    <!-- ============== SETTINGS ============== -->
                     <section id="tab-settings" class="tab-pane">
                         <div class="section-header">
                             <h2><i class="fas fa-sliders-h"></i> Site Settings</h2>
@@ -539,7 +529,6 @@
 
                             <div class="setting-card">
                                 <h3>Financial Controls</h3>
-                                
                                 <div class="setting-row"><span>Deposit bonus enabled</span><div class="toggle" id="toggleDepositBonus" onclick="toggleBonusSetting('depositBonusEnabled')"><div class="knob"></div></div></div>
                                 <div class="setting-field"><label>Deposit bonus %</label><input type="number" id="depositBonusPercent" min="0" max="200" step="5" /></div>
                                 <div class="setting-field"><label>Min deposit for bonus (৳)</label><input type="number" id="minDepositForBonus" min="0" step="50" /></div>
@@ -578,7 +567,6 @@
                                 <div id="payoutReportStatus" class="status-msg"></div>
                             </div>
 
-                            <!-- Payment Methods -->
                             <div class="setting-card">
                                 <h3>Payment Methods</h3>
                                 <div class="hostNote" style="margin-bottom:10px;">Set the merchant numbers users will send deposits to.</div>
@@ -587,7 +575,6 @@
                                 <div id="paymentMethodsStatus" class="status-msg"></div>
                             </div>
 
-                            <!-- Maintenance Mode -->
                             <div class="setting-card">
                                 <h3>Maintenance Mode</h3>
                                 <div class="hostNote" style="margin-bottom:10px;">When enabled, players see a maintenance overlay. Admins keep full access.</div>
@@ -601,7 +588,41 @@
                             </div>
 
                         </div>
+
+                        <!-- ============== CRYPTO PAYMENTS ============== -->
+                        <div class="section-header" style="margin-top:24px;">
+                            <h2><i class="fas fa-coins"></i> Crypto payments</h2>
+                        </div>
+                        <div class="setting-card">
+                            <div id="cryptoMethodsForm"></div>
+                        </div>
                     </section>
+
+                    <!-- ============== WITHDRAW APPROVAL MODAL (outside any tab) ============== -->
+                    <div class="modal" id="withdrawApprovalModal" style="display:none;">
+                        <div class="modal-content" style="max-width:500px;">
+                            <div class="modal-header">
+                                <h3><i class="fas fa-check-circle"></i> Approve withdrawal</h3>
+                                <button class="modal-close" onclick="adminExtCloseWithdrawApproval()">&times;</button>
+                            </div>
+                            <div class="modal-body">
+                                <div id="withdrawApprovalDetails" style="background:var(--bg-panel2);padding:12px;border-radius:8px;margin-bottom:12px;font-size:13px;"></div>
+                                <div id="withdrawTxHashField" style="display:none;margin-bottom:10px;">
+                                    <label style="display:block;margin-bottom:4px;">TX Hash (recorded to the request)</label>
+                                    <input type="text" id="withdrawTxHash" placeholder="0x… / transaction id" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);" />
+                                </div>
+                                <div style="margin-bottom:12px;">
+                                    <label style="display:block;margin-bottom:4px;">Note (optional)</label>
+                                    <input type="text" id="withdrawApprovalNote" placeholder="Reference / note" style="width:100%;padding:8px;background:var(--bg-input);border:1px solid var(--border);color:#fff;border-radius:var(--radius-sm);" />
+                                </div>
+                                <input type="hidden" id="withdrawApprovalId" />
+                                <div style="display:flex;gap:8px;justify-content:flex-end;">
+                                    <button class="approve" onclick="adminExtConfirmWithdrawApproval()">✅ Confirm &amp; record</button>
+                                    <button onclick="adminExtCloseWithdrawApproval()">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                 </main>
             </div>
