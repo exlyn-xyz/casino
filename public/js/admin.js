@@ -2325,4 +2325,4 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
-<script src="/js/admin-extensions.js"></script>
+
