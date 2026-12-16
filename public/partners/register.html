@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Partner Registration · BD win777 Partners</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/partners/css/partners.css" />
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body>
+    <div class="wrap">
+        <div class="topbar">
+            <div class="brand" onclick="location.href='/'">
+                <img class="brandLogo" src="/logo.png" alt="BD win777 Partners" />
+                <span style="font-weight:800;font-size:15px;">BD win777 <span style="color:var(--gold);">· Partners</span></span>
+            </div>
+            <div class="topRight">
+                <button class="iconBtn" title="Home" onclick="location.href='/'"><i class="fa-solid fa-house"></i></button>
+                <button class="iconBtn" title="Login" onclick="location.href='/login'"><i class="fa-solid fa-right-to-bracket"></i></button>
+            </div>
+        </div>
+
+        <div class="lobbyCard authCard" style="max-width:560px;margin:20px auto;padding:0;">
+            <div class="authHead">
+                <div class="logoCircle"><i class="fa-solid fa-handshake"></i></div>
+                <h2>Become a partner</h2>
+                <p>Create your affiliate account to start earning commission.</p>
+            </div>
+            <div class="authBody">
+                <div class="authGrid">
+                    <div class="authField">
+                        <label>Your name</label>
+                        <div class="inputWrap">
+                            <i class="fld-icon fa-solid fa-user"></i>
+                            <input id="authName" placeholder="Your display name" />
+                        </div>
+                    </div>
+                    <div class="authField">
+                        <label>Email</label>
+                        <div class="inputWrap">
+                            <i class="fld-icon fa-solid fa-envelope"></i>
+                            <input id="authEmail" type="email" placeholder="Partner email" />
+                        </div>
+                    </div>
+                    <div class="authField">
+                        <label>Password</label>
+                        <div class="inputWrap">
+                            <i class="fld-icon fa-solid fa-lock"></i>
+                            <input id="authPassword" type="password" placeholder="Password (6+ characters)" />
+                            <button type="button" class="togglePw" onclick="togglePw('authPassword', this)">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="authField">
+                        <label>Confirm password</label>
+                        <div class="inputWrap">
+                            <i class="fld-icon fa-solid fa-lock"></i>
+                            <input id="authConfirm" type="password" placeholder="Confirm password" />
+                            <button type="button" class="togglePw" onclick="togglePw('authConfirm', this)">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="authField">
+                        <label>Phone / WhatsApp (optional)</label>
+                        <div class="inputWrap">
+                            <i class="fld-icon fa-solid fa-phone"></i>
+                            <input id="authPhone" placeholder="+880..." />
+                        </div>
+                    </div>
+                    <div class="authField">
+                        <label>Social handle (optional)</label>
+                        <div class="inputWrap">
+                            <i class="fld-icon fa-solid fa-share-nodes"></i>
+                            <input id="authSocial" placeholder="@channel or https://..." />
+                        </div>
+                    </div>
+                </div>
+                <div class="authField" style="margin-top:12px;">
+                    <label>How will you promote us?</label>
+                    <textarea id="authPromo" rows="3" style="width:100%;padding:10px 12px;background:var(--bg-input);border:1px solid var(--border);color:var(--text);border-radius:8px;font-family:inherit;font-size:13px;resize:vertical;" placeholder="e.g. Facebook group with 5k members, TikTok videos, WhatsApp group..."></textarea>
+                </div>
+                <div id="turnstile-container" style="margin:14px 0;display:flex;justify-content:center;min-height:65px;"></div>
+                <button class="authSubmitBtn" id="registerBtn" onclick="doRegister()">
+                    <i class="fa-solid fa-handshake"></i> Submit application
+                </button>
+                <div class="authFootNote" style="margin-top:14px;">
+                    Already have a partner account? <a href="/login" style="color:var(--gold);font-weight:700;">Login here</a>
+                </div>
+                <div class="authFootNote" style="margin-top:6px;">
+                    Just want to play? <a href="https://example.com/register" style="color:var(--gold);font-weight:700;">Player registration →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+    <script src="/partners/js/register.js"></script>
+</body>
+</html>
