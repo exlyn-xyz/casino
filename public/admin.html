@@ -452,6 +452,122 @@
                         <div id="affiliateWithdrawalsList"></div>
                     </section>
 
+
+                    <!-- ============== AFFILIATE CONTROL ============== -->
+<section id="tab-affiliateControl" class="tab-pane">
+    <div class="section-header">
+        <h2><i class="fas fa-handshake"></i> Affiliate Control</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn-refresh" href="/partners/dashboard" target="_blank" rel="noopener">
+                <i class="fas fa-external-link-alt"></i> Open Affiliate Portal
+            </a>
+            <button class="btn-refresh" id="affiliateControlRefresh">
+                <i class="fas fa-sync"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-grid affiliate-control-stats" id="affiliateControlStats"></div>
+
+    <div class="affiliate-control-grid">
+        <section class="setting-card">
+            <h3><i class="fas fa-percent"></i> Deposit commission rates</h3>
+            <p class="affiliate-help">
+                These are the global rates used by the existing deposit-approval commission logic.
+            </p>
+
+            <div class="setting-field">
+                <label for="acFirstDepositPct">First approved deposit (%)</label>
+                <input type="number" id="acFirstDepositPct" min="0" max="100" step="0.1">
+            </div>
+
+            <div class="setting-field">
+                <label for="acRecurringDepositPct">Recurring approved deposit (%)</label>
+                <input type="number" id="acRecurringDepositPct" min="0" max="100" step="0.1">
+            </div>
+
+            <button class="save-btn" id="acSaveRates">
+                <i class="fas fa-save"></i> Save commission rates
+            </button>
+            <div id="acRatesStatus" class="status-msg"></div>
+        </section>
+
+        <section class="setting-card">
+            <h3><i class="fas fa-upload"></i> Publish promotional material</h3>
+            <p class="affiliate-help">
+                Published material appears in the affiliate portal’s Marketing Materials section.
+                Use assets you are authorized to distribute.
+            </p>
+
+            <div class="setting-field">
+                <label for="acMaterialTitle">Title</label>
+                <input type="text" id="acMaterialTitle" maxlength="100"
+                       placeholder="Summer campaign banner">
+            </div>
+
+            <div class="setting-field">
+                <label for="acMaterialType">Material type</label>
+                <select id="acMaterialType">
+                    <option value="banner">Banner</option>
+                    <option value="logo">Logo</option>
+                    <option value="video">Video</option>
+                    <option value="email-template">Email template</option>
+                    <option value="promotional-text">Promotional text</option>
+                    <option value="game-screenshot">Game screenshot</option>
+                    <option value="advertising-guidelines">Advertising guidelines</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+
+            <div class="setting-field">
+                <label for="acMaterialDescription">Description (optional)</label>
+                <textarea id="acMaterialDescription" rows="3" maxlength="500"
+                          placeholder="Usage notes or approved placements"></textarea>
+            </div>
+
+            <div class="setting-field">
+                <label for="acMaterialFile">File</label>
+                <input type="file" id="acMaterialFile"
+                       accept="image/*,video/mp4,video/webm,application/pdf,text/plain">
+                <small class="affiliate-help">Maximum file size: 100 MB.</small>
+            </div>
+
+            <button class="save-btn" id="acUploadMaterial">
+                <i class="fas fa-cloud-upload-alt"></i> Upload and publish
+            </button>
+            <div id="acUploadStatus" class="status-msg"></div>
+        </section>
+    </div>
+
+    <section class="setting-card affiliate-control-card">
+        <div class="section-header">
+            <h3><i class="fas fa-users"></i> Affiliate accounts</h3>
+            <div class="affiliate-filter-row">
+                <input type="search" id="acAffiliateSearch" placeholder="Search name, email, UID or code">
+                <select id="acAffiliateStatus">
+                    <option value="all">All statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="active">Active</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="suspended">Suspended</option>
+                </select>
+            </div>
+        </div>
+        <div id="acAffiliateList" class="affiliate-control-list">
+            <div class="empty-state">Open this tab to load affiliates.</div>
+        </div>
+    </section>
+
+    <section class="setting-card affiliate-control-card">
+        <div class="section-header">
+            <h3><i class="fas fa-photo-video"></i> Published promotional materials</h3>
+        </div>
+        <div id="acMaterialList" class="affiliate-control-list">
+            <div class="empty-state">Open this tab to load materials.</div>
+        </div>
+    </section>
+</section>
+
                     <!-- ============== SYSTEM ============== -->
                     <section id="tab-system" class="tab-pane">
                         <div class="section-header">
