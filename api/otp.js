@@ -1,9 +1,7 @@
 // api/otp.js — server-side withdrawal OTP
 // POST /api/otp   Authorization: Bearer <firebase id token>
-//   { action: 'request', purpose: 'withdraw' }              → emails a 6-digit code
-//   { action: 'verify',  purpose: 'withdraw', code: '...' }  → validates + consumes
-//
-// Codes live in /otps (Admin SDK only). Client can never read or write them.
+//   { action: 'request', purpose: 'withdraw' }              → emails 6-digit code
+//   { action: 'verify',  purpose: 'withdraw', code: '...' } → validates + consumes
 
 const express = require('express');
 const serverless = require('serverless-http');
@@ -24,9 +22,9 @@ app.use(express.json({ limit: '1mb' }));
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM_EMAIL = process.env.FROM_EMAIL || 'BD win777 <noreply@bdwin777.site>';
 
-const OTP_TTL_MS        = 10 * 60 * 1000;   // 10 min
-const RESEND_COOLDOWN   = 60 * 1000;        // 1 request / min / uid / purpose
-const MAX_ATTEMPTS      = 5;
+const OTP_TTL_MS      = 10 * 60 * 1000;
+const RESEND_COOLDOWN = 60 * 1000;
+const MAX_ATTEMPTS    = 5;
 
 function otpEmail(code, purpose) {
     return `<!DOCTYPE html>
@@ -68,7 +66,6 @@ async function sendEmail(to, subject, html) {
 
 app.post('*', async (req, res) => {
     try {
-        // ---- auth ----
         const authz = req.headers.authorization || '';
         const idToken = authz.startsWith('Bearer ') ? authz.slice(7).trim() : '';
         if (!idToken) return res.status(401).json({ success: false, error: 'Missing authorization' });
