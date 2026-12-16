@@ -1,34 +1,36 @@
 // ============================================================
 //  public/js/admin-extensions.js
-//  Loaded AFTER admin.js. Wraps switchTab, resolveRequest and
-//  adds: extended dashboard, Deposits / Withdrawals / Wallet tabs,
-//  crypto config, stats tracking, force logout, online count.
+//  Loaded AFTER admin.js. Provides extended dashboard, Deposits /
+//  Withdrawals / Wallet tabs, crypto settings, force logout.
+//
+//  The main switchTab() in admin.js calls these functions via
+//  a typeof check whenever a tab is opened — no wrappers needed.
 // ============================================================
-// Self-contained escaper — admin.js doesn't define one.
+
+// Self-contained HTML escaper (admin.js doesn't define one).
 if (typeof window.esc !== 'function') {
-    window.esc = function(v) {
-        return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) {
-            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    window.esc = function (v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
         });
     };
 }
 
 const CRYPTO_CURRENCIES = {
-    btc:        { name: 'Bitcoin', network: 'BTC' },
+    btc:        { name: 'Bitcoin',  network: 'BTC'   },
     eth:        { name: 'Ethereum', network: 'ERC20' },
-    usdt_trc20: { name: 'USDT', network: 'TRC20' },
-    usdt_erc20: { name: 'USDT', network: 'ERC20' }
+    usdt_trc20: { name: 'USDT',     network: 'TRC20' },
+    usdt_erc20: { name: 'USDT',     network: 'ERC20' }
 };
 
-const ONLINE_WINDOW_MS = 5 * 60 * 1000;   // "online" if seen in last 5 min
+const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 
 let adminExtState = {
-    deposits:   [],
+    deposits:    [],
     withdrawals: [],
-    stats:      { totalDeposits: 0, totalWithdrawals: 0, totalBonuses: 0, totalCommissions: 0 },
-    betsWinsChart:    null,
-    profitChart:      null,
-    loading:    false
+    stats: { totalDeposits: 0, totalWithdrawals: 0, totalBonuses: 0, totalCommissions: 0 },
+    betsWinsChart: null,
+    profitChart:   null
 };
 
 // ============================================================
@@ -43,7 +45,7 @@ async function adminExtLoadStats() {
                 snap.data()
             );
         }
-    } catch (e) { console.warn('stats load:', e); }
+    } catch (e) { /* stats/global may not exist yet */ }
 }
 
 async function adminExtIncrementStat(key, amount) {
@@ -57,27 +59,7 @@ async function adminExtIncrementStat(key, amount) {
 }
 
 // ============================================================
-//  TAB SWITCH WRAPPER
-// ============================================================
-(function wrapSwitchTab() {
-    const original = window.switchTab;
-    if (typeof original !== 'function') {
-        console.error('[admin-extensions] switchTab missing — admin.js must load first');
-        return;
-    }
-    window.switchTab = function(tabId) {
-        original(tabId);
-        try {
-            if (tabId === 'dashboard')   adminExtRenderDashboardExtras();
-            if (tabId === 'deposits')    adminExtRenderDeposits();
-            if (tabId === 'withdrawals') adminExtRenderWithdrawals();
-            if (tabId === 'wallet')      adminExtRenderWallet();
-        } catch (e) { console.error('[admin-extensions] tab ' + tabId + ':', e); }
-    };
-})();
-
-// ============================================================
-//  DASHBOARD EXTRAS — 8 new metric cards + 2 new charts
+//  DASHBOARD EXTRAS
 // ============================================================
 async function adminExtRenderDashboardExtras() {
     await adminExtLoadStats();
@@ -87,27 +69,23 @@ async function adminExtRenderDashboardExtras() {
     const now = Date.now();
     const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
 
-    // From users
-    const online          = users.filter(u => u.lastSeenAt && (now - u.lastSeenAt) < ONLINE_WINDOW_MS).length;
-    const newToday        = users.filter(u => (u.createdAt || 0) >= startOfDay.getTime()).length;
-    const totalWagered    = users.reduce((s, u) => s + (u.stats?.wagered || 0), 0);
-    const totalWon        = users.reduce((s, u) => s + (u.stats?.won || 0), 0);
-    const totalBetsCount  = users.reduce((s, u) => s + (u.stats?.gamesPlayed || 0), 0);
-    const liability       = users.reduce((s, u) => s + (u.balance || 0) + (u.bonusBalance || 0), 0);
+    const online         = users.filter(u => u.lastSeenAt && (now - u.lastSeenAt) < ONLINE_WINDOW_MS).length;
+    const newToday       = users.filter(u => (u.createdAt || 0) >= startOfDay.getTime()).length;
+    const totalWagered   = users.reduce((s, u) => s + (u.stats?.wagered || 0), 0);
+    const totalWon       = users.reduce((s, u) => s + (u.stats?.won || 0), 0);
+    const totalBetsCount = users.reduce((s, u) => s + (u.stats?.gamesPlayed || 0), 0);
+    const liability      = users.reduce((s, u) => s + (u.balance || 0) + (u.bonusBalance || 0), 0);
 
-    // From requests
     const pendingWithdraws = requests.filter(r => r.type === 'withdraw' && r.status === 'pending').length;
 
-    // From stats (cumulative)
     const s = adminExtState.stats || {};
     const totalDeposits    = s.totalDeposits    || 0;
     const totalWithdrawals = s.totalWithdrawals || 0;
     const totalBonuses     = s.totalBonuses     || 0;
     const totalCommissions = s.totalCommissions || 0;
 
-    // Derived
-    const ggr = totalWagered - totalWon;
-    const ngr = ggr - totalBonuses - totalCommissions;
+    const ggr        = totalWagered - totalWon;
+    const ngr        = ggr - totalBonuses - totalCommissions;
     const platformPL = totalDeposits - totalWithdrawals - liability;
 
     const grid = document.getElementById('extStatsGrid');
@@ -127,19 +105,15 @@ async function adminExtRenderDashboardExtras() {
         `;
     }
 
-    // Bootstrap new charts
     const bwCtx = document.getElementById('betsWinsChart')?.getContext('2d');
     const pCtx  = document.getElementById('profitChart')?.getContext('2d');
     if (bwCtx && !adminExtState.betsWinsChart) {
         adminExtState.betsWinsChart = new Chart(bwCtx, {
             type: 'bar',
-            data: {
-                labels: [],
-                datasets: [
-                    { label: 'Bets ৳',      data: [], backgroundColor: '#60a5fa' },
-                    { label: 'Winnings ৳',  data: [], backgroundColor: '#f0a828' }
-                ]
-            },
+            data: { labels: [], datasets: [
+                { label: 'Bets ৳',     data: [], backgroundColor: '#60a5fa' },
+                { label: 'Winnings ৳', data: [], backgroundColor: '#f0a828' }
+            ] },
             options: { responsive: true, maintainAspectRatio: false,
                 plugins: { legend: { labels: { color: '#7d8794' } } },
                 scales: { y: { beginAtZero: true, ticks: { color: '#7d8794' } },
@@ -162,7 +136,6 @@ async function adminExtRenderDashboardExtras() {
 async function adminExtRefreshNewCharts() {
     const days = 7;
     try {
-        // bets vs winnings
         let betsByDay = {}, winsByDay = {};
         try {
             const snap = await db.collection('bets').get();
@@ -174,19 +147,16 @@ async function adminExtRefreshNewCharts() {
                 if (b.result === 'win') winsByDay[key] = (winsByDay[key] || 0) + (b.payout || 0);
                 betsByDay[key] = (betsByDay[key] || 0) + (b.amount || 0);
             });
-        } catch (e) { /* bets collection may not exist yet */ }
+        } catch (e) { /* bets collection optional */ }
 
-        const labels = [];
-        const betData = [], winData = [], ggrData = [];
+        const labels = [], betData = [], winData = [], ggrData = [];
         const now = Date.now();
         for (let i = days - 1; i >= 0; i--) {
             const k = new Date(now - i * 86400000).toISOString().slice(0, 10);
             labels.push(k.slice(5));
             const b = betsByDay[k] || 0;
             const w = winsByDay[k] || 0;
-            betData.push(b);
-            winData.push(w);
-            ggrData.push(b - w);
+            betData.push(b); winData.push(w); ggrData.push(b - w);
         }
         if (adminExtState.betsWinsChart) {
             adminExtState.betsWinsChart.data.labels = labels;
@@ -244,15 +214,14 @@ async function adminExtRenderDeposits() {
                     <span class="amount">${fmt(r.amount)} ৳</span>
                 </div>
                 <div class="meta">
-                    Method: ${esc(r.method || '—')}
-                    ${r.trxId ? ' · TX: ' + esc(r.trxId) : ''}
+                    Method: ${esc(r.method || '—')}${r.trxId ? ' · TX: ' + esc(r.trxId) : ''}
                     · ${new Date(r.createdAt || Date.now()).toLocaleString()}
                     · <span style="color:${color};font-weight:700;">${esc(r.status)}</span>
                 </div>
                 ${r.status === 'pending' ? `
                     <div class="actions">
-                        <button class="approve" onclick="adminExtResolve('${r.id}', true)">✅ Approve</button>
-                        <button class="deny" onclick="adminExtResolve('${r.id}', false)">❌ Reject</button>
+                        <button class="approve" onclick="resolveRequest('${r.id}', true)">✅ Approve</button>
+                        <button class="deny" onclick="resolveRequest('${r.id}', false)">❌ Reject</button>
                     </div>
                 ` : ''}
             </div>`;
@@ -260,7 +229,7 @@ async function adminExtRenderDeposits() {
 }
 
 // ============================================================
-//  WITHDRAWALS TAB — with crypto fields
+//  WITHDRAWALS TAB — crypto-aware
 // ============================================================
 async function adminExtRenderWithdrawals() {
     const el = document.getElementById('withdrawalsList');
@@ -292,9 +261,9 @@ async function adminExtRenderWithdrawals() {
     if (!list.length) { el.innerHTML = '<div class="empty-state">No withdrawals match.</div>'; return; }
 
     el.innerHTML = list.map(r => {
-        const color = r.status === 'approved'  ? 'var(--green)'
-                    : r.status === 'pending'   ? 'var(--gold)'
-                    : r.status === 'processing'? 'var(--gold)'
+        const color = r.status === 'approved'   ? 'var(--green)'
+                    : r.status === 'pending'    ? 'var(--gold)'
+                    : r.status === 'processing' ? 'var(--gold)'
                     : 'var(--red)';
         const isCrypto = !!r.cryptoCurrency;
         const methodLabel = isCrypto
@@ -325,7 +294,7 @@ async function adminExtRenderWithdrawals() {
     }).join('');
 }
 
-// ---- Withdrawal modal (crypto TX hash + note) ----
+// ---- Withdraw approval modal ----
 function adminExtResolveWithdraw(id) {
     const req = adminExtState.withdrawals.find(r => r.id === id);
     if (!req) return;
@@ -335,8 +304,7 @@ function adminExtResolveWithdraw(id) {
     document.getElementById('withdrawApprovalDetails').innerHTML = `
         <strong>${esc(req.profileName || req.uid)}</strong> · ${fmt(req.amount)} ৳<br>
         ${isCrypto
-            ? `Send to: <code style="background:#1a1e26;padding:4px 8px;border-radius:4px;display:inline-block;margin-top:4px;">${esc(req.cryptoAddress)}</code><br>
-               Network: ${esc(req.cryptoNetwork)}`
+            ? `Send to: <code style="background:#1a1e26;padding:4px 8px;border-radius:4px;display:inline-block;margin-top:4px;">${esc(req.cryptoAddress)}</code><br>Network: ${esc(req.cryptoNetwork)}`
             : `Method: ${esc(req.method)} · ${esc(req.withdrawNumber || '')}`}
     `;
     document.getElementById('withdrawTxHashField').style.display = isCrypto ? 'block' : 'none';
@@ -363,7 +331,8 @@ async function adminExtConfirmWithdrawApproval() {
             txHash: txHash || null,
             note: note || null
         });
-        // Debit the player's balance for the withdrawal
+
+        // Debit player balance
         const req = adminExtState.withdrawals.find(r => r.id === id);
         if (req) {
             await db.collection('users').doc(req.uid).update({
@@ -371,6 +340,7 @@ async function adminExtConfirmWithdrawApproval() {
             });
             await adminExtIncrementStat('totalWithdrawals', req.amount);
         }
+
         await logAdminAction(`Approved withdrawal ${id}${txHash ? ' TX ' + txHash : ''}`);
         showToast('Withdrawal approved', 'success');
         adminExtCloseWithdrawApproval();
@@ -401,36 +371,16 @@ async function adminExtRejectWithdraw(id) {
 }
 
 // ============================================================
-//  DEPOSIT / WITHDRAW UNIFIED RESOLVE
+//  AUTO-REFRESH OPEN TABS
 // ============================================================
-async function adminExtResolve(id, approve) {
-    try {
-        await resolveRequest(id, approve);
-        // Track stats on approve
-        if (approve) {
-            const snap = await db.collection('requests').doc(id).get();
-            if (snap.exists) {
-                const r = snap.data();
-                if (r.type === 'deposit') await adminExtIncrementStat('totalDeposits', r.amount || 0);
-            }
-        }
-        if (document.getElementById('tab-deposits')?.classList.contains('active')) {
-            await adminExtRenderDeposits();
-        }
-    } catch (e) {
-        showToast('Resolve failed: ' + e.message, 'error');
-    }
-}
-
-// Auto-refresh deposits/withdrawals on load if their tabs are open
 setInterval(() => {
-    if (document.getElementById('tab-deposits')?.classList.contains('active'))   adminExtRenderDeposits();
+    if (document.getElementById('tab-deposits')?.classList.contains('active'))    adminExtRenderDeposits();
     if (document.getElementById('tab-withdrawals')?.classList.contains('active')) adminExtRenderWithdrawals();
-    if (document.getElementById('tab-wallet')?.classList.contains('active'))    adminExtRenderWallet();
+    if (document.getElementById('tab-wallet')?.classList.contains('active'))      adminExtRenderWallet();
 }, 30000);
 
 // ============================================================
-//  WALLET OVERVIEW TAB
+//  WALLET OVERVIEW
 // ============================================================
 function adminExtRenderWallet() {
     const el = document.getElementById('walletOverview');
@@ -453,7 +403,7 @@ function adminExtRenderWallet() {
             <div class="stat-card"><div class="number">${fmt(totalLiab)}</div><div class="label">Total liability ৳</div></div>
             <div class="stat-card"><div class="number">${users.length}</div><div class="label">Wallets</div></div>
         </div>
-        <div class="section-title">Top 20 wallets</div>
+        <div class="section-header"><h2><i class="fas fa-trophy"></i> Top 20 wallets</h2></div>
         <div class="user-list">
             ${topHolders.map(u => `
                 <div class="user-card">
@@ -468,7 +418,7 @@ function adminExtRenderWallet() {
 }
 
 // ============================================================
-//  CRYPTO SETTINGS — appended to Settings tab
+//  CRYPTO SETTINGS
 // ============================================================
 async function adminExtLoadCryptoMethods() {
     let methods = { enabled: false };
@@ -485,23 +435,23 @@ function adminExtRenderCryptoForm(methods) {
     if (!wrap) return;
 
     wrap.innerHTML = `
-        <div class="toggle-row" style="margin-bottom:12px;">
-            <label>Enable crypto deposits &amp; withdrawals</label>
+        <div class="setting-row" style="margin-bottom:12px;">
+            <span>Enable crypto deposits &amp; withdrawals</span>
             <div class="toggle ${methods.enabled ? 'on' : ''}" id="cryptoEnabledToggle"
-                 onclick="this.classList.toggle('on')"></div>
+                 onclick="this.classList.toggle('on')"><div class="knob"></div></div>
         </div>
     ` + Object.entries(CRYPTO_CURRENCIES).map(([key, def]) => {
         const m = methods[key] || {};
         return `
-            <div class="pmRow" style="margin-bottom:10px;display:grid;grid-template-columns:auto 100px 1fr 80px 80px;gap:8px;align-items:center;">
+            <div class="pmRow" style="margin-bottom:10px;display:grid;grid-template-columns:auto 130px 1fr 80px 80px;gap:8px;align-items:center;">
                 <input type="checkbox" id="cmEnabled-${key}" ${m.enabled !== false ? 'checked' : ''}>
-                <strong>${def.name} (${def.network})</strong>
+                <strong style="font-size:12px;">${def.name} (${def.network})</strong>
                 <input type="text" id="cmAddress-${key}" placeholder="Your receive address" value="${m.address || ''}" style="font-family:monospace;font-size:12px;" />
                 <input type="number" id="cmMin-${key}" placeholder="Min" value="${m.min ?? 500}" step="100" />
                 <input type="number" id="cmMax-${key}" placeholder="Max" value="${m.max ?? 500000}" step="1000" />
             </div>`;
     }).join('') + `
-        <button class="approve" onclick="adminExtSaveCryptoMethods()" style="margin-top:12px;">💾 Save crypto settings</button>
+        <button class="save-btn" onclick="adminExtSaveCryptoMethods()" style="margin-top:12px;"><i class="fas fa-save"></i> Save crypto settings</button>
         <span id="cryptoMethodsStatus" style="margin-left:10px;font-size:12px;"></span>
     `;
 }
@@ -513,12 +463,12 @@ async function adminExtSaveCryptoMethods() {
     };
     for (const key of Object.keys(CRYPTO_CURRENCIES)) {
         payload[key] = {
-            name:     CRYPTO_CURRENCIES[key].name,
-            network:  CRYPTO_CURRENCIES[key].network,
-            enabled:  document.getElementById('cmEnabled-' + key)?.checked || false,
-            address:  document.getElementById('cmAddress-' + key)?.value.trim() || '',
-            min:      parseFloat(document.getElementById('cmMin-' + key)?.value) || 500,
-            max:      parseFloat(document.getElementById('cmMax-' + key)?.value) || 500000
+            name:    CRYPTO_CURRENCIES[key].name,
+            network: CRYPTO_CURRENCIES[key].network,
+            enabled: document.getElementById('cmEnabled-' + key)?.checked || false,
+            address: document.getElementById('cmAddress-' + key)?.value.trim() || '',
+            min:     parseFloat(document.getElementById('cmMin-' + key)?.value) || 500,
+            max:     parseFloat(document.getElementById('cmMax-' + key)?.value) || 500000
         };
     }
     try {
@@ -532,17 +482,8 @@ async function adminExtSaveCryptoMethods() {
     }
 }
 
-// Auto-load crypto form when settings tab is opened
-(function wrapSwitchTabForCrypto() {
-    const prev = window.switchTab;
-    window.switchTab = function(tabId) {
-        prev(tabId);
-        if (tabId === 'settings') adminExtLoadCryptoMethods();
-    };
-})();
-
 // ============================================================
-//  FORCE LOGOUT helper — called from user card button
+//  FORCE LOGOUT
 // ============================================================
 async function adminExtForceLogout(uid) {
     if (!confirm('Force this user to sign out on their next interaction?')) return;
@@ -554,39 +495,5 @@ async function adminExtForceLogout(uid) {
         showToast('Could not send signal: ' + e.message, 'error');
     }
 }
-
-// ============================================================
-//  USER SEARCH — re-render is handled by admin.js; no override needed.
-//  (The existing renderUserList already filters name + email.
-//   We add uid + phone matching via a soft re-render filter.)
-// ============================================================
-(function wrapRenderUserListForSearch() {
-    const original = window.renderUserList;
-    if (typeof original !== 'function') return;
-    window.renderUserList = function() {
-        const q = (document.getElementById('userSearch')?.value || '').trim().toLowerCase();
-        if (q && adminState.users && adminState.users.some(u =>
-                (u.uid || '').toLowerCase().includes(q) ||
-                (u.phone || '').toLowerCase().includes(q))) {
-            // Rebuild filtered list with extended matcher
-            const orig = adminState.users;
-            adminState.users = orig.filter(u =>
-                (u.name || '').toLowerCase().includes(q) ||
-                (u.email || '').toLowerCase().includes(q) ||
-                (u.uid || '').toLowerCase().includes(q) ||
-                (u.phone || '').toLowerCase().includes(q)
-            );
-            // Temporarily blank the search box so original doesn't further filter
-            const box = document.getElementById('userSearch');
-            const saved = box.value;
-            box.value = '';
-            original();
-            box.value = saved;
-            adminState.users = orig;
-            return;
-        }
-        original();
-    };
-})();
 
 console.log('✅ BD win777 admin-extensions loaded');
