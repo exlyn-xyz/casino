@@ -1,6 +1,4 @@
-// ============================================================
-//  public/partners/js/dashboard.js — Partner dashboard
-// ============================================================
+// public/partners/js/dashboard.js
 
 const firebaseConfig = {
     apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
@@ -12,318 +10,471 @@ const firebaseConfig = {
 };
 
 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
+const auth = firebase.auth();
+const appRoot = document.getElementById('app');
 
-let currentUser = null;
-let affiliate = null;
-let affiliateUnsub = null;
+let state = { page: 'dashboard', data: null, user: null };
 
-function fmt(n) { return Number(n || 0).toFixed(2); }
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+    ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])
+);
+const money = v => '৳' + (Number(v) || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const date = v => v ? new Date(Number(v)).toLocaleString() : '—';
 
-function showToast(msg, type = 'info') {
+function toast(message) {
     const el = document.getElementById('toast');
-    if (!el) return;
-    el.textContent = msg;
-    el.className = 'toast show ' + type;
-    clearTimeout(el._hide);
-    el._hide = setTimeout(() => el.classList.remove('show'), 3500);
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('show'), 3000);
 }
 
-function maskId(id) {
-    if (!id) return '—';
-    return id.slice(0, 3) + '***' + id.slice(-3);
+async function api(action, payload = {}) {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Please sign in again.');
+    const token = await user.getIdToken();
+    const res = await fetch('/api/affiliate-portal', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ action, ...payload })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) throw new Error(data.error || 'Request failed.');
+    return data;
 }
 
-function timeAgo(ts) {
-    if (!ts) return '—';
-    const diff = Date.now() - ts;
-    if (diff < 60000) return 'just now';
-    if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
-    if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
-    return Math.floor(diff / 86400000) + 'd ago';
+async function loadDashboard() {
+    const data = await api('dashboard');
+    state.data = data;
+    document.getElementById('affiliateEmail').textContent = data.affiliate.email || auth.currentUser.email || '';
+    renderPage();
 }
 
-function showView(id) {
-    ['loading', 'notAffiliate', 'pendingBanner', 'dashboard'].forEach(x =>
-        document.getElementById(x).style.display = 'none'
-    );
-    document.getElementById(id).style.display = 'block';
+function metric(label, value, hint = '') {
+    return `<div class="metric"><div class="label">${esc(label)}</div>
+        <div class="value">${esc(value)}</div><div class="hint">${esc(hint)}</div></div>`;
 }
 
-async function doLogout() {
-    await firebase.auth().signOut();
-    window.location.href = '/login';
+function pageHeader(title, subtitle = '') {
+    return `<h1>${esc(title)}</h1><p class="subtitle">${esc(subtitle)}</p>`;
 }
 
-// ===== AUTH =====
-firebase.auth().onAuthStateChanged(async (user) => {
-    currentUser = user;
-    if (!user) { window.location.href = '/login'; return; }
+function dashboardPage() {
+    const m = state.data.metrics;
+    return `${pageHeader('Dashboard', 'Your affiliate performance at a glance.')}
+        <div class="grid metrics">
+            ${metric('Total earnings', money(m.totalEarnings))}
+            ${metric('Available balance', money(m.availableBalance))}
+            ${metric('Pending commission', money(m.pendingCommission))}
+            ${metric('Total clicks', m.totalClicks)}
+            ${metric('Unique visitors', m.uniqueVisitors)}
+            ${metric('Registered players', m.registeredPlayers)}
+            ${metric('First-time depositors', m.firstTimeDepositors)}
+            ${metric('Active players', m.activePlayers, 'Active in the last 30 days')}
+            ${metric('Conversion rate', Number(m.conversionRate).toFixed(2) + '%')}
+            ${metric('Estimated NGR', money(m.ngr), 'Based on referred players’ wagered − won stats')}
+        </div>
+        <div class="grid two-col">
+            <section class="card">
+                <div class="row"><h2>Your primary referral link</h2><button class="secondary" id="showQr">QR code</button></div>
+                <div class="link-box"><code id="mainLink"></code><button class="secondary" data-copy="mainLink">Copy</button></div>
+                <div id="qrBox"></div>
+            </section>
+            <section class="card">
+                <h2>Quick actions</h2>
+                <div class="actions">
+                    <button class="primary" data-goto="links">Create referral code</button>
+                    <button class="secondary" data-goto="campaigns">Create campaign</button>
+                    <button class="secondary" data-goto="withdrawals">Request withdrawal</button>
+                </div>
+                <p class="small">Referral signup attribution is applied when a player registers through your active code.</p>
+            </section>
+        </div>`;
+}
 
-    document.getElementById('whoName').textContent = 'Partner';
+function linksPage() {
+    const codes = state.data.codes || [];
+    const primary = state.data.affiliate.referralCode;
+    const rows = codes.map(c => {
+        const url = referralUrl(c.code);
+        return `<tr><td><strong>${esc(c.code)}</strong> ${c.isPrimary ? '<span class="badge good">Primary</span>' : ''}</td>
+            <td>${esc(c.label || '')}</td><td>${Number(c.clicks) || 0}</td><td>${Number(c.signups) || 0}</td>
+            <td><button class="secondary" data-copy-url="${esc(url)}">Copy link</button></td></tr>`;
+    }).join('');
 
-    if (affiliateUnsub) { try { affiliateUnsub(); } catch (e) {} }
+    return `${pageHeader('My Referral Links', 'Create and track multiple promotion codes.')}
+        <div class="grid two-col">
+            <section class="card"><h2>Create a custom code</h2>
+                <label>Code (4–16 letters or numbers)</label><input id="newCode" maxlength="16" placeholder="EXAMPLE25">
+                <label>Label</label><input id="newCodeLabel" maxlength="60" placeholder="Summer campaign">
+                <div class="actions"><button class="primary" id="createCodeBtn">Create code</button></div>
+            </section>
+            <section class="card"><h2>Referral link builder</h2>
+                <label>Use a code</label><select id="linkCode">
+                    ${[primary, ...codes.map(c => c.code)].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i)
+                        .map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+                </select>
+                <div class="link-box"><code id="builtLink"></code><button class="secondary" data-copy="builtLink">Copy</button></div>
+            </section>
+        </div>
+        <section class="card" style="margin-top:14px"><h2>Your codes</h2>
+            <div class="table-wrap"><table><thead><tr><th>Code</th><th>Label</th><th>Clicks</th><th>Signups</th><th>Link</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="5">No custom codes yet.</td></tr>'}</tbody></table></div>
+        </section>`;
+}
 
-    affiliateUnsub = db.collection('affiliates').doc(user.uid).onSnapshot(async snap => {
-        if (!snap.exists) {
-            // No affiliate doc — is this a player account?
-            try {
-                const userDoc = await db.collection('users').doc(user.uid).get();
-                if (userDoc.exists) {
-                    showToast('This is a player account. Redirecting to main site…', 'error');
-                    setTimeout(() => { window.location.href = 'https://example.com/en'; }, 800);
-                    return;
-                }
-            } catch (e) { /* fall through */ }
-            showView('notAffiliate');
-            return;
-        }
+function campaignsPage() {
+    const codes = state.data.codes || [];
+    const allCodes = [state.data.affiliate.referralCode, ...codes.map(c => c.code)]
+        .filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
+    const campaigns = state.data.campaigns || [];
 
-        affiliate = snap.data();
-        document.getElementById('whoName').textContent = affiliate.name || 'Partner';
+    return `${pageHeader('Campaigns', 'Organize links by promotion, channel, or audience.')}
+        <section class="card"><h2>Create a campaign</h2>
+            <div class="grid two-col">
+                <div><label>Campaign name</label><input id="campaignName" maxlength="80" placeholder="Facebook winter promo"></div>
+                <div><label>Referral code</label><select id="campaignCode">${allCodes.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+            </div>
+            <label>Destination path (optional)</label><input id="campaignDestination" value="/register">
+            <div class="actions"><button class="primary" id="createCampaignBtn">Create campaign</button></div>
+        </section>
+        <section class="card" style="margin-top:14px"><h2>Your campaigns</h2>
+            ${campaigns.length ? campaigns.map(c => `<div class="material"><div><strong>${esc(c.name)}</strong>
+                <div class="small">Code: ${esc(c.code)} · ${date(c.createdAt)}</div>
+                <div class="small">${esc(campaignUrl(c))}</div></div>
+                <button class="secondary" data-copy-url="${esc(campaignUrl(c))}">Copy link</button></div>`).join('')
+                : '<div class="empty">No campaigns created yet.</div>'}
+        </section>`;
+}
 
-        if (affiliate.status === 'pending') {
-            showView('pendingBanner');
-            return;
-        }
-        if (affiliate.status === 'rejected') {
-            showView('pendingBanner');
-            document.getElementById('pendingBanner').innerHTML = `
-                <div style="font-size:48px;margin-bottom:10px;">❌</div>
-                <h3 style="margin:0 0 8px;">Application rejected</h3>
-                <p style="color:var(--text-muted);margin:0 0 16px;">
-                    ${affiliate.rejectionReason || 'Your application was not approved.'}
-                </p>
-                <button class="betBtn cancel" style="max-width:240px;margin:0 auto;" onclick="doLogout()">Back to login</button>
-            `;
-            return;
-        }
+function analyticsPage() {
+    const m = state.data.metrics;
+    return `${pageHeader('Analytics', 'Click, visitor, registration, and player performance.')}
+        <div class="grid metrics">
+            ${metric('Clicks', m.totalClicks)}
+            ${metric('Unique visitors', m.uniqueVisitors)}
+            ${metric('Registered players', m.registeredPlayers)}
+            ${metric('Conversion rate', Number(m.conversionRate).toFixed(2) + '%')}
+            ${metric('First-time depositors', m.firstTimeDepositors)}
+            ${metric('Active players', m.activePlayers)}
+            ${metric('Estimated NGR', money(m.ngr))}
+        </div>
+        <section class="card"><h2>Metric notes</h2>
+            <p class="small">Unique visitors are deduplicated using a hashed browser identifier. Active players are referred players with activity recorded within 30 days. NGR is an estimate from user wagered/won totals; use verified bet and payout ledgers for financial reporting.</p>
+        </section>`;
+}
 
-        showView('dashboard');
-        renderDashboard();
+function playersPage() {
+    return `${pageHeader('Referred Players', 'Player-level personal information is not exposed in the affiliate portal.')}
+        <section class="card"><h2>Privacy-protected player reporting</h2>
+            <p>Your dashboard shows aggregate registered players, first-time depositors, and active players. The current data model does not provide an affiliate-safe player list or player-level consent controls, so individual player identities are intentionally not displayed.</p>
+            <p class="small">Registered players: ${state.data.metrics.registeredPlayers} · FTDs: ${state.data.metrics.firstTimeDepositors}</p>
+        </section>`;
+}
+
+function reportsPage() {
+    return `${pageHeader('Reports', 'Download a summary of your current performance.')}
+        <section class="card"><h2>Performance summary</h2>
+            <p class="small">Export includes aggregate totals, not personally identifiable player information.</p>
+            <button class="primary" id="downloadReport">Download CSV</button>
+        </section>`;
+}
+
+function earningsPage() {
+    const rows = (state.data.commissions || []).map(c => `<tr>
+        <td>${date(c.timestamp)}</td><td>${money(c.depositAmount)}</td>
+        <td>${money(c.commission)}</td><td>${esc(c.type || 'commission')}</td>
+        <td><span class="badge ${c.status === 'pending' ? 'pending' : 'good'}">${esc(c.status || 'credited')}</span></td>
+    </tr>`).join('');
+
+    return `${pageHeader('Earnings & Commission History', 'Review recorded affiliate commissions.')}
+        <div class="grid metrics">
+            ${metric('Total earnings', money(state.data.metrics.totalEarnings))}
+            ${metric('Available balance', money(state.data.metrics.availableBalance))}
+            ${metric('Pending commission', money(state.data.metrics.pendingCommission))}
+        </div>
+        <section class="card"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Deposit</th><th>Commission</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="5">No commission records yet.</td></tr>'}</tbody></table></div></section>`;
+}
+
+function withdrawalsPage() {
+    return `${pageHeader('Withdrawals', 'Request a payout to your saved payment method.')}
+        <section class="card">
+            <p>Available balance: <strong>${money(state.data.metrics.availableBalance)}</strong></p>
+            <label>Amount (minimum 100 ৳)</label><input type="number" id="withdrawAmount" min="100" step="1">
+            <p class="small">Payment details are taken from your Payment Methods settings.</p>
+            <button class="primary" id="withdrawBtn">Request withdrawal</button>
+        </section>
+        <section class="card" style="margin-top:14px"><h2>Withdrawal requests</h2>
+            <p class="small">The request history is shown in the notifications/financial records once loaded by your existing withdrawal-history endpoint.</p>
+            <button class="secondary" id="reloadData">Refresh portal data</button>
+        </section>`;
+}
+
+function paymentsPage() {
+    const p = state.data.affiliate.paymentDetails || {};
+    return `${pageHeader('Payment Methods', 'Save the payout details used for affiliate withdrawals.')}
+        <section class="card">
+            <label>Payment method</label><input id="payMethod" value="${esc(p.method || '')}" placeholder="Bank, bKash, Nagad, etc.">
+            <label>Account name</label><input id="payName" value="${esc(p.accountName || '')}">
+            <label>Account number / wallet</label><input id="payNumber" value="${esc(p.accountNumber || '')}">
+            <label>Additional payout instructions</label><textarea id="payNotes">${esc(p.notes || '')}</textarea>
+            <button class="primary" id="savePayments">Save payment details</button>
+        </section>`;
+}
+
+function notificationsPage() {
+    const list = state.data.notifications || [];
+    return `${pageHeader('Notifications', 'Affiliate account and platform updates.')}
+        <section class="card">${list.length ? list.map(n => `<div class="material">
+            <div><strong>${esc(n.message || n.title || 'Notification')}</strong>
+            <div class="small">${date(n.timestamp)} · ${esc(n.type || 'system')}</div></div>
+            <span class="badge">${n.read ? 'Read' : 'New'}</span></div>`).join('')
+            : '<div class="empty">No notifications.</div>'}</section>`;
+}
+
+function materialsPage() {
+    const list = state.data.materials || [];
+    return `${pageHeader('Marketing Materials', 'Use approved creative assets and promotional copy.')}
+        <section class="card"><p class="small">Materials are managed by the platform. Ask your affiliate manager to add approved banners, logos, videos, email templates, promotional text, screenshots, and advertising guidelines to the <code>affiliateMaterials</code> collection.</p>
+            ${list.length ? list.map(m => `<div class="material"><div><strong>${esc(m.title || m.name || 'Marketing material')}</strong>
+                <div class="small">${esc(m.type || 'asset')} ${m.description ? '· ' + esc(m.description) : ''}</div></div>
+                ${m.url ? `<a class="secondary" href="${esc(m.url)}" target="_blank" rel="noopener">Open</a>` : ''}</div>`).join('')
+                : '<div class="empty">No approved materials have been published yet.</div>'}
+        </section>`;
+}
+
+function supportPage() {
+    return `${pageHeader('Support', 'Contact the affiliate support team.')}
+        <div class="grid two-col">
+            <section class="card"><h2>Submit a support ticket</h2>
+                <label>Subject</label><input id="ticketSubject" maxlength="120">
+                <label>Message</label><textarea id="ticketMessage" maxlength="4000"></textarea>
+                <button class="primary" id="submitTicket">Submit ticket</button>
+            </section>
+            <section class="card"><h2>Help &amp; policies</h2>
+                <p>For urgent account or payout questions, submit a ticket with relevant details. Do not include passwords or verification codes.</p>
+                <p><a href="/partners/terms" target="_blank">Affiliate terms and agreement</a></p>
+                <p class="small">Live chat, a knowledge base, and FAQ content require support tooling/content to be configured separately.</p>
+            </section>
+        </div>`;
+}
+
+function settingsPage() {
+    const prefs = state.data.affiliate.notificationPreferences || {};
+    return `${pageHeader('Account Settings', 'Manage portal preferences and account security.')}
+        <div class="grid two-col">
+            <section class="card"><h2>Notification preferences</h2>
+                <label><input type="checkbox" id="prefCommissions" ${prefs.commissions !== false ? 'checked' : ''}> Commission updates</label>
+                <label><input type="checkbox" id="prefWithdrawals" ${prefs.withdrawals !== false ? 'checked' : ''}> Withdrawal updates</label>
+                <label><input type="checkbox" id="prefAnnouncements" ${prefs.announcements !== false ? 'checked' : ''}> Announcements</label>
+                <button class="primary" id="savePreferences">Save preferences</button>
+            </section>
+            <section class="card"><h2>Account security</h2>
+                <p>Signed in as <strong>${esc(auth.currentUser.email || '')}</strong></p>
+                <button class="secondary" id="passwordReset">Email password reset link</button>
+                <p class="small">Two-factor authentication and login-history tracking are not enabled by this portal. Configure them in Firebase Authentication before presenting them as available security features.</p>
+            </section>
+        </div>`;
+}
+
+const renderers = {
+    dashboard: dashboardPage, links: linksPage, campaigns: campaignsPage,
+    materials: materialsPage, analytics: analyticsPage, players: playersPage,
+    reports: reportsPage, earnings: earningsPage, withdrawals: withdrawalsPage,
+    payments: paymentsPage, notifications: notificationsPage,
+    support: supportPage, settings: settingsPage
+};
+
+function renderPage() {
+    if (!state.data) return;
+    const titles = {
+        dashboard:'Dashboard', links:'My Referral Links', campaigns:'Campaigns',
+        materials:'Marketing Materials', analytics:'Analytics', players:'Referred Players',
+        reports:'Reports', earnings:'Earnings & Commission History',
+        withdrawals:'Withdrawals', payments:'Payment Methods',
+        notifications:'Notifications', support:'Support', settings:'Settings'
+    };
+    document.getElementById('pageTitle').textContent = titles[state.page] || 'Dashboard';
+    appRoot.innerHTML = (renderers[state.page] || dashboardPage)();
+    wirePage();
+}
+
+function referralUrl(code) {
+    return `${location.origin}/register?ref=${encodeURIComponent(code || '')}`;
+}
+function campaignUrl(c) {
+    const destination = String(c.destination || '/register');
+    const path = destination.startsWith('/') ? destination : '/register';
+    return `${location.origin}${path}${path.includes('?') ? '&' : '?'}ref=${encodeURIComponent(c.code)}&campaign=${encodeURIComponent(c.id || '')}`;
+}
+function copyText(value) {
+    navigator.clipboard?.writeText(value).then(() => toast('Copied link.'));
+}
+function downloadCsv() {
+    const m = state.data.metrics;
+    const rows = [
+        ['Metric', 'Value'],
+        ['Total earnings', m.totalEarnings],
+        ['Available balance', m.availableBalance],
+        ['Pending commission', m.pendingCommission],
+        ['Total clicks', m.totalClicks],
+        ['Unique visitors', m.uniqueVisitors],
+        ['Registered players', m.registeredPlayers],
+        ['First-time depositors', m.firstTimeDepositors],
+        ['Active players', m.activePlayers],
+        ['Conversion rate (%)', Number(m.conversionRate).toFixed(2)],
+        ['Estimated NGR', m.ngr]
+    ];
+    const csv = rows.map(r => r.map(v => `"${String(v).replaceAll('"', '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'affiliate-report.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+function wirePage() {
+    const primaryCode = state.data.affiliate.referralCode;
+    const mainLink = document.getElementById('mainLink');
+    if (mainLink) mainLink.textContent = referralUrl(primaryCode);
+
+    const linkCode = document.getElementById('linkCode');
+    const builtLink = document.getElementById('builtLink');
+    if (linkCode && builtLink) {
+        builtLink.textContent = referralUrl(linkCode.value);
+        linkCode.onchange = () => builtLink.textContent = referralUrl(linkCode.value);
+    }
+
+    document.querySelectorAll('[data-copy]').forEach(btn => btn.onclick = () => {
+        const target = document.getElementById(btn.dataset.copy);
+        if (target) copyText(target.textContent);
+    });
+    document.querySelectorAll('[data-copy-url]').forEach(btn => btn.onclick = () => copyText(btn.dataset.copyUrl));
+
+    document.getElementById('showQr')?.addEventListener('click', () => {
+        const box = document.getElementById('qrBox');
+        box.innerHTML = '<div class="qr" id="qrCanvas"></div>';
+        new QRCode(document.getElementById('qrCanvas'), {
+            text: referralUrl(primaryCode), width: 160, height: 160
+        });
+    });
+
+    document.getElementById('createCodeBtn')?.addEventListener('click', async () => {
+        try {
+            await api('createCode', {
+                code: document.getElementById('newCode').value,
+                label: document.getElementById('newCodeLabel').value
+            });
+            toast('Referral code created.');
+            await loadDashboard();
+        } catch (e) { toast(e.message); }
+    });
+
+    document.getElementById('createCampaignBtn')?.addEventListener('click', async () => {
+        try {
+            await api('createCampaign', {
+                name: document.getElementById('campaignName').value,
+                code: document.getElementById('campaignCode').value,
+                destination: document.getElementById('campaignDestination').value
+            });
+            toast('Campaign created.');
+            await loadDashboard();
+        } catch (e) { toast(e.message); }
+    });
+
+    document.getElementById('withdrawBtn')?.addEventListener('click', async () => {
+        try {
+            await api('withdraw', { amount: document.getElementById('withdrawAmount').value });
+            toast('Withdrawal request submitted.');
+            await loadDashboard();
+        } catch (e) { toast(e.message); }
+    });
+
+    document.getElementById('savePayments')?.addEventListener('click', saveSettings);
+    document.getElementById('savePreferences')?.addEventListener('click', saveSettings);
+
+    document.getElementById('submitTicket')?.addEventListener('click', async () => {
+        try {
+            await api('createTicket', {
+                subject: document.getElementById('ticketSubject').value,
+                message: document.getElementById('ticketMessage').value
+            });
+            toast('Support ticket submitted.');
+            document.getElementById('ticketSubject').value = '';
+            document.getElementById('ticketMessage').value = '';
+        } catch (e) { toast(e.message); }
+    });
+
+    document.getElementById('downloadReport')?.addEventListener('click', downloadCsv);
+    document.getElementById('reloadData')?.addEventListener('click', loadDashboard);
+
+    document.getElementById('passwordReset')?.addEventListener('click', async () => {
+        try {
+            await auth.sendPasswordResetEmail(auth.currentUser.email);
+            toast('Password reset email sent.');
+        } catch (e) { toast(e.message); }
+    });
+}
+
+async function saveSettings() {
+    try {
+        await api('saveSettings', {
+            paymentDetails: {
+                method: document.getElementById('payMethod')?.value || '',
+                accountName: document.getElementById('payName')?.value || '',
+                accountNumber: document.getElementById('payNumber')?.value || '',
+                notes: document.getElementById('payNotes')?.value || ''
+            },
+            notificationPreferences: {
+                commissions: document.getElementById('prefCommissions')?.checked ?? true,
+                withdrawals: document.getElementById('prefWithdrawals')?.checked ?? true,
+                announcements: document.getElementById('prefAnnouncements')?.checked ?? true
+            }
+        });
+        toast('Settings saved.');
+        await loadDashboard();
+    } catch (e) { toast(e.message); }
+}
+
+document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item[data-page]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.page = btn.dataset.page;
+        document.getElementById('sidebar').classList.remove('open');
+        renderPage();
     });
 });
 
-function renderDashboard() {
-    if (!affiliate) return;
+document.addEventListener('click', e => {
+    const goto = e.target.closest('[data-goto]');
+    if (!goto) return;
+    const btn = document.querySelector(`.nav-item[data-page="${goto.dataset.goto}"]`);
+    btn?.click();
+});
 
-    document.getElementById('heroName').textContent = affiliate.name || 'Partner';
-    const referredCount = (affiliate.referredUsers || []).length;
-    document.getElementById('statReferred').textContent = referredCount;
-    document.getElementById('statTotalEarned').textContent = fmt(affiliate.totalEarnings) + ' ৳';
-    document.getElementById('statAvailable').textContent = fmt(affiliate.availableBalance) + ' ৳';
-    document.getElementById('statPaidOut').textContent = fmt(affiliate.paidOut) + ' ৳';
+document.getElementById('menuButton').onclick = () =>
+    document.getElementById('sidebar').classList.toggle('open');
 
-    // Referral link — points to the MAIN site's register page with ref param
-    const mainOrigin = window.location.hostname.startsWith('partners.')
-        ? 'https://' + window.location.hostname.replace(/^partners\./, '')
-        : window.location.origin;
-    const refLink = `${mainOrigin}/register?ref=${affiliate.referralCode}`;
-    document.getElementById('referralLink').value = refLink;
-    document.getElementById('referralCode').textContent = affiliate.referralCode || '—';
+document.getElementById('signOutBtn').onclick = async () => {
+    await auth.signOut();
+    location.href = '/partners/login';
+};
 
-    // QR code via free API
-    const qrImg = document.getElementById('qrImage');
-    const qrLoading = document.getElementById('qrLoading');
-    if (affiliate.referralCode) {
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(refLink)}`;
-        qrImg.src = qrUrl;
-        qrImg.onload = () => { qrImg.style.display = 'block'; qrLoading.style.display = 'none'; };
-        qrImg.onerror = () => { qrLoading.textContent = 'Could not generate QR'; };
-    }
-
-    renderCommissionHistory();
-    renderWithdrawalHistory();
-    renderReferredUsers();
-}
-
-function renderCommissionHistory() {
-    const el = document.getElementById('commissionList');
-    const list = (affiliate.commissions || []).slice().reverse();
-    if (!list.length) {
-        el.innerHTML = '<div class="emptyNote">No commissions yet. Start sharing your link!</div>';
+auth.onAuthStateChanged(async user => {
+    if (!user) {
+        location.href = '/partners/login';
         return;
     }
-    el.innerHTML = list.slice(0, 50).map(c => `
-        <div class="commission-row">
-            <div class="cr-left">
-                <div class="cr-amount" style="color:var(--green);">+${fmt(c.commission)} ৳</div>
-                <div class="cr-meta">
-                    ${c.type === 'first' ? '🎉 First deposit' : '🔁 Recurring deposit'}
-                    · from a ${fmt(c.depositAmount)} ৳ deposit
-                </div>
-            </div>
-            <div class="cr-right">
-                <div class="cr-time">${timeAgo(c.timestamp)}</div>
-            </div>
-        </div>
-    `).join('');
-}
 
-function renderWithdrawalHistory() {
-    const el = document.getElementById('withdrawalList');
-    const list = (affiliate.withdrawals || []).slice().reverse();
-    if (!list.length) {
-        el.innerHTML = '<div class="emptyNote">No withdrawals yet.</div>';
-        return;
-    }
-    const statusColors = {
-        pending: 'var(--gold)',
-        approved: 'var(--green)',
-        rejected: 'var(--red)'
-    };
-    el.innerHTML = list.slice(0, 50).map(w => `
-        <div class="commission-row">
-            <div class="cr-left">
-                <div class="cr-amount">${fmt(w.amount)} ৳</div>
-                <div class="cr-meta">${w.method || 'bkash'} · ${w.accountNumber || '—'}</div>
-            </div>
-            <div class="cr-right">
-                <span class="status-pill" style="background:${statusColors[w.status] || 'var(--text-muted)'};color:#fff;">
-                    ${w.status}
-                </span>
-                <div class="cr-time">${timeAgo(w.createdAt)}</div>
-            </div>
-        </div>
-    `).join('');
-}
-
-function renderReferredUsers() {
-    const el = document.getElementById('referredList');
-    const uids = affiliate.referredUsers || [];
-    if (!uids.length) {
-        el.innerHTML = '<div class="emptyNote">No referred users yet. Share your link to start!</div>';
-        return;
-    }
-    el.innerHTML = uids.map((uid, i) => `
-        <div class="commission-row">
-            <div class="cr-left">
-                <div class="cr-amount" style="font-size:13px;">Referral #${i + 1}</div>
-                <div class="cr-meta">Referred user</div>
-            </div>
-            <div class="cr-right">
-                <div class="cr-time">${maskId(uid)}</div>
-            </div>
-        </div>
-    `).join('');
-}
-
-function copyReferralLink() {
-    const input = document.getElementById('referralLink');
-    input.select();
-    navigator.clipboard?.writeText(input.value)
-        .then(() => showToast('Link copied!', 'success'))
-        .catch(() => showToast('Copy manually', 'error'));
-}
-
-function copyReferralCode() {
-    const code = affiliate?.referralCode || '';
-    navigator.clipboard?.writeText(code)
-        .then(() => showToast('Code copied!', 'success'))
-        .catch(() => showToast('Copy manually', 'error'));
-}
-
-function shareVia(platform) {
-    if (!affiliate) return;
-    const mainOrigin = window.location.hostname.startsWith('partners.')
-        ? 'https://' + window.location.hostname.replace(/^partners\./, '')
-        : window.location.origin;
-    const refLink = `${mainOrigin}/register?ref=${affiliate.referralCode}`;
-    const text = '🎰 Join me on BD win777 — play lottery, win big!';
-    const encodedText = encodeURIComponent(text + ' ' + refLink);
-    const encodedLink = encodeURIComponent(refLink);
-
-    let url = '';
-    if (platform === 'whatsapp') url = `https://wa.me/?text=${encodedText}`;
-    if (platform === 'telegram') url = `https://t.me/share/url?url=${encodedLink}&text=${encodeURIComponent(text)}`;
-    if (platform === 'facebook') url = `https://www.facebook.com/sharer/sharer.php?u=${encodedLink}`;
-    if (platform === 'twitter') url = `https://twitter.com/intent/tweet?url=${encodedLink}&text=${encodeURIComponent(text)}`;
-
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-async function requestWithdrawal() {
-    if (!currentUser || !affiliate) return;
-
-    const amount = parseFloat(document.getElementById('withdrawAmount').value);
-    const method = document.getElementById('withdrawMethod').value;
-    const number = document.getElementById('withdrawNumber').value.trim();
-    const name = document.getElementById('withdrawName').value.trim();
-
-    if (!amount || amount < 100) { showToast('Minimum withdrawal is 100 ৳', 'error'); return; }
-    if (amount > (affiliate.availableBalance || 0)) {
-        showToast(`Insufficient balance (${fmt(affiliate.availableBalance)} ৳ available)`, 'error');
-        return;
-    }
-    if (!number) { showToast('Enter your account number', 'error'); return; }
-    if (!name) { showToast('Enter the account holder name', 'error'); return; }
-
-    const btn = document.getElementById('withdrawBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Requesting…';
-
+    state.user = user;
     try {
-        const reqRef = await db.collection('affiliateWithdrawals').add({
-            affiliateUid: currentUser.uid,
-            affiliateName: affiliate.name || '',
-            affiliateEmail: currentUser.email || '',
-            amount,
-            method,
-            accountNumber: number,
-            accountHolder: name,
-            status: 'pending',
-            createdAt: Date.now()
-        });
-
-        await db.runTransaction(async tx => {
-            const affRef = db.collection('affiliates').doc(currentUser.uid);
-            const affSnap = await tx.get(affRef);
-            if (!affSnap.exists) throw new Error('Affiliate doc missing');
-
-            const current = affSnap.data().availableBalance || 0;
-            if (current < amount) throw new Error('Insufficient balance');
-
-            const withdrawals = Array.isArray(affSnap.data().withdrawals)
-                ? affSnap.data().withdrawals.slice()
-                : [];
-            withdrawals.push({
-                id: reqRef.id,
-                amount,
-                method,
-                accountNumber: number,
-                status: 'pending',
-                createdAt: Date.now()
-            });
-
-            tx.update(affRef, {
-                availableBalance: current - amount,
-                withdrawals,
-                updatedAt: Date.now()
-            });
-        });
-
-        await db.collection('auditLog').add({
-            message: `Partner withdrawal request: ${affiliate.name} — ${fmt(amount)} ৳ via ${method}`,
-            by: currentUser.email || 'partner',
-            timestamp: Date.now()
-        }).catch(() => {});
-
-        document.getElementById('withdrawAmount').value = '';
-        document.getElementById('withdrawNumber').value = '';
-        document.getElementById('withdrawName').value = '';
-
-        showToast('Withdrawal requested — admin will review shortly', 'success');
+        await loadDashboard();
     } catch (e) {
-        showToast(e.message || 'Withdrawal failed', 'error');
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Request withdrawal';
+        appRoot.innerHTML = `<section class="card"><h2>Could not load affiliate portal</h2><p>${esc(e.message)}</p></section>`;
     }
-}
-
-async function loadAll() {
-    showToast('Refreshing…', 'info');
-    // Snapshot listener updates automatically
-}
-
-console.log('📊 Partner dashboard loaded');
+});
