@@ -84,9 +84,22 @@
   status = 404
 
 
+
 # ============================================================
 # PARTNER SUBDOMAIN — partners.bdwin777.site
+# Force HTTPS and preserve partner routes
 # ============================================================
+
+# 1. Redirect ALL HTTP traffic to HTTPS
+
+[[redirects]]
+  from = "http://partners.bdwin777.site/*"
+  to = "https://partners.bdwin777.site/:splat"
+  status = 301
+  force = true
+
+
+# 2. Partner homepage
 
 [[redirects]]
   from = "https://partners.bdwin777.site/"
@@ -94,11 +107,8 @@
   status = 200
   force = true
 
-[[redirects]]
-  from = "http://partners.bdwin777.site/"
-  to = "/partners/index.html"
-  status = 200
-  force = true
+
+# 3. Partner registration
 
 [[redirects]]
   from = "https://partners.bdwin777.site/register"
@@ -106,11 +116,8 @@
   status = 200
   force = true
 
-[[redirects]]
-  from = "http://partners.bdwin777.site/register"
-  to = "/partners/register.html"
-  status = 200
-  force = true
+
+# 4. Partner login
 
 [[redirects]]
   from = "https://partners.bdwin777.site/login"
@@ -118,11 +125,8 @@
   status = 200
   force = true
 
-[[redirects]]
-  from = "http://partners.bdwin777.site/login"
-  to = "/partners/login.html"
-  status = 200
-  force = true
+
+# 5. Partner dashboard
 
 [[redirects]]
   from = "https://partners.bdwin777.site/dashboard"
@@ -130,22 +134,11 @@
   status = 200
   force = true
 
-[[redirects]]
-  from = "http://partners.bdwin777.site/dashboard"
-  to = "/partners/dashboard.html"
-  status = 200
-  force = true
 
-# Partner subdomain must not expose the admin page.
+# 6. Block admin access from partner subdomain
 
 [[redirects]]
   from = "https://partners.bdwin777.site/admin"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "https://partners.bdwin777.site/admin/*"
   to = "/404.html"
   status = 404
   force = true
@@ -156,36 +149,15 @@
   status = 404
   force = true
 
-[[redirects]]
-  from = "http://partners.bdwin777.site/admin"
-  to = "/404.html"
-  status = 404
-  force = true
 
-[[redirects]]
-  from = "http://partners.bdwin777.site/admin/*"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "http://partners.bdwin777.site/admin.html"
-  to = "/404.html"
-  status = 404
-  force = true
-
-# Unknown partner-subdomain paths.
-# Non-forced so partner CSS, JS and images still load.
+# 7. Unknown partner URLs return 404.
+# Non-forced so existing CSS, JS and images load normally.
 
 [[redirects]]
   from = "https://partners.bdwin777.site/*"
   to = "/404.html"
   status = 404
 
-[[redirects]]
-  from = "http://partners.bdwin777.site/*"
-  to = "/404.html"
-  status = 404
 
 
 # ============================================================
