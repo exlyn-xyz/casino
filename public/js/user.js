@@ -1,19 +1,16 @@
 // ============================================================
-//  public/js/user.js — BD win777 player front-end
-//  Loaded by public/index.html (only script besides Firebase + Turnstile)
-//
-//  NOTE: main.js is NOT loaded by index.html. Everything the old
-//  main.js provided (settings/global, bonusSettings, state.games)
-//  is now handled here. Loading BOTH main.js and user.js on the same
-//  page throws "Identifier 'db' has already been declared" — do not.
+//  public/js/user.js — BD win777 player front-end (index /en)
+//  Loaded ONLY by index.html. login.html uses login.js,
+//  register.html uses register.js. Never mix.
 // ============================================================
 
 // ===== CONFIG =====
-const MIN_BET            = 20;
-const CHAT_API_URL       = '/api/chat';
-const RESEND_API_URL     = '/api/email';
-const TURNSTILE_SITE_KEY = '0x4AAAAAAEGxx7pqOn165klQ';
-const MAX_WELCOME_BONUS  = 1000;   // firestore.rules: bonusBalance <= 1000
+const MIN_BET      = 20;
+const MIN_DEPOSIT  = 200;
+const MIN_WITHDRAW = 1000;
+const CHAT_API_URL = '/api/chat';
+const RESEND_API_URL = '/api/email';
+const OTP_API_URL  = '/api/otp';
 
 const AVATARS = ['🦊','🐱','🐶','🐺','🦁','🐯','🐮','🐷','🐸','🐵','🦄','🐲','🐉','🎃','👾','🤖','👻','💀'];
 
@@ -39,47 +36,39 @@ let state = {
     games:         [],
     myRequests:    [],
     adminSettings: {
-        allowDeposits:  true,
-        allowWithdraws: true,
-        minBet:         MIN_BET,
-        referralEnabled: true,
+        allowDeposits:        true,
+        allowWithdraws:       true,
+        minBet:               MIN_BET,
+        referralEnabled:      true,
         referralBonusPercent: 30,
-        supportNote:   ''
+        supportNote:          ''
     }
 };
 
+// Deposit-triggered bonus only. No signup/welcome bonus.
 let bonusSettings = {
-    welcomeBonusEnabled:  true,
-    welcomeBonusAmount:   200,
-    depositBonusEnabled:  true,
-    depositBonusPercent:  50,
-    minDepositForBonus:   200,
-    maxBonusAmount:       2000,
-    wageringRequirement:  3
+    depositBonusEnabled: true,
+    depositBonusPercent: 0,
+    minDepositForBonus:  200,
+    maxBonusAmount:      2000,
+    wageringRequirement: 3
 };
 
 let paymentMethods   = { ...DEFAULT_PAYMENT_METHODS };
 let maintenanceState = { enabled: false, message: '' };
 let rateLimit        = { lastAction: 0, minInterval: 300 };
-
-let turnstileWidgetId = null;
-let activeBalance     = 'main';
-let depMode           = 'deposit';
-let selectedPayment   = 'bkash';
-let pendingAvatar     = null;
+let activeBalance    = 'main';
+let depMode          = 'deposit';
+let selectedPayment  = 'bkash';
+let pendingAvatar    = null;
 
 // ===== SMALL HELPERS =====
 function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, c =>
         ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
-
 function fmt(n) { return Number(n || 0).toFixed(2); }
-
-function setHTML(id, html) {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = html;
-}
+function setHTML(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
 
 function showToast(msg, type = 'info') {
     const el = document.getElementById('toast');
@@ -93,11 +82,9 @@ function showToast(msg, type = 'info') {
 function checkRateLimit() {
     const now = Date.now();
     if (now - rateLimit.lastAction < rateLimit.minInterval) {
-        showToast('Please wait a moment.', 'error');
-        return false;
+        showToast('Please wait a moment.', 'error'); return false;
     }
-    rateLimit.lastAction = now;
-    return true;
+    rateLimit.lastAction = now; return true;
 }
 
 function openModal(id)  { const el = document.getElementById(id); if (el) el.classList.add('show'); }
@@ -107,7 +94,29 @@ function getUrlParam(param) {
     return new URLSearchParams(window.location.search).get(param) || '';
 }
 
-// ===== SETTINGS/GLOBAL  (drives admin toggles + bonus config) =====
+async function apiPost(url, body) {
+    let token = '';
+    try { if (currentUser) token = await currentUser.getIdToken(); } catch (e) {}
+
+    const res = await fetch(url, {
+        method:  'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: 'Bearer ' + token } : {})
+        },
+        body: JSON.stringify(body || {})
+    });
+
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+
+    if (!res.ok || (data && data.success === false)) {
+        throw new Error((data && (data.error || data.message)) || ('Request failed (HTTP ' + res.status + ')'));
+    }
+    return data || {};
+}
+
+// ===== SETTINGS/GLOBAL =====
 function loadGlobalSettings() {
     if (!db) return;
     if (settingsUnsubscribe) { try { settingsUnsubscribe(); } catch (e) {} settingsUnsubscribe = null; }
@@ -123,19 +132,11 @@ function loadGlobalSettings() {
         if (typeof d.minBet               === 'number')  state.adminSettings.minBet               = d.minBet;
         if (typeof d.supportNote          === 'string')  state.adminSettings.supportNote          = d.supportNote;
 
-        if (typeof d.welcomeBonusEnabled  === 'boolean') bonusSettings.welcomeBonusEnabled  = d.welcomeBonusEnabled;
-        if (typeof d.welcomeBonusAmount   === 'number')  bonusSettings.welcomeBonusAmount   = d.welcomeBonusAmount;
         if (typeof d.depositBonusEnabled  === 'boolean') bonusSettings.depositBonusEnabled  = d.depositBonusEnabled;
         if (typeof d.depositBonusPercent  === 'number')  bonusSettings.depositBonusPercent  = d.depositBonusPercent;
         if (typeof d.minDepositForBonus   === 'number')  bonusSettings.minDepositForBonus   = d.minDepositForBonus;
         if (typeof d.maxBonusAmount       === 'number')  bonusSettings.maxBonusAmount       = d.maxBonusAmount;
         if (typeof d.wageringRequirement  === 'number')  bonusSettings.wageringRequirement  = d.wageringRequirement;
-
-        // Never let the welcome bonus exceed what firestore.rules accepts on create
-        bonusSettings.welcomeBonusAmount = Math.min(
-            MAX_WELCOME_BONUS,
-            Math.max(0, Number(bonusSettings.welcomeBonusAmount) || 0)
-        );
 
         updateBonusUI();
     }, err => console.warn('Settings listener:', err));
@@ -163,28 +164,22 @@ function initFirebase() {
 
         db = firebase.firestore();
         firebaseReady = true;
-
         loadGlobalSettings();
 
         firebase.auth().onAuthStateChanged(user => {
             currentUser = user;
 
-            // Tear down previous listeners so the old user's data can't leak through
             if (profileUnsubscribe)       { try { profileUnsubscribe(); }       catch (e) {} profileUnsubscribe = null; }
             if (notificationsUnsubscribe) { try { notificationsUnsubscribe(); } catch (e) {} notificationsUnsubscribe = null; }
 
             if (user) {
-                destroyTurnstile();
-
                 profileUnsubscribe = db.collection('users').doc(user.uid).onSnapshot(snap => {
                     if (!snap.exists) return;
                     const data = snap.data();
 
-                    // Banned / frozen gate (main.js used to do this — it isn't loaded)
                     if (data.status?.banned) {
                         showToast('Account banned: ' + (data.status.banReason || ''), 'error');
-                        firebase.auth().signOut();
-                        return;
+                        firebase.auth().signOut(); return;
                     }
                     if (data.status?.frozen) {
                         showToast('Account frozen: ' + (data.status.freezeReason || ''), 'error');
@@ -224,268 +219,9 @@ function initFirebase() {
     }
 }
 
-// ===== TURNSTILE =====
-function destroyTurnstile() {
-    if (turnstileWidgetId && window.turnstile) {
-        try { window.turnstile.remove(turnstileWidgetId); } catch (e) {}
-    }
-    turnstileWidgetId = null;
-    const container = document.getElementById('turnstile-container');
-    if (container) container.innerHTML = '';
-    window.turnstileToken = null;
-}
-
-function renderTurnstile(attempt = 0) {
-    const container = document.getElementById('turnstile-container');
-    if (!container) return;
-
-    if (!window.turnstile) {
-        if (attempt < 40) setTimeout(() => renderTurnstile(attempt + 1), 250);
-        return;
-    }
-
-    destroyTurnstile();
-    try {
-        turnstileWidgetId = window.turnstile.render(container, {
-            sitekey: TURNSTILE_SITE_KEY,
-            callback:           token => { window.turnstileToken = token; },
-            'expired-callback': ()    => { window.turnstileToken = null; },
-            'error-callback':   ()    => { window.turnstileToken = null; }
-        });
-    } catch (e) {
-        console.warn('Turnstile render failed:', e);
-    }
-}
-
-async function verifyTurnstile(token) {
-    if (!token) { showToast('Please complete the CAPTCHA.', 'error'); return false; }
-    try {
-        const res  = await fetch('/api/verify-captcha', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ token })
-        });
-        const data = await res.json();
-        if (!data.success) { showToast('CAPTCHA verification failed. Please try again.', 'error'); return false; }
-        return true;
-    } catch (e) {
-        showToast('Could not verify CAPTCHA. Please try again.', 'error');
-        return false;
-    }
-}
-
-// ===== AUTH UI =====
-// NOTE: index.html has no #authForm — it links to /login and /register.
-// These helpers stay because login.html/register.html may include this file.
-// Confirm before deleting.
-function setAuthMode(mode) {
-    state.authMode = mode;
-    renderAuthForm();
-    const title = document.getElementById('authHeadTitle');
-    const sub   = document.getElementById('authHeadSub');
-    if (title) title.textContent = mode === 'register' ? 'Create your account' : 'Welcome back';
-    if (sub)   sub.textContent   = mode === 'register'
-        ? 'Takes less than a minute — you can start playing right away.'
-        : 'Log in to keep playing, or create a new account below.';
-}
-
-function generateReferralCode(name) {
-    const base = (name || 'player').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'PLYR';
-    return `${base}${String(Date.now()).slice(-4)}`;
-}
-
-function togglePwVisibility(id, btn) {
-    const input = document.getElementById(id);
-    if (!input) return;
-    const showing  = input.type === 'text';
-    input.type     = showing ? 'password' : 'text';
-    btn.innerHTML  = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
-}
-
-function renderAuthForm() {
-    const el = document.getElementById('authForm');
-    if (!el) return;
-
-    const isRegister = state.authMode === 'register';
-    const loginBtn    = document.getElementById('authModeLoginBtn');
-    const registerBtn = document.getElementById('authModeRegisterBtn');
-    if (loginBtn)    loginBtn.classList.toggle('active', !isRegister);
-    if (registerBtn) registerBtn.classList.toggle('active', isRegister);
-
-    destroyTurnstile();
-
-    const refFromUrl = getUrlParam('ref');
-
-    el.innerHTML = `
-        <div class="authGrid">
-            ${isRegister ? `<div class="authField"><label>Username</label><div class="inputWrap"><i class="fld-icon fa-solid fa-user"></i><input id="authUsername" placeholder="Choose a username"></div></div>` : ''}
-            <div class="authField"><label>Email</label><div class="inputWrap"><i class="fld-icon fa-solid fa-envelope"></i><input id="authEmail" type="email" placeholder="Email address"></div></div>
-            <div class="authField"><label>Password</label><div class="inputWrap"><i class="fld-icon fa-solid fa-lock"></i><input id="authPassword" type="password" placeholder="Password (6+ characters)"><button type="button" class="togglePw" onclick="togglePwVisibility('authPassword', this)"><i class="fa-solid fa-eye"></i></button></div></div>
-            ${isRegister ? `<div class="authField"><label>Currency</label><div class="inputWrap"><select id="authCurrency"><option value="BDT">BDT</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div></div>` : ''}
-            ${isRegister ? `<div class="authField"><label>Referral code (optional)</label><div class="inputWrap"><i class="fld-icon fa-solid fa-gift"></i><input id="authReferralCode" placeholder="Friend's referral code" value="${esc(refFromUrl)}"></div></div>` : ''}
-            ${isRegister ? `<div class="authField"><label>Confirm password</label><div class="inputWrap"><i class="fld-icon fa-solid fa-lock"></i><input id="authConfirm" type="password" placeholder="Confirm password"><button type="button" class="togglePw" onclick="togglePwVisibility('authConfirm', this)"><i class="fa-solid fa-eye"></i></button></div></div>` : ''}
-        </div>
-        <button class="authSubmitBtn" onclick="${isRegister ? 'registerAccount()' : 'loginAccount()'}">${isRegister ? '<i class="fa-solid fa-user-plus"></i> Create account' : '<i class="fa-solid fa-right-to-bracket"></i> Login'}</button>
-        <div class="authFootNote">${isRegister
-            ? 'By creating an account you agree to play responsibly. We\'ll email you a verification link right after signup.'
-            : 'Forgot your password? Contact support from the Deposit/Withdraw screen note.'}</div>
-    `;
-
-    renderTurnstile();
-}
-
-// ===== REFERRAL LOOKUP =====
-// Resolves a promo/referral code to an ACTIVE affiliate.
-// Each Firestore read is guarded individually — a permission-denied on
-// affiliates/{uid} (rule: status must be 'active') must NOT abort the
-// legacy affiliates.referralCode fallback.
-async function resolveReferral(rawCode) {
-    const code = String(rawCode || '').trim().toUpperCase();
-    if (!code || !db) return null;
-
-    // 1) promoCodes/{code} → affiliates/{affiliateUid}
-    try {
-        const promoSnap = await db.collection('promoCodes').doc(code).get();
-        if (promoSnap.exists && promoSnap.data().active !== false) {
-            const affUid = promoSnap.data().affiliateUid;
-            if (affUid) {
-                try {
-                    const affSnap = await db.collection('affiliates').doc(affUid).get();
-                    if (affSnap.exists && affSnap.data().status === 'active') {
-                        return { affiliateUid: affUid, promoRef: promoSnap.ref, code };
-                    }
-                } catch (e) { /* inactive → rule denies read */ }
-            }
-        }
-    } catch (e) { /* promo doc missing */ }
-
-    // 2) legacy: affiliates where referralCode == code && status == 'active'
-    try {
-        const affSnap = await db.collection('affiliates')
-            .where('referralCode', '==', code)
-            .where('status', '==', 'active')
-            .limit(1)
-            .get();
-
-        if (!affSnap.empty) {
-            return {
-                affiliateUid: affSnap.docs[0].id,
-                promoRef:     db.collection('promoCodes').doc(code),
-                code
-            };
-        }
-    } catch (e) { /* query denied / empty */ }
-
-    return null;
-}
-
-// ===== REGISTER =====
-async function registerAccount() {
-    if (!checkRateLimit()) return;
-
-    const username = document.getElementById('authUsername')?.value.trim() || '';
-    const email    = document.getElementById('authEmail')?.value.trim() || '';
-    const currency = document.getElementById('authCurrency')?.value || 'BDT';
-    const password = document.getElementById('authPassword')?.value || '';
-    const confirm  = document.getElementById('authConfirm')?.value || '';
-
-    let referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
-    if (!referralCode) referralCode = getUrlParam('ref').toUpperCase();
-
-    if (!username || !email || !password || password !== confirm) {
-        showToast('Please complete the form correctly.', 'error'); return;
-    }
-    if (password.length < 6) {
-        showToast('Password must be at least 6 characters.', 'error'); return;
-    }
-    if (!firebaseReady) {
-        showToast('Still initialising... Please wait a moment.', 'error'); return;
-    }
-
-    if (!(await verifyTurnstile(window.turnstileToken))) return;
-
-    try {
-        const cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
-        const uid  = cred.user.uid;
-
-        const referral = referralCode ? await resolveReferral(referralCode) : null;
-
-        // firestore.rules requires: balance == 100 and 0 <= bonusBalance <= 1000
-        const welcomeBonus = bonusSettings.welcomeBonusEnabled
-            ? Math.min(MAX_WELCOME_BONUS, Math.max(0, Number(bonusSettings.welcomeBonusAmount) || 0))
-            : 0;
-
-        const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
-
-        const profile = {
-            id: uid, uid,
-            name: username, username, email, currency, avatar,
-            balance: 100,
-            bonusBalance: welcomeBonus,
-            hasClaimedWelcomeBonus: true,
-            bonusWagered: 0,
-            stats: { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 },
-            betHistory: [],
-            referralCode: generateReferralCode(username),
-            referredBy: referral ? referral.affiliateUid : null,
-            referredByCode: referral ? referral.code : null,
-            referralBonusAwarded: false,
-            phone: '',
-            role: 'user',
-            status: {
-                depositFrozen: false, withdrawFrozen: false,
-                banned: false, frozen: false,
-                banReason: '', freezeReason: ''
-            },
-            emailVerified: false,
-            createdAt: Date.now()
-        };
-
-        await db.collection('users').doc(uid).set(profile);
-
-        if (referral?.promoRef) {
-            try {
-                await referral.promoRef.update({ signups: firebase.firestore.FieldValue.increment(1) });
-            } catch (e) { console.warn('signup counter:', e.message); }
-        }
-
-        await sendVerificationEmail(email, username, uid);
-
-        showToast(
-            welcomeBonus > 0
-                ? `Account created! You received ${welcomeBonus} ৳ welcome bonus!`
-                : 'Account created! Check your email for the verification link.',
-            'success'
-        );
-        destroyTurnstile();
-    } catch (err) {
-        showToast(err.message || 'Could not create account', 'error');
-    }
-}
-
-// ===== LOGIN / LOGOUT =====
-async function loginAccount() {
-    if (!checkRateLimit()) return;
-
-    const email    = document.getElementById('authEmail')?.value.trim() || '';
-    const password = document.getElementById('authPassword')?.value || '';
-
-    if (!firebaseReady) { showToast('Still initialising... Please wait a moment.', 'error'); return; }
-    if (!(await verifyTurnstile(window.turnstileToken))) return;
-
-    try {
-        await firebase.auth().signInWithEmailAndPassword(email, password);
-        showToast('Welcome back!', 'success');
-        destroyTurnstile();
-    } catch (err) {
-        showToast(err.message || 'Invalid email or password', 'error');
-    }
-}
-
+// ===== LOGOUT =====
 function logoutAccount() {
-    destroyTurnstile();
     firebase.auth().signOut().then(() => {
-        clearAuthForm();
         currentProfile = () => null;
         closeModal('settingsModal');
         closeModal('switchModal');
@@ -495,26 +231,14 @@ function logoutAccount() {
     }).catch(err => showToast('Error logging out: ' + err.message, 'error'));
 }
 
-function clearAuthForm() {
-    ['authEmail','authPassword','authConfirm','authUsername','authReferralCode']
-        .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-    const container = document.getElementById('turnstile-container');
-    if (container) container.innerHTML = '';
-}
-
 // ===== PROFILE =====
-// Writes ONLY fields the rules whitelist:
-//   ['name','avatar','currency','phone','referredBy','referredByCode',
-//    'lastActive','device','ip']
-// referredByCode was missing from the original list — that's why
-// applyReferralCodeNow() appeared to work but never persisted.
 function saveState() {
     if (!firebaseReady || !db || !currentUser) return;
     const p = currentProfile();
     if (!p) return;
 
     const safe = {};
-    ['name','avatar','currency','phone','referredBy','referredByCode'].forEach(k => {
+    ['name','avatar','currency','phone'].forEach(k => {
         if (p[k] !== undefined) safe[k] = p[k];
     });
 
@@ -528,23 +252,40 @@ function checkFrozen() {
     return false;
 }
 
+function renderDepositBonusPromo() {
+    const el = document.getElementById('lobbyBonusInfo');
+    if (!el) return;
+
+    const b = bonusSettings;
+    if (!b.depositBonusEnabled || !(b.depositBonusPercent > 0)) {
+        el.style.display = 'none'; return;
+    }
+
+    el.innerHTML =
+        `<i class="fa-solid fa-gift"></i> Deposit <b>${fmt(b.minDepositForBonus)} ৳</b> or more and get a ` +
+        `<b>${b.depositBonusPercent}%</b> bonus — up to <b>${fmt(b.maxBonusAmount)} ৳</b>. ` +
+        `<span style="opacity:0.8;font-weight:500;">Credited when your deposit is approved.</span>`;
+    el.style.display = 'block';
+}
+
 function updateBonusUI() {
     const p = currentProfile();
-    if (!p) return;
 
     const indicator = document.getElementById('bonusIndicator');
     const amount    = document.getElementById('bonusAmount');
-    if (indicator) indicator.style.display = (p.bonusBalance > 0) ? 'inline-flex' : 'none';
-    if (amount && p.bonusBalance > 0) amount.textContent = fmt(p.bonusBalance);
-
-    const lobbyInfo   = document.getElementById('lobbyBonusInfo');
-    const lobbyAmount = document.getElementById('lobbyBonusAmount');
-    const showLobby   = !p.hasClaimedWelcomeBonus && bonusSettings.welcomeBonusEnabled;
-    if (lobbyInfo)   lobbyInfo.style.display = showLobby ? 'block' : 'none';
-    if (lobbyAmount && showLobby) lobbyAmount.textContent = fmt(bonusSettings.welcomeBonusAmount);
+    if (p && p.bonusBalance > 0) {
+        if (indicator) indicator.style.display = 'inline-flex';
+        if (amount)    amount.textContent = fmt(p.bonusBalance);
+    } else if (indicator) {
+        indicator.style.display = 'none';
+    }
 
     const bonusBtn = document.getElementById('bonusBalBtn');
-    if (bonusBtn) bonusBtn.textContent = 'Bonus ' + (p.bonusBalance > 0 ? '(' + fmt(p.bonusBalance) + ')' : '');
+    if (bonusBtn) {
+        bonusBtn.textContent = 'Bonus' + (p && p.bonusBalance > 0 ? ' (' + fmt(p.bonusBalance) + ')' : '');
+    }
+
+    renderDepositBonusPromo();
 }
 
 function getDisplayBalance() {
@@ -596,16 +337,6 @@ async function callResendApi(payload) {
     }
 }
 
-async function sendOtpEmail(toEmail, code, purpose) {
-    try {
-        await callResendApi({ action: 'sendOtp', to: toEmail, code, purpose });
-        return true;
-    } catch (e) {
-        showToast('Email error: ' + e.message, 'error');
-        return false;
-    }
-}
-
 async function sendVerificationEmail(toEmail, name, uid) {
     try {
         await callResendApi({ action: 'sendVerification', to: toEmail, name, uid });
@@ -614,34 +345,6 @@ async function sendVerificationEmail(toEmail, name, uid) {
         showToast('Email error: ' + e.message, 'error');
         return false;
     }
-}
-
-function generateOtpCode() {
-    return String(Math.floor(100000 + Math.random() * 900000));
-}
-
-// ⚠️ INSECURE BY DESIGN under current rules: /otps is readable by its owner,
-// so the code is visible in devtools. Move create+verify to an API function
-// and set /otps to `allow read, write: if false` to make this real.
-async function issueOtp(uid, purpose, email) {
-    const code = generateOtpCode();
-    await db.collection('otps').doc(`${uid}_${purpose}`).set({
-        code,
-        expiresAt: Date.now() + 10 * 60 * 1000,
-        purpose,
-        uid
-    });
-    return sendOtpEmail(email, code, purpose);
-}
-
-async function checkOtp(uid, purpose, inputCode) {
-    const snap = await db.collection('otps').doc(`${uid}_${purpose}`).get();
-    if (!snap.exists) return { ok: false, reason: 'No code requested. Tap "Send code" first.' };
-    const d = snap.data();
-    if (Date.now() > d.expiresAt)                    return { ok: false, reason: 'Code expired. Request a new one.' };
-    if (String(inputCode).trim() !== String(d.code)) return { ok: false, reason: 'Incorrect code.' };
-    await db.collection('otps').doc(`${uid}_${purpose}`).delete();
-    return { ok: true };
 }
 
 // ===== CHAT API =====
@@ -675,7 +378,6 @@ function renderLobby() {
         if (onboard)      onboard.style.display      = 'block';
         if (profilesCard) profilesCard.style.display = 'none';
         if (gamesCard)    gamesCard.style.display    = 'none';
-        renderAuthForm();
         return;
     }
 
@@ -714,11 +416,15 @@ function renderLobby() {
             : '';
 
         const bonusInfo = p.bonusBalance > 0
-            ? `<div class="hostNote" style="color:var(--gold);"><i class="fa-solid fa-gift"></i> Bonus balance: ${fmt(p.bonusBalance)} ৳</div>`
+            ? `<div class="hostNote" style="color:var(--gold);"><i class="fa-solid fa-gift"></i> Bonus balance: ${fmt(p.bonusBalance)} ৳` +
+              (bonusSettings.wageringRequirement > 0
+                  ? ` <span style="color:var(--text-muted);">(${bonusSettings.wageringRequirement}× wagering)</span>`
+                  : '') +
+              `</div>`
             : '';
 
         userPanel.innerHTML =
-            `<div class="hostNote">Account: ${esc(p.name)} · ${esc(p.email)} · ${esc(p.currency || 'BDT')} · Referral: <b style="color:var(--gold)">${esc(p.referralCode || '')}</b></div>
+            `<div class="hostNote">Account: ${esc(p.name)} · ${esc(p.email)} · ${esc(p.currency || 'BDT')}</div>
              ${bonusInfo}${statusNote}
              <div class="historyList">${historyRows || '<div class="emptyNote">No bets placed yet.</div>'}</div>`;
     }
@@ -728,9 +434,6 @@ function renderLobby() {
     updateBonusUI();
 }
 
-// index.html has no per-game screens (only #screen-lobby), so state.games
-// is always empty and only the Lottery tile renders. The loop is kept in
-// case game screens are re-added.
 function renderGameGrid() {
     const grid = document.getElementById('gameGrid');
     if (!grid) return;
@@ -744,7 +447,6 @@ function renderGameGrid() {
     }
 
     let html = '';
-
     if (hasLottery) {
         html += `
             <div class="gameCard" onclick="enterLottery()">
@@ -794,23 +496,14 @@ function renderSettingsModal() {
 
     const nameEl = document.getElementById('settingsName');
     const curEl  = document.getElementById('settingsCurrency');
-    const refEl  = document.getElementById('settingsReferralCode');
     if (nameEl) nameEl.value = p.name || '';
     if (curEl)  curEl.value  = p.currency || 'BDT';
-    if (refEl)  refEl.value  = p.referralCode || '';
 
     const pad = document.getElementById('settingsAvatarPad');
     if (pad) {
         pad.innerHTML = AVATARS.map(a =>
             `<button type="button" class="amountChip ${p.avatar === a ? 'active' : ''}" onclick="pickAvatar('${a}')">${a}</button>`
         ).join('');
-    }
-
-    const entryEl = document.getElementById('settingsReferralEntry');
-    if (entryEl) {
-        entryEl.innerHTML = p.referredBy
-            ? `<div class="hostNote">You joined using a referral code — you'll get a 50% bonus on your first deposit.</div>`
-            : `<div class="hostRow" style="margin-top:8px;"><input type="text" id="enterReferralCode" class="smallInput" placeholder="Have a friend's code? Enter it" style="flex:1;"><button onclick="applyReferralCodeNow()">Apply</button></div>`;
     }
 
     const resendBtn = document.getElementById('resendVerifyBtn');
@@ -843,39 +536,6 @@ function saveProfileSettings() {
 
     saveState();
     showToast('Profile updated', 'success');
-}
-
-function copyReferralCode() {
-    const el = document.getElementById('settingsReferralCode');
-    if (!el) return;
-    el.select();
-    try { document.execCommand('copy'); showToast('Copied!', 'success'); }
-    catch (e) { showToast('Copy manually', 'error'); }
-}
-
-async function applyReferralCodeNow() {
-    const p = currentProfile();
-    if (!p || p.referredBy) return;
-
-    const code = document.getElementById('enterReferralCode')?.value.trim().toUpperCase() || '';
-    if (!code) return;
-    if (code === p.referralCode) { showToast("You can't refer yourself", 'error'); return; }
-
-    const referral = await resolveReferral(code);
-    if (!referral) { showToast('Referral code not found or affiliate not active.', 'error'); return; }
-    if (referral.affiliateUid === currentUser?.uid) { showToast("You can't refer yourself", 'error'); return; }
-
-    p.referredBy     = referral.affiliateUid;
-    p.referredByCode = referral.code;
-    saveState();   // ← now persists referredByCode too
-
-    if (referral.promoRef) {
-        try { await referral.promoRef.update({ signups: firebase.firestore.FieldValue.increment(1) }); }
-        catch (e) {}
-    }
-
-    showToast('Referral code applied! 50% bonus on first deposit.', 'success');
-    renderSettingsModal();
 }
 
 function changeAccountPassword() {
@@ -944,7 +604,7 @@ function checkEmailVerifiedNow() {
     }).catch(() => showToast('Could not check verification status.', 'error'));
 }
 
-// ===== WITHDRAW OTP =====
+// ===== WITHDRAW OTP (server-side) =====
 async function sendWithdrawOtp() {
     if (!checkRateLimit()) return;
     const p = currentProfile();
@@ -952,11 +612,15 @@ async function sendWithdrawOtp() {
 
     const btn = document.getElementById('withdrawOtpSendBtn');
     if (btn) btn.disabled = true;
-    const ok = await issueOtp(currentUser.uid, 'withdraw', p.email);
-    if (btn) btn.disabled = false;
 
-    showToast(ok ? 'Verification code emailed.' : 'Failed to send code. Check backend.',
-              ok ? 'success' : 'error');
+    try {
+        await apiPost(OTP_API_URL, { action: 'request', purpose: 'withdraw' });
+        showToast('Verification code sent to your email.', 'success');
+    } catch (e) {
+        showToast(e.message || 'Could not send code.', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 // ===== DEPOSIT / WITHDRAW =====
@@ -999,8 +663,7 @@ function renderPayMethodCards() {
 
 function selectPaymentMethod(method) {
     if (!paymentMethods[method] || paymentMethods[method].enabled === false) {
-        showToast('Payment method unavailable', 'error');
-        return;
+        showToast('Payment method unavailable', 'error'); return;
     }
     selectedPayment = method;
     renderPayMethodCards();
@@ -1021,13 +684,23 @@ function renderPaymentGuide() {
     if (!meta) { guide.innerHTML = '<div class="emptyNote">No payment method selected.</div>'; return; }
 
     const steps = stepsByMethod[selectedPayment] || stepsByMethod.bkash;
+
+    const b = bonusSettings;
+    const bonusNote = (b.depositBonusEnabled && b.depositBonusPercent > 0)
+        ? `<div class="guideStep" style="border-top:1px solid var(--border);margin-top:10px;padding-top:10px;">
+             <b>🎁</b><span>Deposit <b>${fmt(b.minDepositForBonus)} ৳</b> or more and receive a <b>${b.depositBonusPercent}%</b> bonus
+             (max <b>${fmt(b.maxBonusAmount)} ৳</b>) — credited to your bonus balance once the deposit is approved.</span>
+           </div>`
+        : '';
+
     guide.innerHTML = `
         <div class="adminBadge">${esc(meta.name)} instructions</div>
         <div class="guideStep"><b>1</b><span>Send to <b>${esc(meta.number)}</b> <button type="button" onclick="copyMerchantNumber('${esc(meta.number)}')" style="background:#26303c;border:1px solid var(--border);color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;">Copy</button> using the exact amount requested.</span></div>
         <div class="guideStep"><b>2</b><span>${esc(steps[1])}</span></div>
         <div class="guideStep"><b>3</b><span>${esc(steps[2])}</span></div>
         <div class="guideStep"><b>4</b><span>${esc(steps[3])}</span></div>
-        <div class="guideStep"><b>5</b><span>${esc(steps[4])}</span></div>`;
+        <div class="guideStep"><b>5</b><span>${esc(steps[4])}</span></div>
+        ${bonusNote}`;
 }
 
 function copyMerchantNumber(number) {
@@ -1059,7 +732,7 @@ function switchDepTab(mode) {
     renderPaymentGuide();
 }
 
-function submitDepositRequest() {
+async function submitDepositRequest() {
     if (!checkRateLimit()) return;
 
     const amt = parseFloat(document.getElementById('depAmt')?.value);
@@ -1073,7 +746,7 @@ function submitDepositRequest() {
         if (state.adminSettings.allowDeposits === false) { showToast('Deposits are disabled site-wide.', 'error'); return; }
         if (p.status?.depositFrozen)                     { showToast('Deposits restricted on your account.', 'error'); return; }
         if (!p.emailVerified)                            { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
-        if (amt < 200)                                   { showToast('Minimum deposit is 200 ৳', 'error'); return; }
+        if (amt < MIN_DEPOSIT)                           { showToast(`Minimum deposit is ${MIN_DEPOSIT} ৳`, 'error'); return; }
         if (!trx)                                        { showToast('Enter a transaction ID', 'error'); return; }
         finalizeRequestSubmit(amt, trx);
         return;
@@ -1082,7 +755,7 @@ function submitDepositRequest() {
     if (state.adminSettings.allowWithdraws === false) { showToast('Withdrawals are disabled site-wide.', 'error'); return; }
     if (p.status?.withdrawFrozen)                     { showToast('Withdrawals restricted.', 'error'); return; }
     if (!p.emailVerified)                             { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
-    if (amt < 1000)                                   { showToast('Minimum withdrawal is 1000 ৳', 'error'); return; }
+    if (amt < MIN_WITHDRAW)                           { showToast(`Minimum withdrawal is ${MIN_WITHDRAW} ৳`, 'error'); return; }
 
     const totalBalance = (p.balance || 0) + (p.bonusBalance || 0);
     if (totalBalance < amt) { showToast('Insufficient balance', 'error'); return; }
@@ -1090,17 +763,19 @@ function submitDepositRequest() {
     const code = document.getElementById('withdrawOtpInput')?.value.trim() || '';
     if (!code) { showToast('Enter the email verification code.', 'error'); return; }
 
-    checkOtp(currentUser.uid, 'withdraw', code).then(res => {
-        if (!res.ok) { showToast(res.reason, 'error'); return; }
-        finalizeRequestSubmit(amt, '');
-    });
+    try {
+        await apiPost(OTP_API_URL, { action: 'verify', purpose: 'withdraw', code });
+    } catch (e) {
+        showToast(e.message || 'Verification failed.', 'error'); return;
+    }
+
+    finalizeRequestSubmit(amt, '');
 }
 
 function finalizeRequestSubmit(amt, trx) {
     const p = currentProfile();
     if (!p) return;
 
-    // rules: uid == auth.uid, status == 'pending', amount > 0, type in [deposit,withdraw]
     db.collection('requests').add({
         uid:            p.uid,
         profileName:    p.name,
@@ -1219,169 +894,78 @@ function deleteAllNotifications() {
 const FOOTER_CONTENT = {
     terms: `
         <p><em>Last updated: January 2026</em></p>
-
         <h4>1. Acceptance of Terms</h4>
         <p>By accessing or using BD win777 ("the Site"), you agree to be bound by these Terms of Service. If you do not agree, please stop using the Site immediately.</p>
-
         <h4>2. Eligibility</h4>
-        <p>You must be at least <strong>18 years old</strong> and legally permitted to participate in online lottery / gaming activities in your jurisdiction. It is your responsibility to check your local laws. BD win777 reserves the right to request proof of age at any time and to close accounts that violate this rule.</p>
-
+        <p>You must be at least <strong>18 years old</strong> and legally permitted to participate in online lottery / gaming activities in your jurisdiction.</p>
         <h4>3. Your Account</h4>
-        <p>You are responsible for maintaining the confidentiality of your login credentials and for all activity that occurs under your account. If you suspect unauthorised access, contact support immediately. BD win777 is not liable for losses caused by your failure to keep your credentials secure.</p>
-
+        <p>You are responsible for maintaining the confidentiality of your login credentials and for all activity that occurs under your account.</p>
         <h4>4. Deposits &amp; Withdrawals</h4>
-        <p>Deposits are processed manually after our team verifies your transaction reference. Withdrawals require email verification and are subject to our review. We reserve the right to request identity documents (KYC) before any withdrawal is released.</p>
-        <p>Minimum deposit: <strong>200 ৳</strong>. Minimum withdrawal: <strong>1,000 ৳</strong>.</p>
-
+        <p>Deposits are processed manually after our team verifies your transaction reference. Withdrawals require email verification. Minimum deposit: <strong>200 ৳</strong>. Minimum withdrawal: <strong>1,000 ৳</strong>.</p>
         <h4>5. Lottery Rules</h4>
-        <p>Each lottery publishes its entry fee, prize structure, pool size, minimum ticket count, and draw time before sales open. Winners are selected by a provably-fair process (SHA-256 committed seed + HMAC-SHA256 winner selection). All results are verifiable after the draw by clicking "Re-verify this draw" on any drawn lottery.</p>
-        <p>If fewer than the minimum number of tickets are sold, the lottery is automatically cancelled and all entry fees are refunded to the original balance within minutes.</p>
-
+        <p>Winners are selected by a provably-fair process (SHA-256 committed seed + HMAC-SHA256 winner selection).</p>
         <h4>6. Prohibited Conduct</h4>
-        <p>The following are strictly prohibited and result in permanent account closure:</p>
         <ul>
-            <li>Using multiple accounts to claim multiple welcome bonuses or free tickets</li>
-            <li>Any attempt to exploit bugs, manipulate outcomes, or interfere with the fairness engine</li>
+            <li>Using multiple accounts to claim multiple bonuses or free tickets</li>
+            <li>Any attempt to exploit bugs or interfere with the fairness engine</li>
             <li>Fraudulent deposits or chargebacks</li>
             <li>Harassment of staff or other players</li>
         </ul>
-
         <h4>7. Termination</h4>
-        <p>BD win777 reserves the right to suspend, freeze, or terminate any account at any time, with or without notice, for violations of these Terms. Balance held in a terminated account may be forfeited if the violation is confirmed.</p>
-
+        <p>BD win777 reserves the right to suspend, freeze, or terminate any account at any time for violations of these Terms.</p>
         <h4>8. Limitation of Liability</h4>
-        <p>BD win777 is provided on an "as is" basis. We are not liable for service interruptions, technical failures, or losses caused by events outside our reasonable control. Our maximum liability to you is limited to the balance held in your account at the time a dispute arises.</p>
-
+        <p>BD win777 is provided on an "as is" basis.</p>
         <h4>9. Changes to Terms</h4>
-        <p>We may update these Terms from time to time. Continued use of the Site after changes are posted constitutes acceptance of the new Terms.</p>
-
+        <p>We may update these Terms from time to time.</p>
         <h4>10. Contact</h4>
         <p>Questions? Email <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a>.</p>
     `,
-
     faq: `
         <p>Quick answers to the most common questions.</p>
-
         <details style="margin-bottom:10px;">
             <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How do I create an account?</summary>
-            <p style="padding:6px 0 10px 14px;color:var(--text-muted);">Click "Register" on the homepage. Choose a username, enter your email, pick a password, and confirm. You'll receive a verification link by email — click it to unlock deposits and withdrawals.</p>
+            <p style="padding:6px 0 10px 14px;color:var(--text-muted);">Click "Register" on the homepage. Choose a username, enter your email, pick a password, and confirm.</p>
         </details>
-
         <details style="margin-bottom:10px;">
             <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How do I deposit?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Open the wallet icon at the top. Choose Bkash, Nagad, or Rocket. Send the exact amount to the merchant number shown, then paste the transaction ID into the form and submit. Our team verifies deposits usually within a few minutes.</p>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Open the wallet icon. Choose Bkash, Nagad, or Rocket. Send the exact amount to the merchant number shown, then paste the transaction ID.</p>
         </details>
-
         <details style="margin-bottom:10px;">
             <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How long do withdrawals take?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Withdrawals are processed manually. Most are completed within a few hours. Large first-time withdrawals may require identity verification (KYC) before release.</p>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Withdrawals are processed manually. Most are completed within a few hours.</p>
         </details>
-
         <details style="margin-bottom:10px;">
-            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">Why do I need to verify my email?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Email verification confirms the account is really yours and is required before any deposit or withdrawal. It's how we prevent account hijacking and fake accounts.</p>
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">Do I get a bonus on deposit?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">When a deposit bonus is running, depositing at least the advertised minimum earns a percentage bonus credited to your bonus balance once the deposit is approved.</p>
         </details>
-
         <details style="margin-bottom:10px;">
-            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How is the lottery drawn? Is it fair?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Yes. When a lottery is created, we generate a secret server seed and publish its SHA-256 hash immediately. At draw time we reveal the seed and use HMAC-SHA256(seed, "lotteryId:nonce:place") to select each winner. Anyone can verify: hash the revealed seed → must match the published hash; re-run the HMAC → must produce the same winner. Click "Re-verify this draw" on any drawn lottery to check.</p>
-        </details>
-
-        <details style="margin-bottom:10px;">
-            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">What is a "secret number" and what happens if I forget it?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Your secret number is a private 6-digit code shown on your ticket. It's for your reference only. If you win, the payout is automatic — you don't need the secret number to receive it. Keep it safe anyway; it proves the ticket was yours if there's ever a dispute.</p>
-        </details>
-
-        <details style="margin-bottom:10px;">
-            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">Can I buy multiple tickets in one lottery?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Yes — buy as many as you like, subject to the pool size. Each ticket gets its own pool number and secret code. Multiple tickets from the same user can win multiple places.</p>
-        </details>
-
-        <details style="margin-bottom:10px;">
-            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">What's a "free ticket" lottery?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Some lotteries are marked FREE — no balance charge. You can claim one ticket per free lottery. Prizes are fixed by admin and paid the same way as paid draws.</p>
-        </details>
-
-        <details style="margin-bottom:10px;">
-            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">What happens if a lottery is cancelled?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">If fewer tickets than the minimum are sold by draw time, the lottery is cancelled and every ticket holder is refunded the full entry fee to their balance automatically.</p>
-        </details>
-
-        <details style="margin-bottom:10px;">
-            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How do I earn referral bonuses?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Share your referral link (Settings → Your referral code). When a friend signs up with your code and makes their first deposit, you earn a commission on it. Later deposits from the same friend earn recurring commission. Track everything from the Affiliate tab.</p>
-        </details>
-
-        <details style="margin-bottom:10px;">
-            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">What are the minimum amounts?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Minimum deposit: 200 ৳. Minimum withdrawal: 1,000 ৳. Minimum lottery entry: varies by lottery — usually 20 ৳ or higher.</p>
-        </details>
-
-        <details style="margin-bottom:10px;">
-            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How do I contact support?</summary>
-            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Use the chat button in the bottom-right corner — a support agent will reply. Or email <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a>.</p>
+            <summary style="cursor:pointer;padding:8px 0;font-weight:700;color:var(--text);">How do I earn referral commissions?</summary>
+            <p style="padding:6px 10px 10px 14px;color:var(--text-muted);">Only our affiliate partners have referral codes. If you're an affiliate, share your link.</p>
         </details>
     `,
-
     responsible: `
-        <p>Gambling is entertainment — not a way to make money. Please play with money you can afford to lose, and never chase losses.</p>
-
+        <p>Gambling is entertainment — not a way to make money. Please play with money you can afford to lose.</p>
         <h4>Play Responsibly</h4>
         <ul style="padding-left:20px;line-height:1.9;">
             <li>Set a budget before you play, and stick to it.</li>
             <li>Never gamble with money you need for essentials.</li>
-            <li>Take frequent breaks — don't play when you're upset, tired, or intoxicated.</li>
-            <li>Treat losses as the cost of entertainment, not as a debt to recover.</li>
+            <li>Take frequent breaks.</li>
             <li>Don't gamble to solve financial problems.</li>
         </ul>
-
-        <h4>Warning Signs</h4>
-        <p>Stop and seek help if you notice any of these:</p>
-        <ul style="padding-left:20px;line-height:1.9;">
-            <li>You gamble longer than you intended.</li>
-            <li>You lie about how much time or money you spend.</li>
-            <li>You borrow money to gamble.</li>
-            <li>Gambling causes problems at work or in relationships.</li>
-            <li>You feel anxious or irritable when not gambling.</li>
-        </ul>
-
-        <h4>Tools Available On Your Account</h4>
-        <p>Contact support at any time to:</p>
-        <ul style="padding-left:20px;line-height:1.9;">
-            <li>Request a temporary account freeze (24h, 7 days, or 30 days)</li>
-            <li>Request a permanent self-exclusion</li>
-            <li>Set a daily deposit limit</li>
-        </ul>
-
         <h4>Get Help</h4>
-        <p>Free, confidential support is available from:</p>
-        <ul style="padding-left:20px;line-height:1.9;">
-            <li><strong>Gambling Therapy</strong> — <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold);">gamblingtherapy.org</a></li>
-            <li><strong>Gamblers Anonymous</strong> — <a href="https://www.gamblersanonymous.org" target="_blank" rel="noopener" style="color:var(--gold);">gamblersanonymous.org</a></li>
-            <li><strong>Your local helpline</strong> — search "gambling helpline" in your country</li>
-        </ul>
-
+        <p>Free, confidential support: <a href="https://www.gamblingtherapy.org" target="_blank" rel="noopener" style="color:var(--gold);">gamblingtherapy.org</a></p>
         <h4>Our Commitment</h4>
-        <p>BD win777 is strictly 18+. We reserve the right to refuse service to anyone we believe may be at risk of problem gambling. If you feel your gaming has become a problem, please contact us at <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a> and we will help you close or pause your account.</p>
+        <p>BD win777 is strictly 18+. Contact <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a> if you need help closing or pausing your account.</p>
     `,
-
     licence: `
         <h4>Fair Play</h4>
-        <p>Every lottery on BD win777 uses a <strong>provably-fair</strong> draw process. When a lottery is created, we generate a random server seed and publish its SHA-256 hash immediately. At draw time we reveal the seed and use HMAC-SHA256 to select winners. Anyone can independently verify both the hash commitment and the winner selection — no trust in us is required.</p>
-        <p>Click "Re-verify this draw" on any drawn lottery to confirm the outcome.</p>
-
+        <p>Every lottery on BD win777 uses a <strong>provably-fair</strong> draw process with SHA-256 seed commitments and HMAC-SHA256 winner selection.</p>
         <h4>Data Protection</h4>
-        <p>Your account data is stored in Google Firebase (Firestore). All connections are encrypted over HTTPS/TLS. Sensitive fields (role, status, balance) are locked by Firestore security rules and cannot be modified by your client — only by our server-side functions.</p>
-        <p>We do not sell your personal data. Email addresses are used only for verification, withdrawals, and important account notifications.</p>
-
+        <p>Your account data is stored in Google Firebase (Firestore). All connections are encrypted over HTTPS/TLS.</p>
         <h4>Complaints</h4>
-        <p>If you have a complaint about a draw result, a deposit, or a withdrawal, contact <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a> within 30 days of the incident with your account details. We aim to respond to every complaint within 48 hours.</p>
-
+        <p>If you have a complaint, contact <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a> within 30 days.</p>
         <h4>Age Verification</h4>
-        <p>You must be 18 or older to use BD win777. We may request identity documents at any time to confirm your age. Accounts found to belong to minors will be closed and any balance forfeited.</p>
-
-        <h4>Licensing Statement</h4>
-        <p>BD win777 operates under the laws of the jurisdiction where it is registered. It is your responsibility to confirm that using the site is legal in your country before registering. We are not liable for users who access the site from prohibited jurisdictions.</p>
+        <p>You must be 18 or older to use BD win777.</p>
     `
 };
 
@@ -1445,9 +1029,7 @@ async function sendChatMessage() {
             'Welcome to BD win777! How can I help you today?',
             'You can deposit via Bkash, Nagad, or Rocket. Check the wallet icon.',
             'Try the Daily Lottery — pick a number and win the pool!',
-            'To withdraw, go to wallet → Withdraw → enter amount → verify OTP.',
-            'Referral bonus: get 30% of your friend\'s first deposit!',
-            'We\'re here 24/7. Contact us anytime via this chat.'
+            'To withdraw, go to wallet → Withdraw → enter amount → verify OTP.'
         ];
         replyText = fallbacks[Math.floor(Math.random() * fallbacks.length)];
         console.warn('Chat API failed, using fallback:', e);
@@ -1463,10 +1045,7 @@ async function sendChatMessage() {
     if (btn) btn.disabled = false;
 }
 
-// ===== FAIR ENGINE =====
-// Client-side display/verification only. NOTE: these rounds are NOT the
-// source of any real outcome — lottery draws happen in api/lottery-draw.js.
-// Kept because the shield button in index.html opens this modal.
+// ===== FAIR ENGINE (display only) =====
 async function sha256Hex(str) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -1566,8 +1145,7 @@ function renderFairLog() {
         </div>`).join('');
 }
 
-// ===== REFERRAL CLICK TRACKER =====
-// rules: promoCodes/{code} allows anyone to increment clicks by exactly 1
+// ===== REFERRAL CLICK TRACKER (affiliate links only) =====
 function initReferralClickTracker() {
     const ref = getUrlParam('ref').toUpperCase();
     if (!ref || !db) return;
@@ -1590,9 +1168,7 @@ function initAnnouncement() {
         if (!el) return;
 
         if (!snap.exists || !snap.data().text) {
-            el.style.display = 'none';
-            el.innerHTML = '';
-            return;
+            el.style.display = 'none'; el.innerHTML = ''; return;
         }
 
         const d       = snap.data();
@@ -1600,7 +1176,6 @@ function initAnnouncement() {
 
         let dismissed = false;
         try { dismissed = sessionStorage.getItem('announceDismissed_' + version) === '1'; } catch (e) {}
-
         if (dismissed) { el.style.display = 'none'; return; }
 
         el.innerHTML = '';
@@ -1669,7 +1244,7 @@ function initMaintenanceCheck() {
     }, err => console.warn('Maintenance listener:', err));
 }
 
-// ===== WELCOME BANNER =====
+// ===== WELCOME BANNER (UI announcement, NOT a bonus) =====
 function initWelcomeBanner() {
     try { if (sessionStorage.getItem('welcomeBannerDismissed') === '1') return; } catch (e) {}
     const el = document.getElementById('welcomeBanner');
