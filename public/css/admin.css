@@ -836,6 +836,204 @@ html, body {
     margin-bottom: 6px;
 }
 
+/* ============================================================
+   Affiliate Control add-on
+   ============================================================ */
+
+.affiliate-control-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 16px 0;
+}
+
+.affiliate-control-card {
+    margin-top: 16px;
+}
+
+.affiliate-help {
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.affiliate-filter-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.affiliate-filter-row input,
+.affiliate-filter-row select {
+    padding: 8px 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+}
+
+.affiliate-filter-row input {
+    min-width: 220px;
+}
+
+.affiliate-admin-card,
+.affiliate-material-row {
+    padding: 14px;
+    margin-bottom: 10px;
+    background: var(--bg-panel2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.affiliate-admin-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.affiliate-admin-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.affiliate-admin-metrics b {
+    display: block;
+    color: var(--text);
+    font-size: 11px;
+    margin-bottom: 2px;
+}
+
+.affiliate-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: 20px;
+    background: #303744;
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.affiliate-status.good {
+    background: rgba(22, 163, 74, .2);
+    color: #86efac;
+}
+
+.affiliate-status.pending {
+    background: rgba(240, 168, 40, .18);
+    color: #ffd27a;
+}
+
+.affiliate-status.bad {
+    background: rgba(220, 38, 38, .2);
+    color: #fca5a5;
+}
+
+.affiliate-link-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.affiliate-link-row code {
+    flex: 1;
+    min-width: 0;
+    padding: 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.affiliate-admin-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.affiliate-admin-actions .btn-sm {
+    background: #26303c;
+    border: 1px solid var(--border);
+    color: var(--text);
+}
+
+.affiliate-admin-actions .btn-sm.success {
+    background: var(--green-dark);
+    color: white;
+}
+
+.affiliate-admin-actions .btn-sm.danger {
+    background: var(--red-dark);
+    color: white;
+}
+
+.affiliate-material-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.affiliate-material-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.affiliate-material-description {
+    margin: 6px 0;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.affiliate-material-info a {
+    color: var(--gold);
+    font-size: 12px;
+}
+
+.affiliate-material-row .affiliate-admin-actions {
+    justify-content: flex-end;
+    margin-top: 0;
+}
+
+@media (max-width: 760px) {
+    .affiliate-control-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .affiliate-admin-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .affiliate-link-row,
+    .affiliate-material-row {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .affiliate-material-row .affiliate-admin-actions {
+        justify-content: flex-start;
+    }
+
+    .affiliate-filter-row,
+    .affiliate-filter-row input,
+    .affiliate-filter-row select {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+
 /* Progress bar — shared across lottery rows */
 .progress {
     height: 5px;
