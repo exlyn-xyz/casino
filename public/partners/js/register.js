@@ -1,5 +1,11 @@
 // ============================================================
-//  public/partners/js/register.js — Partner registration
+// public/partners/js/register.js — Partner registration/application
+//
+// A Firebase Auth account may have both:
+//   users/{uid}     — player profile
+//   affiliates/{uid} — affiliate profile/application
+//
+// Passwords must NEVER be written to Firestore.
 // ============================================================
 
 const firebaseConfig = {
@@ -12,158 +18,364 @@ const firebaseConfig = {
 };
 
 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
 const db = firebase.firestore();
+const auth = firebase.auth();
 
 const TURNSTILE_SITE_KEY = '0x4AAAAAAEGxx7pqOn165klQ';
 let turnstileWidgetId = null;
+let authStateReady = false;
 
+// ============================================================
+// UI HELPERS
+// ============================================================
 function showToast(msg, type = 'info') {
     const el = document.getElementById('toast');
-    if (!el) return;
+    if (!el) {
+        console.log(`[${type}] ${msg}`);
+        return;
+    }
+
     el.textContent = msg;
     el.className = 'toast show ' + type;
     clearTimeout(el._hide);
-    el._hide = setTimeout(() => el.classList.remove('show'), 3500);
+    el._hide = setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+function setRegisterButtonLoading(loading) {
+    const btn = document.getElementById('registerBtn');
+    if (!btn) return;
+
+    btn.disabled = loading;
+    btn.innerHTML = loading
+        ? '<i class="fa-solid fa-spinner fa-spin"></i> Submitting application…'
+        : '<i class="fa-solid fa-handshake"></i> Submit application';
 }
 
 function togglePw(id, btn) {
     const input = document.getElementById(id);
-    if (!input) return;
+    if (!input || !btn) return;
+
     const showing = input.type === 'text';
     input.type = showing ? 'password' : 'text';
-    btn.innerHTML = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
+    btn.innerHTML = showing
+        ? '<i class="fa-solid fa-eye"></i>'
+        : '<i class="fa-solid fa-eye-slash"></i>';
 }
 
+// ============================================================
+// TURNSTILE CAPTCHA
+// ============================================================
 function renderTurnstile() {
     const container = document.getElementById('turnstile-container');
     if (!container) return;
-    if (turnstileWidgetId) { try { turnstile.remove(turnstileWidgetId); } catch (e) {} }
-    turnstileWidgetId = turnstile.render(container, {
-        sitekey: TURNSTILE_SITE_KEY,
-        callback: (token) => { window.turnstileToken = token; },
-        'expired-callback': () => { window.turnstileToken = null; },
-        'error-callback': () => { window.turnstileToken = null; }
-    });
+
+    if (typeof window.turnstile === 'undefined') {
+        console.warn('Turnstile script has not loaded yet.');
+        return;
+    }
+
+    if (turnstileWidgetId !== null) {
+        try {
+            window.turnstile.remove(turnstileWidgetId);
+        } catch (e) {
+            // Ignore stale widget cleanup errors.
+        }
+        turnstileWidgetId = null;
+    }
+
+    try {
+        turnstileWidgetId = window.turnstile.render(container, {
+            sitekey: TURNSTILE_SITE_KEY,
+            callback: token => {
+                window.turnstileToken = token;
+            },
+            'expired-callback': () => {
+                window.turnstileToken = null;
+            },
+            'error-callback': () => {
+                window.turnstileToken = null;
+            }
+        });
+    } catch (e) {
+        console.error('Could not render Turnstile:', e);
+    }
 }
 
 async function verifyTurnstile(token) {
-    if (!token) { showToast('Please complete the CAPTCHA.', 'error'); return false; }
+    if (!token) {
+        showToast('Please complete the CAPTCHA.', 'error');
+        return false;
+    }
+
     try {
         const res = await fetch('/api/verify-captcha', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ token })
         });
+
+        if (!res.ok) {
+            console.error('CAPTCHA verification HTTP status:', res.status);
+            return false;
+        }
+
         const data = await res.json();
         return data.success === true;
-    } catch (e) { return false; }
+    } catch (e) {
+        console.error('CAPTCHA verification failed:', e);
+        return false;
+    }
 }
 
+// ============================================================
+// REFERRAL CODE
+// ============================================================
 function generatePartnerCode(name) {
-    const base = (name || 'AFF').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'AFF';
-    return `${base}${String(Date.now()).slice(-4)}`;
+    const base = (name || 'AFF')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '')
+        .slice(0, 6) || 'AFF';
+
+    // Random suffix avoids relying on a collection-wide query/read.
+    const bytes = new Uint8Array(4);
+    crypto.getRandomValues(bytes);
+    const suffix = Array.from(bytes)
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase();
+
+    return `${base}${suffix}`;
 }
 
+// ============================================================
+// APPLICATION SUBMISSION
+// ============================================================
 async function doRegister() {
-    const name = document.getElementById('authName').value.trim();
-    const email = document.getElementById('authEmail').value.trim();
-    const password = document.getElementById('authPassword').value;
-    const confirm = document.getElementById('authConfirm').value;
-    const phone = document.getElementById('authPhone').value.trim();
-    const social = document.getElementById('authSocial').value.trim();
-    const promo = document.getElementById('authPromo').value.trim();
-
-    if (!name || !email || !password || password !== confirm) {
-        showToast('Please complete the form correctly', 'error');
-        return;
-    }
-    if (password.length < 6) {
-        showToast('Password must be at least 6 characters', 'error');
+    // Wait for Firebase's initial auth-state check before deciding
+    // whether this is a signed-in player or a signed-out applicant.
+    if (!authStateReady) {
+        showToast('Please wait a moment and try again.', 'info');
         return;
     }
 
-    const token = window.turnstileToken;
-    const ok = await verifyTurnstile(token);
-    if (!ok) { showToast('CAPTCHA verification failed', 'error'); return; }
+    const name = document.getElementById('authName')?.value.trim() || '';
+    const email = document.getElementById('authEmail')?.value.trim() || '';
+    const password = document.getElementById('authPassword')?.value || '';
+    const confirmPassword = document.getElementById('authConfirm')?.value || '';
+    const phone = document.getElementById('authPhone')?.value.trim() || '';
+    const social = document.getElementById('authSocial')?.value.trim() || '';
+    const promo = document.getElementById('authPromo')?.value.trim() || '';
 
-    const btn = document.getElementById('registerBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating account…';
+    if (!name || !email) {
+        showToast('Please enter your name and email.', 'error');
+        return;
+    }
+
+    const signedInUser = auth.currentUser;
+
+    // If already signed in, use that account. Never create or switch
+    // accounts behind the user's back.
+    if (signedInUser) {
+        const signedInEmail = (signedInUser.email || '').trim().toLowerCase();
+        if (!signedInEmail || signedInEmail !== email.toLowerCase()) {
+            showToast(
+                `You are signed in as ${signedInUser.email || 'another account'}. Apply using that account's email, or log out first.`,
+                'error'
+            );
+            return;
+        }
+    } else {
+        // Signed-out applicants need credentials so we can either create
+        // a new Auth account or sign into their existing player account.
+        if (!password || !confirmPassword) {
+            showToast('Enter your account password and confirm it.', 'error');
+            return;
+        }
+        if (password !== confirmPassword) {
+            showToast('Passwords do not match.', 'error');
+            return;
+        }
+        if (password.length < 6) {
+            showToast('Password must be at least 6 characters.', 'error');
+            return;
+        }
+    }
+
+    const captchaOk = await verifyTurnstile(window.turnstileToken);
+    if (!captchaOk) {
+        showToast('CAPTCHA verification failed. Please try again.', 'error');
+        return;
+    }
+
+    setRegisterButtonLoading(true);
 
     try {
-        // Block if email is already used as a player account
-        try {
-            const playerCheck = await db.collection('users')
-                .where('email', '==', email).limit(1).get();
-            if (!playerCheck.empty) {
-                showToast('This email is registered as a player account. Please use a different email for your partner account.', 'error');
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-handshake"></i> Submit application';
-                return;
+        let user = auth.currentUser;
+
+        if (!user) {
+            // Create a new Firebase Auth account when the email is new.
+            try {
+                const credential = await auth.createUserWithEmailAndPassword(email, password);
+                user = credential.user;
+            } catch (createError) {
+                if (createError.code !== 'auth/email-already-in-use') {
+                    throw createError;
+                }
+
+                // The email already belongs to a player or affiliate.
+                // Sign into that same Auth account and attach the affiliate
+                // application to its existing UID.
+                try {
+                    const credential = await auth.signInWithEmailAndPassword(email, password);
+                    user = credential.user;
+                } catch (signInError) {
+                    if (
+                        signInError.code === 'auth/wrong-password' ||
+                        signInError.code === 'auth/invalid-credential'
+                    ) {
+                        throw new Error(
+                            'This email already has an account. Enter the password for that existing account to apply with the same email.'
+                        );
+                    }
+                    throw signInError;
+                }
             }
-        } catch (e) { /* rules may block query — ignore */ }
-
-        const cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
-        const uid = cred.user.uid;
-
-        // Generate unique referral code with collision check
-        let referralCode = null;
-        for (let i = 0; i < 5; i++) {
-            const candidate = generatePartnerCode(name);
-            const existing = await db.collection('affiliates')
-                .where('referralCode', '==', candidate).limit(1).get();
-            if (existing.empty) { referralCode = candidate; break; }
         }
-        if (!referralCode) referralCode = 'AFF' + Date.now().toString(36).toUpperCase();
 
-        await db.collection('affiliates').doc(uid).set({
+        if (!user) {
+            throw new Error('Could not identify your account. Please sign in and try again.');
+        }
+
+        const uid = user.uid;
+        const affiliateRef = db.collection('affiliates').doc(uid);
+        const existingSnapshot = await affiliateRef.get();
+        const existingAffiliate = existingSnapshot.exists
+            ? existingSnapshot.data()
+            : null;
+
+        if (
+            existingAffiliate &&
+            ['pending', 'active'].includes(existingAffiliate.status)
+        ) {
+            if (existingAffiliate.status === 'active') {
+                showToast('This account is already an approved partner.', 'info');
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 800);
+            } else {
+                showToast('Your partner application is already pending review.', 'info');
+            }
+            return;
+        }
+
+        const now = Date.now();
+        const referralCode =
+            existingAffiliate?.referralCode || generatePartnerCode(name);
+
+        const affiliateData = {
             uid,
             name,
-            email,
+            email: user.email || email,
             phone,
             social,
             promotionPlan: promo,
             referralCode,
             status: 'pending',
-            totalEarnings: 0,
-            availableBalance: 0,
-            paidOut: 0,
-            referredUsers: [],
-            commissions: [],
-            withdrawals: [],
-            createdAt: Date.now(),
-            updatedAt: Date.now()
+            totalEarnings: existingAffiliate?.totalEarnings || 0,
+            availableBalance: existingAffiliate?.availableBalance || 0,
+            paidOut: existingAffiliate?.paidOut || 0,
+            referredUsers: Array.isArray(existingAffiliate?.referredUsers)
+                ? existingAffiliate.referredUsers
+                : [],
+            commissions: Array.isArray(existingAffiliate?.commissions)
+                ? existingAffiliate.commissions
+                : [],
+            withdrawals: Array.isArray(existingAffiliate?.withdrawals)
+                ? existingAffiliate.withdrawals
+                : [],
+            createdAt: existingAffiliate?.createdAt || now,
+            updatedAt: now
+        };
+
+        // If reapplying after rejection, clear the old rejection reason.
+        if (existingAffiliate?.status === 'rejected') {
+            affiliateData.rejectionReason =
+                firebase.firestore.FieldValue.delete();
+        }
+
+        // Same UID as the player's Firebase Auth account. This does not
+        // replace or delete the player profile in users/{uid}.
+        await affiliateRef.set(affiliateData, { merge: true });
+
+        // Best-effort admin audit entry. No password is ever logged/stored.
+        await db.collection('auditLog').add({
+            message: `New partner application: ${name} (${user.email || email})`,
+            by: user.email || email,
+            timestamp: now
+        }).catch(err => {
+            console.warn('Could not write affiliate audit entry:', err);
         });
 
-        // Notify admin via audit log
-        await db.collection('auditLog').add({
-            message: `New partner application: ${name} (${email})`,
-            by: email,
-            timestamp: Date.now()
-        }).catch(() => {});
-
-        showToast('Partner application submitted — pending admin review', 'success');
-        setTimeout(() => { window.location.href = '/dashboard'; }, 800);
+        showToast('Partner application submitted — pending admin review.', 'success');
+        setTimeout(() => {
+            window.location.href = '/dashboard';
+        }, 800);
     } catch (err) {
-        let msg = err.message || 'Registration failed';
-        if (err.code === 'auth/email-already-in-use') {
-            msg = 'This email is already registered. Try logging in at /login or use a different email.';
+        console.error('Partner application error:', err);
+
+        let message = err.message || 'Application submission failed.';
+        if (err.code === 'permission-denied') {
+            message =
+                'Permission denied while saving the application. Check your Firestore rules for affiliates/{uid}.';
+        } else if (err.code === 'auth/too-many-requests') {
+            message = 'Too many attempts. Please wait and try again.';
+        } else if (err.code === 'auth/network-request-failed') {
+            message = 'Network error. Check your connection and try again.';
         }
-        showToast(msg, 'error');
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-handshake"></i> Submit application';
+
+        showToast(message, 'error');
+    } finally {
+        setRegisterButtonLoading(false);
     }
 }
 
-firebase.auth().onAuthStateChanged(async (user) => {
-    if (!user) { renderTurnstile(); return; }
+// ============================================================
+// AUTH STATE
+// ============================================================
+auth.onAuthStateChanged(async user => {
+    authStateReady = true;
+
+    if (!user) {
+        renderTurnstile();
+        return;
+    }
+
     try {
-        const affDoc = await db.collection('affiliates').doc(user.uid).get();
-        if (affDoc.exists) { window.location.href = '/dashboard'; return; }
-        const userDoc = await db.collection('users').doc(user.uid).get();
-        if (userDoc.exists) { window.location.href = 'https://example.com/en'; return; }
-    } catch (e) { /* fall through */ }
-    renderTurnstile();
+        const affiliateDoc = await db.collection('affiliates').doc(user.uid).get();
+
+        // Existing affiliates can use the same account to sign in.
+        if (affiliateDoc.exists) {
+            window.location.href = '/dashboard';
+            return;
+        }
+
+        // Do NOT redirect a player away. A player may apply as an affiliate
+        // using the same Firebase Auth account and UID.
+        renderTurnstile();
+    } catch (err) {
+        console.error('Could not check affiliate profile:', err);
+        // Keep the form available; submission will show any rules error.
+        renderTurnstile();
+    }
+});
+
+// Allow Enter to submit from the confirm-password field.
+document.getElementById('authConfirm')?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        doRegister();
+    }
 });
 
 console.log('🤝 Partner register page loaded');
