@@ -103,6 +103,11 @@ async function resolveAffiliate(rawCode) {
     if (!code) return null;
 
     try {
+        const promo = await db.collection('promoCodes').doc(code).get();
+        if (promo.exists && promo.data().active === true && promo.data().affiliateUid) {
+            return { uid: promo.data().affiliateUid, code };
+        }
+
         const snap = await db.collection('affiliates')
             .where('referralCode', '==', code)
             .where('status', '==', 'active')
@@ -113,9 +118,9 @@ async function resolveAffiliate(rawCode) {
     } catch (e) {
         console.warn('Referral lookup skipped:', e.message);
     }
+
     return null;
 }
-
 // Write the player profile. Used for both:
 //   - normal new signups (referralCode = whatever the user typed)
 //   - partner-account → player activation (referralCode = null)
