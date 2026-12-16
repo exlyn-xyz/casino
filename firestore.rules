@@ -1,0 +1,237 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ====================================================
+    //   HELPERS
+    // ====================================================
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+
+    // ====================================================
+    //   USERS
+    // ====================================================
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if isOwner(userId)
+        && request.resource.data.role == 'user'
+        && request.resource.data.emailVerified == false
+        && request.resource.data.referralBonusAwarded == false
+        && request.resource.data.status.banned == false
+        && request.resource.data.status.frozen == false
+        && request.resource.data.balance == 100
+        && request.resource.data.bonusBalance is number
+        && request.resource.data.bonusBalance >= 0
+        && request.resource.data.bonusBalance <= 1000;
+
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'avatar', 'currency', 'phone', 'referredBy', 'referredByCode', 'lastActive', 'device', 'ip'])
+        && (resource.data.referredBy == null
+            || request.resource.data.referredBy == resource.data.referredBy);
+
+      allow write: if isAdmin();
+    }
+
+    // ====================================================
+    //   REQUESTS
+    // ====================================================
+    match /requests/{requestId} {
+      allow read: if isSignedIn() && (isOwner(resource.data.uid) || isAdmin());
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount > 0
+        && request.resource.data.type in ['deposit', 'withdraw'];
+      allow update, delete: if isAdmin();
+    }
+
+    // ====================================================
+    //   NOTIFICATIONS
+    // ====================================================
+    match /notifications/{notifId} {
+      allow read: if isSignedIn() && (isOwner(resource.data.uid) || isAdmin());
+      allow create: if isAdmin();
+      allow update: if isSignedIn() && isOwner(resource.data.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (isSignedIn() && isOwner(resource.data.uid));
+    }
+
+    // ====================================================
+    //   SETTINGS — public reads for site config
+    // ====================================================
+    match /settings/{doc} {
+      allow read: if doc in ['global', 'announcement', 'paymentMethods', 'maintenance'];
+      allow write: if isAdmin();
+    }
+
+    // ====================================================
+    //   OTPS
+    // ====================================================
+    match /otps/{otpId} {
+      allow read: if isSignedIn() && isOwner(resource.data.uid);
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isSignedIn() && isOwner(resource.data.uid);
+      allow update: if false;
+    }
+
+    // ====================================================
+    //   EMAIL VERIFICATIONS
+    // ====================================================
+    match /emailVerifications/{token} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // ====================================================
+    //   AFFILIATES
+    // ====================================================
+    match /affiliates/{affiliateId} {
+      allow read: if isSignedIn() && resource.data.status == 'active';
+      allow read: if isOwner(affiliateId);
+      allow read, write: if isAdmin();
+    }
+
+    // ====================================================
+    //   PROMO CODES — public lookup, owner management
+    // ====================================================
+    match /promoCodes/{code} {
+      // Public read so signing-up users can validate a code
+      allow read: if true;
+
+      // Owner can create their own codes (with validation)
+      allow create: if isSignedIn()
+        && request.resource.data.affiliateUid == request.auth.uid
+        && request.resource.data.code == code
+        && request.resource.data.active == true;
+
+      // Owner can edit label, toggle active, mark isPrimary
+      allow update: if isSignedIn()
+        && resource.data.affiliateUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['label', 'active', 'isPrimary']);
+
+      // Any signed-in user can increment signups by exactly 1 (registration flow)
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signups'])
+        && request.resource.data.signups == resource.data.signups + 1;
+
+      // Anyone (guest or user) can increment clicks by exactly 1 (visit tracking)
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks'])
+        && request.resource.data.clicks == resource.data.clicks + 1;
+
+      // Owner can delete — but not the primary code
+      allow delete: if isSignedIn()
+        && resource.data.affiliateUid == request.auth.uid
+        && resource.data.isPrimary != true;
+
+      allow write: if isAdmin();
+    }
+
+    // ====================================================
+    //   AFFILIATE WITHDRAWALS
+    // ====================================================
+    match /affiliateWithdrawals/{docId} {
+      allow read, write: if isAdmin();
+      // Affiliate can read their own withdrawal requests
+      allow read: if isSignedIn() && isOwner(resource.data.affiliateUid);
+    }
+
+    // ====================================================
+    //   AFFILIATE CLICKS — server-only
+    // ====================================================
+    match /affiliateClicks/{clickId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ====================================================
+    //   TRANSACTIONS
+    // ====================================================
+    match /transactions/{txnId} {
+      allow read: if isSignedIn() && (isOwner(resource.data.uid) || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // ====================================================
+    //   BETS (legacy)
+    // ====================================================
+    match /bets/{betId} {
+      allow read: if isSignedIn() && (isOwner(resource.data.uid) || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // ====================================================
+    //   GAMES
+    // ====================================================
+    match /games/{gameId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ====================================================
+    //   PROMOTIONS
+    // ====================================================
+    match /promotions/{promoId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ====================================================
+    //   BANNED IPS
+    // ====================================================
+    match /bannedIPs/{ipId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ====================================================
+    //   ERROR LOGS
+    // ====================================================
+    match /errorLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ====================================================
+    //   AUDIT LOG
+    // ====================================================
+    match /auditLog/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // ====================================================
+    //   LOTTERIES
+    // ====================================================
+    match /lotteries/{lotteryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ====================================================
+    //   LOTTERY TICKETS
+    // ====================================================
+    match /lotteryTickets/{ticketId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ====================================================
+    //   CATCH-ALL DENY
+    // ====================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
