@@ -1,5 +1,15 @@
 // ============================================================
-//  public/js/register.js — Dedicated player register page
+//  public/js/register.js — player signup (dedicated page)
+//
+//  RULES ENFORCED HERE:
+//    • NO welcome/signup bonus — bonusBalance starts at 0
+//    • NO player referral code is generated or stored
+//    • Referral code accepted ONLY at signup, ONLY from an
+//      active affiliate. Invalid code = silently ignored.
+//    • Anyone is free to register with a bad/empty code.
+//
+//  DO NOT load user.js or main.js on this page — duplicate
+//  top-level `const db` / `const AVATARS` will crash both scripts.
 // ============================================================
 
 const firebaseConfig = {
@@ -17,8 +27,9 @@ const db = firebase.firestore();
 const TURNSTILE_SITE_KEY = '0x4AAAAAAEGxx7pqOn165klQ';
 let turnstileWidgetId = null;
 
-const AVATARS = ['🦊', '🐱', '🐶', '🐺', '🦁', '🐯', '🐮', '🐷', '🐸', '🐵', '🦄', '🐲', '🐉', '🎃', '👾', '🤖', '👻', '💀'];
+const AVATARS = ['🦊','🐱','🐶','🐺','🦁','🐯','🐮','🐷','🐸','🐵','🦄','🐲','🐉','🎃','👾','🤖','👻','💀'];
 const RESEND_API_URL = '/api/email';
+const HOME_URL = '/en';
 
 function showToast(msg, type = 'info') {
     const el = document.getElementById('toast');
@@ -39,11 +50,6 @@ function togglePw(id, btn) {
 
 function getUrlParam(param) {
     return new URLSearchParams(window.location.search).get(param) || '';
-}
-
-function generateReferralCode(name) {
-    const base = (name || 'player').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'PLYR';
-    return `${base}${String(Date.now()).slice(-4)}`;
 }
 
 function renderTurnstile() {
@@ -86,101 +92,114 @@ async function sendVerificationEmail(email, name, uid) {
     }
 }
 
+// Resolve a referral code → active affiliate UID, or null.
+// ONLY affiliates are accepted. Anything else (unknown code,
+// inactive affiliate, garbage) returns null and signup proceeds
+// without any error message — per requirement #3.
+async function resolveAffiliate(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return null;
+
+    try {
+        const snap = await db.collection('affiliates')
+            .where('referralCode', '==', code)
+            .where('status', '==', 'active')
+            .limit(1)
+            .get();
+
+        if (!snap.empty) return { uid: snap.docs[0].id, code };
+    } catch (e) {
+        // Rules may deny the query — treat as "no referral", never block signup
+        console.warn('Referral lookup skipped:', e.message);
+    }
+    return null;
+}
+
 async function doRegister() {
     const username = document.getElementById('authUsername').value.trim();
-    const email = document.getElementById('authEmail').value.trim();
+    const email    = document.getElementById('authEmail').value.trim();
     const password = document.getElementById('authPassword').value;
-    const confirm = document.getElementById('authConfirm').value;
+    const confirm  = document.getElementById('authConfirm').value;
     const currency = document.getElementById('authCurrency').value;
-    let referralCode = document.getElementById('authReferralCode').value.trim().toUpperCase();
-    if (!referralCode) referralCode = getUrlParam('ref').toUpperCase();
+
+    let enteredCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
+    if (!enteredCode) enteredCode = getUrlParam('ref').toUpperCase();
 
     if (!username || !email || !password || password !== confirm) {
-        showToast('Please complete the form correctly', 'error');
-        return;
+        showToast('Please complete the form correctly', 'error'); return;
     }
     if (password.length < 6) {
-        showToast('Password must be at least 6 characters', 'error');
-        return;
+        showToast('Password must be at least 6 characters', 'error'); return;
     }
 
-    const token = window.turnstileToken;
-    const ok = await verifyTurnstile(token);
+    const ok = await verifyTurnstile(window.turnstileToken);
     if (!ok) { showToast('CAPTCHA verification failed', 'error'); return; }
 
     const btn = document.getElementById('registerBtn');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating account…';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating account...';
 
     try {
-        // Block if this email is used as a partner account
+        // Partner emails can't be used as player accounts
         try {
             const partnerCheck = await db.collection('affiliates')
                 .where('email', '==', email).limit(1).get();
             if (!partnerCheck.empty) {
-                showToast('This email is registered as a partner account. Use a different email, or login at partners.example.com', 'error');
+                showToast('This email is registered as a partner account. Use a different email.', 'error');
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create account';
                 return;
             }
-        } catch (e) { /* non-fatal: rules may block the query, ignore */ }
-
-        // Load bonus settings from Firestore (respect admin config)
-        let welcomeBonus = 200;
-        try {
-            const settingsDoc = await db.collection('settings').doc('global').get();
-            if (settingsDoc.exists) {
-                const s = settingsDoc.data();
-                if (s.welcomeBonusEnabled === false) welcomeBonus = 0;
-                else welcomeBonus = s.welcomeBonusAmount ?? 200;
-            }
-        } catch (e) { /* fall back to default */ }
+        } catch (e) { /* rules may block the query — non-fatal */ }
 
         const cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
-        const uid = cred.user.uid;
-        const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+        const uid  = cred.user.uid;
+        const av   = AVATARS[Math.floor(Math.random() * AVATARS.length)];
 
-        // Lookup referral code — only active affiliates
-        let referredBy = null;
-        if (referralCode) {
-            try {
-                const affSnap = await db.collection('affiliates')
-                    .where('referralCode', '==', referralCode)
-                    .where('status', '==', 'active')
-                    .limit(1)
-                    .get();
-                if (!affSnap.empty) {
-                    referredBy = affSnap.docs[0].id;
-                }
-            } catch (e) {
-                console.warn('Referral lookup failed:', e);
-            }
-        }
+        // Silent lookup — bad code simply returns null
+        const referral = enteredCode ? await resolveAffiliate(enteredCode) : null;
 
         const profile = {
-            id: uid, uid, name: username, username, email, currency, avatar: av,
-            balance: 100,
-            bonusBalance: welcomeBonus,
-            hasClaimedWelcomeBonus: welcomeBonus > 0,
+            id: uid,
+            uid,
+            name: username,
+            username,
+            email,
+            currency,
+            avatar: av,
+
+            // No signup bonus of any kind. Bonus funds only arrive
+            // server-side when a qualifying deposit is approved.
+            balance: 0,
+            bonusBalance: 0,
             bonusWagered: 0,
+            depositBonusClaimed: false,
+
             stats: { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 },
             betHistory: [],
-            referralCode: generateReferralCode(username),
-            referredBy,
+
+            // Referral — set once, at creation. Not editable afterwards.
+            referredBy: referral ? referral.uid : null,
+            referredByCode: referral ? referral.code : null,
             referralBonusAwarded: false,
-            phone: '', role: 'user',
-            status: { depositFrozen: false, withdrawFrozen: false, banned: false, frozen: false, banReason: '', freezeReason: '' },
+
+            phone: '',
+            role: 'user',
+            status: {
+                depositFrozen: false, withdrawFrozen: false,
+                banned: false, frozen: false,
+                banReason: '', freezeReason: ''
+            },
             emailVerified: false,
             createdAt: Date.now()
         };
+
         await db.collection('users').doc(uid).set(profile);
         await sendVerificationEmail(email, username, uid);
 
-        showToast(welcomeBonus > 0
-            ? `Account created! You received ${welcomeBonus} ৳ welcome bonus!`
-            : 'Account created! Check your email for verification.', 'success');
+        showToast('Account created! Check your email for the verification link.', 'success');
+        setTimeout(() => { window.location.href = HOME_URL; }, 800);
 
-        setTimeout(() => { window.location.href = '/en'; }, 800);
     } catch (err) {
         showToast(err.message || 'Could not create account', 'error');
         btn.disabled = false;
@@ -188,20 +207,21 @@ async function doRegister() {
     }
 }
 
-// If already logged in, redirect
+// Already signed in → bounce to home
 firebase.auth().onAuthStateChanged(async (user) => {
     if (!user) { renderTurnstile(); return; }
     try {
         const userDoc = await db.collection('users').doc(user.uid).get();
-        if (userDoc.exists) { window.location.href = '/en'; return; }
-        const affDoc = await db.collection('affiliates').doc(user.uid).get();
-        if (affDoc.exists) { window.location.href = 'https://partners.example.com/dashboard'; return; }
-    } catch (e) { /* fall through */ }
+        if (userDoc.exists) { window.location.href = HOME_URL; return; }
+    } catch (e) { /* fall through to form */ }
     renderTurnstile();
 });
 
-// Prefill referral from URL
+// Prefill referral from URL (?ref=CODE) — still optional, still editable
 const refParam = getUrlParam('ref');
-if (refParam) document.getElementById('authReferralCode').value = refParam;
+if (refParam) {
+    const field = document.getElementById('authReferralCode');
+    if (field) field.value = refParam.toUpperCase();
+}
 
-console.log('📝 Register page loaded');
+console.log('📝 Register page loaded (no welcome bonus, affiliate-only referral)');
