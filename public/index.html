@@ -104,20 +104,27 @@
                 </div>
             </div>
 
-            <!-- ===== AUTH CARD (guest only) ===== -->
-            <div class="lobbyCard authCard" id="onboardCard" style="padding:0;">
-                <div class="authHead">
-                    <div class="logoCircle"><i class="fa-solid fa-dice"></i></div>
-                    <h2 id="authHeadTitle">Welcome back</h2>
-                    <p id="authHeadSub">Log in to keep playing, or create a new account below.</p>
-                </div>
-                <div class="authTabs">
-                    <button class="active" id="authModeLoginBtn" onclick="setAuthMode('login')">Login</button>
-                    <button id="authModeRegisterBtn" onclick="setAuthMode('register')">Register</button>
-                </div>
-                <div class="authBody" id="authForm"></div>
-                <div id="turnstile-container" style="margin: 12px 0;"></div>
-            </div>
+           <!-- ===== WELCOME CARD (guest only) ===== -->
+<div class="lobbyCard authCard" id="onboardCard" style="padding:0;">
+    <div class="authHead">
+        <div class="logoCircle"><i class="fa-solid fa-dice"></i></div>
+        <h2>Welcome to BD win777</h2>
+        <p>Log in or create an account to start playing the lottery.</p>
+    </div>
+    <div class="authBody">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="betBtn" onclick="location.href='/login'" style="flex:1;min-width:120px;">
+                <i class="fa-solid fa-right-to-bracket"></i> Login
+            </button>
+            <button class="betBtn cancel" onclick="location.href='/register'" style="flex:1;min-width:120px;">
+                <i class="fa-solid fa-user-plus"></i> Register
+            </button>
+        </div>
+        <div class="authFootNote" style="margin-top:14px;">
+            New here? Click Register — takes less than a minute.
+        </div>
+    </div>
+</div>
 
             <!-- ===== PROFILE CARD (logged in only) ===== -->
             <div class="lobbyCard" id="profilesCard" style="display:none;">
