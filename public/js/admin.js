@@ -14,15 +14,12 @@ const firebaseConfig = {
 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
-// ===== DEFAULT PAYMENT METHODS =====
-// Used as a fallback when settings/paymentMethods hasn't been created yet
 const DEFAULT_PAYMENT_METHODS = {
     bkash:  { name: 'Bkash',  number: '01611684309', enabled: true },
     nagad:  { name: 'Nagad',  number: '01859421049', enabled: true },
     rocket: { name: 'Rocket', number: '01726533579', enabled: true }
 };
 
-// ===== STATE =====
 const adminState = {
     users: [],
     requests: [],
@@ -84,7 +81,6 @@ async function hmacSha256Hex(keyHex, msg) {
     return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Deterministic winner selection — must match the lottery client's logic
 async function computeWinners(tickets, prizeCount, serverSeed, lotteryId, nonce) {
     const available = [...tickets].sort((a, b) => a.poolNumber - b.poolNumber);
     const winners = [];
@@ -141,7 +137,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
                 await loadAllData();
                 return;
             }
-        } catch (e) { /* fall through to sign-out */ }
+        } catch (e) { /* fall through */ }
         await firebase.auth().signOut();
     }
     document.getElementById('loginOverlay').style.display = 'flex';
@@ -177,6 +173,11 @@ async function loadAllData() {
     updateLastUpdated();
     updateUserCountBadge();
     checkSystemHealth();
+
+    // Extension hook — render extended dashboard metrics immediately
+    if (typeof adminExtRenderDashboardExtras === 'function') {
+        try { adminExtRenderDashboardExtras(); } catch (e) { console.error(e); }
+    }
 }
 
 // ============================================================
@@ -206,10 +207,14 @@ function renderUserList() {
 
     let users = adminState.users;
     if (query) {
-        users = users.filter(u =>
-            (u.name || '').toLowerCase().includes(query) ||
-            (u.email || '').toLowerCase().includes(query)
-        );
+        users = users.filter(u => {
+            const idStr = (u.id || u.uid || '').toLowerCase();
+            const phoneStr = (u.phone || '').toLowerCase();
+            return (u.name || '').toLowerCase().includes(query)
+                || (u.email || '').toLowerCase().includes(query)
+                || idStr.includes(query)
+                || phoneStr.includes(query);
+        });
     }
     if (statusFilter) {
         users = users.filter(u => {
@@ -248,7 +253,7 @@ function renderUserList() {
                     <span><input type="checkbox" class="bulk-check" data-uid="${u.uid}" /> ${u.avatar || '🙂'} ${u.name || 'Unknown'} ${badges.join('')}</span>
                     <span class="balance">${fmt(totalBal)} ৳ ${u.bonusBalance > 0 ? '(+' + fmt(u.bonusBalance) + ' bonus)' : ''}</span>
                 </div>
-                <div class="email">${u.email || ''} · ref: ${u.referralCode || '—'} · joined: ${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'} · IP: ${u.ip || '—'}</div>
+                <div class="email">${u.email || ''} · UID: ${u.uid || u.id || '—'} · ref: ${u.referralCode || '—'} · joined: ${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'} · IP: ${u.ip || '—'}</div>
                 <div class="adjust-row">
                     <input type="number" id="adj-${u.uid}" placeholder="Amount" step="1" />
                     <button onclick="adjustBalance('${u.uid}', parseFloat(document.getElementById('adj-${u.uid}').value)||0)"><i class="fas fa-plus"></i></button>
@@ -267,6 +272,7 @@ function renderUserList() {
                     <button class="${s.banned ? 'success' : 'danger'}" onclick="toggleBan('${u.uid}', ${!!s.banned})">${s.banned ? '✅ Unban' : '🚫 Ban'}</button>
                     <button class="${s.frozen ? 'success' : 'danger'}" onclick="toggleFreeze('${u.uid}', ${!!s.frozen})">${s.frozen ? '✅ Unfreeze' : '🔒 Freeze'}</button>
                     ${u.ip ? `<button class="danger" onclick="banIP('${u.ip}')">🚫 Ban IP</button>` : ''}
+                    <button class="danger" onclick="adminExtForceLogout('${u.uid}')">⚡ Force logout</button>
                 </div>
             </div>
         `;
@@ -330,9 +336,9 @@ async function setStatus(uid, field, value) {
     if (reason === null) return;
 
     try {
-        const update = { status: { [field]: value } };
-        if (field === 'banned' && value) update.status.banReason = reason;
-        if (field === 'frozen' && value) update.status.freezeReason = reason;
+        const update = { ['status.' + field]: value };
+        if (field === 'banned' && value) update['status.banReason'] = reason;
+        if (field === 'frozen' && value) update['status.freezeReason'] = reason;
 
         await db.collection('users').doc(uid).set(update, { merge: true });
         await db.collection('notifications').add({
@@ -356,9 +362,7 @@ async function loadBannedIPs() {
     try {
         const snap = await db.collection('bannedIPs').get();
         adminState.bannedIPs = snap.docs.map(d => d.data().ip);
-    } catch (e) {
-        adminState.bannedIPs = [];
-    }
+    } catch (e) { adminState.bannedIPs = []; }
 }
 
 async function banIP(ip) {
@@ -370,9 +374,7 @@ async function banIP(ip) {
         await logAdminAction(`Banned IP ${ip}`);
         showToast(`Banned IP ${ip}`, 'success');
         const targets = adminState.users.filter(u => u.ip === ip);
-        for (const u of targets) {
-            await setStatus(u.uid, 'banned', true);
-        }
+        for (const u of targets) await setStatus(u.uid, 'banned', true);
         await loadUsers();
         renderUserList();
     } catch (e) {
@@ -405,9 +407,7 @@ async function viewProfile(uid) {
 
     document.getElementById('pTransactions').innerHTML = '<div style="color:var(--text-muted);">Loading…</div>';
     try {
-        const snap = await db.collection('requests')
-            .where('uid', '==', uid)
-            .get();
+        const snap = await db.collection('requests').where('uid', '==', uid).get();
         const rows = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 20);
         document.getElementById('pTransactions').innerHTML = rows.length
             ? rows.map(r => `<div>${r.type === 'deposit' ? '↗ Deposit' : '↘ Withdraw'} ${fmt(r.amount)} ৳ · ${r.status} · ${new Date(r.createdAt || Date.now()).toLocaleString()}</div>`).join('')
@@ -419,9 +419,7 @@ async function viewProfile(uid) {
     document.getElementById('userProfileModal').style.display = 'flex';
 }
 
-function closeProfile() {
-    document.getElementById('userProfileModal').style.display = 'none';
-}
+function closeProfile() { document.getElementById('userProfileModal').style.display = 'none'; }
 
 async function profileAction(action) {
     if (!profileUid) return;
@@ -455,9 +453,7 @@ function openBulkActionModal() {
     ).join('');
 }
 
-function closeBulkModal() {
-    document.getElementById('bulkModal').style.display = 'none';
-}
+function closeBulkModal() { document.getElementById('bulkModal').style.display = 'none'; }
 
 function toggleBulkAll() {
     const checked = document.getElementById('bulkSelectAll').checked;
@@ -527,11 +523,14 @@ function renderRequestList() {
 async function resolveRequest(id, approve) {
     const reqRef = db.collection('requests').doc(id);
     try {
+        let requestAmount = 0, requestType = '';
+
         await db.runTransaction(async (tx) => {
-            // ================= PHASE 1: ALL READS =================
             const reqSnap = await tx.get(reqRef);
             if (!reqSnap.exists) return;
             const r = reqSnap.data();
+            requestAmount = r.amount || 0;
+            requestType = r.type || '';
             if (r.status !== 'pending') return;
 
             const userRef = db.collection('users').doc(r.uid);
@@ -542,28 +541,22 @@ async function resolveRequest(id, approve) {
             }
             const depositor = userSnap.data();
 
-            // Preload settings + affiliate for deposits that have a referral.
             let settingsSnap = null;
             let affRef = null, affSnap = null;
             let isFirstForAffiliate = true;
 
             if (approve && r.type === 'deposit' && depositor.referredBy) {
                 settingsSnap = await tx.get(db.collection('settings').doc('global'));
-
                 affRef = db.collection('affiliates').doc(depositor.referredBy);
                 affSnap = await tx.get(affRef);
-
-                // Was this user already credited to this affiliate?
                 if (affSnap.exists) {
                     const affData = affSnap.data();
-                    if (Array.isArray(affData.referredUsers)
-                        && affData.referredUsers.includes(r.uid)) {
+                    if (Array.isArray(affData.referredUsers) && affData.referredUsers.includes(r.uid)) {
                         isFirstForAffiliate = false;
                     }
                 }
             }
 
-            // ================= PHASE 2: ALL WRITES =================
             if (!approve) {
                 tx.update(reqRef, { status: 'denied', resolvedAt: Date.now() });
                 return;
@@ -572,7 +565,6 @@ async function resolveRequest(id, approve) {
             const bal = depositor.balance || 0;
 
             if (r.type === 'deposit') {
-                // ---- Deposit bonus (admin-configured, recurring) ----
                 let bonusCredit = 0;
                 if (depositor.emailVerified
                     && adminState.bonusSettings.depositBonusEnabled
@@ -582,14 +574,12 @@ async function resolveRequest(id, approve) {
                         adminState.bonusSettings.maxBonusAmount || Infinity
                     );
                 }
-
                 if (bonusCredit > 0) {
                     tx.update(userRef, { bonusBalance: (depositor.bonusBalance || 0) + bonusCredit });
                 }
                 tx.update(userRef, { balance: bal + r.amount });
                 tx.update(reqRef, { status: 'approved', resolvedAt: Date.now() });
 
-                // ---- Affiliate commission ----
                 if (affRef && settingsSnap) {
                     let firstPct = 50, recurPct = 20;
                     if (settingsSnap.exists) {
@@ -599,23 +589,16 @@ async function resolveRequest(id, approve) {
                     }
                     const commissionPct = isFirstForAffiliate ? firstPct : recurPct;
                     const commissionAmount = r.amount * (commissionPct / 100);
-
                     if (commissionAmount > 0) {
                         const affData = affSnap.exists ? affSnap.data() : {
-                            uid: depositor.referredBy,
-                            totalEarnings: 0,
-                            availableBalance: 0,
-                            referredUsers: [],
-                            commissions: []
+                            uid: depositor.referredBy, totalEarnings: 0, availableBalance: 0,
+                            referredUsers: [], commissions: []
                         };
                         if (!Array.isArray(affData.referredUsers)) affData.referredUsers = [];
                         if (!Array.isArray(affData.commissions)) affData.commissions = [];
                         if (!affData.referredUsers.includes(r.uid)) affData.referredUsers.push(r.uid);
-
                         affData.commissions.push({
-                            userId: r.uid,
-                            depositAmount: r.amount,
-                            commission: commissionAmount,
+                            userId: r.uid, depositAmount: r.amount, commission: commissionAmount,
                             type: isFirstForAffiliate ? 'first' : 'recurring',
                             timestamp: Date.now(),
                             promoCode: depositor.referredByCode || depositor.referredBy || null
@@ -627,7 +610,6 @@ async function resolveRequest(id, approve) {
                     }
                 }
             } else {
-                // Withdrawal
                 if (bal < r.amount) {
                     tx.update(reqRef, { status: 'denied', resolvedAt: Date.now() });
                     return;
@@ -637,16 +619,38 @@ async function resolveRequest(id, approve) {
             }
         });
 
+        // Background stat increment
+        if (approve && requestAmount > 0) {
+            try {
+                const statKey = requestType === 'deposit' ? 'totalDeposits' : 'totalWithdrawals';
+                await db.collection('stats').doc('global').set({
+                    [statKey]: firebase.firestore.FieldValue.increment(requestAmount),
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (e) { console.warn('stat increment:', e); }
+        }
+
         showToast('Request resolved', 'success');
         await logAdminAction(`Resolved request ${id} — ${approve ? 'approved' : 'denied'}`);
         await loadRequests();
         renderRequestList();
         renderDashboard();
         refreshChartData();
+
+        // Re-render extension tabs if they're currently visible
+        if (typeof adminExtRenderDeposits === 'function'
+            && document.getElementById('tab-deposits')?.classList.contains('active')) {
+            adminExtRenderDeposits();
+        }
+        if (typeof adminExtRenderWithdrawals === 'function'
+            && document.getElementById('tab-withdrawals')?.classList.contains('active')) {
+            adminExtRenderWithdrawals();
+        }
     } catch (e) {
         showToast('Could not resolve: ' + e.message, 'error');
     }
 }
+
 // ============================================================
 //  SETTINGS
 // ============================================================
@@ -703,12 +707,12 @@ async function loadBonusSettings() {
         if (doc.exists) {
             const d = doc.data();
             adminState.bonusSettings = {
-    depositBonusEnabled: d.depositBonusEnabled ?? false,
-    depositBonusPercent: d.depositBonusPercent ?? 0,
-    minDepositForBonus: d.minDepositForBonus ?? 0,
-    maxBonusAmount: d.maxBonusAmount ?? 0,
-    wageringRequirement: d.wageringRequirement ?? 3
-};
+                depositBonusEnabled: d.depositBonusEnabled ?? false,
+                depositBonusPercent: d.depositBonusPercent ?? 0,
+                minDepositForBonus: d.minDepositForBonus ?? 0,
+                maxBonusAmount: d.maxBonusAmount ?? 0,
+                wageringRequirement: d.wageringRequirement ?? 3
+            };
         }
         renderBonusSettingsForm();
     } catch (e) { /* silent */ }
@@ -730,12 +734,12 @@ function toggleBonusSetting(key) {
 
 async function saveBonusSettings() {
     const payload = {
-    depositBonusEnabled: document.getElementById('toggleDepositBonus').classList.contains('on'),
-    depositBonusPercent: parseFloat(document.getElementById('depositBonusPercent').value) || 0,
-    minDepositForBonus: parseFloat(document.getElementById('minDepositForBonus').value) || 0,
-    maxBonusAmount: parseFloat(document.getElementById('maxBonusAmount').value) || 0,
-    wageringRequirement: parseFloat(document.getElementById('wageringRequirement').value) || 0
-};
+        depositBonusEnabled: document.getElementById('toggleDepositBonus').classList.contains('on'),
+        depositBonusPercent: parseFloat(document.getElementById('depositBonusPercent').value) || 0,
+        minDepositForBonus: parseFloat(document.getElementById('minDepositForBonus').value) || 0,
+        maxBonusAmount: parseFloat(document.getElementById('maxBonusAmount').value) || 0,
+        wageringRequirement: parseFloat(document.getElementById('wageringRequirement').value) || 0
+    };
     try {
         await db.collection('settings').doc('global').set(payload, { merge: true });
         adminState.bonusSettings = { ...adminState.bonusSettings, ...payload };
@@ -840,17 +844,14 @@ async function loadPaymentMethods() {
                 rocket: { ...DEFAULT_PAYMENT_METHODS.rocket, ...(saved.rocket || {}) }
             };
         }
-        // else keep the defaults already in adminState
-    } catch (e) { /* silent — keep defaults */ }
+    } catch (e) { /* silent */ }
     renderPaymentMethodsForm();
 }
 
 function renderPaymentMethodsForm() {
     const wrap = document.getElementById('paymentMethodsForm');
     if (!wrap) return;
-
     const methods = adminState.paymentMethods || DEFAULT_PAYMENT_METHODS;
-
     wrap.innerHTML = ['bkash', 'nagad', 'rocket'].map(key => {
         const m = methods[key] || DEFAULT_PAYMENT_METHODS[key];
         return `
@@ -869,22 +870,17 @@ function renderPaymentMethodsForm() {
 async function savePaymentMethods() {
     const payload = {};
     let hasError = false;
-
     ['bkash', 'nagad', 'rocket'].forEach(key => {
         const name = document.getElementById('pmName-' + key)?.value.trim() || key;
         const number = document.getElementById('pmNumber-' + key)?.value.trim() || '';
         const enabled = document.getElementById('pmEnabled-' + key)?.checked || false;
-
         if (enabled && !number) {
             hasError = true;
             showToast(`${name}: merchant number is required when enabled`, 'error');
         }
-
         payload[key] = { name, number, enabled };
     });
-
     if (hasError) return;
-
     try {
         await db.collection('settings').doc('paymentMethods').set(payload, { merge: true });
         adminState.paymentMethods = payload;
@@ -905,10 +901,7 @@ async function loadMaintenance() {
         const doc = await db.collection('settings').doc('maintenance').get();
         if (doc.exists) {
             const d = doc.data();
-            adminState.maintenance = {
-                enabled: d.enabled === true,
-                message: d.message || ''
-            };
+            adminState.maintenance = { enabled: d.enabled === true, message: d.message || '' };
         }
     } catch (e) { /* silent */ }
     renderMaintenanceForm();
@@ -930,15 +923,11 @@ async function saveMaintenance() {
     const enabled = document.getElementById('toggleMaintenance')?.classList.contains('on') || false;
     const message = document.getElementById('maintenanceMessage')?.value.trim()
         || 'We are performing scheduled maintenance. Please check back shortly.';
-
     try {
         await db.collection('settings').doc('maintenance').set({
-            enabled,
-            message,
-            updatedAt: Date.now()
+            enabled, message, updatedAt: Date.now()
         }, { merge: true });
         adminState.maintenance = { enabled, message };
-
         const statusEl = document.getElementById('maintenanceStatus');
         if (statusEl) {
             statusEl.textContent = enabled ? '🛠️ Maintenance is LIVE' : '✅ Site is live';
@@ -964,9 +953,7 @@ async function loadPromotions() {
         const snap = await db.collection('promotions').get();
         adminState.promotions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderPromoList();
-    } catch (e) {
-        adminState.promotions = [];
-    }
+    } catch (e) { adminState.promotions = []; }
 }
 
 function renderPromoList() {
@@ -994,7 +981,6 @@ function renderPromoList() {
 
 function openPromoModal(promoId) {
     document.getElementById('promoModal').style.display = 'flex';
-
     if (promoId) {
         const p = adminState.promotions.find(x => x.id === promoId);
         if (!p) return;
@@ -1024,13 +1010,8 @@ function openPromoModal(promoId) {
     }
 }
 
-function closePromoModal() {
-    document.getElementById('promoModal').style.display = 'none';
-}
-
-function togglePromoAb() {
-    document.getElementById('promoAbToggle').classList.toggle('on');
-}
+function closePromoModal() { document.getElementById('promoModal').style.display = 'none'; }
+function togglePromoAb() { document.getElementById('promoAbToggle').classList.toggle('on'); }
 
 async function savePromo() {
     const id = document.getElementById('promoEditId').value || 'promo_' + Date.now();
@@ -1043,7 +1024,6 @@ async function savePromo() {
     const start = new Date(document.getElementById('promoStart').value).getTime();
     const end = new Date(document.getElementById('promoEnd').value).getTime();
     const ab = document.getElementById('promoAbToggle').classList.contains('on');
-
     if (!title || !desc || !start || !end) { showToast('Please fill in all fields', 'error'); return; }
 
     const data = { title, desc, bonusPct, maxBonus, minDeposit, target, start, end, ab };
@@ -1052,14 +1032,11 @@ async function savePromo() {
         const existing = adminState.promotions.find(p => p.id === id);
         if (existing) Object.assign(existing, data);
         else adminState.promotions.push({ id, ...data });
-
         await logAdminAction(`${existing ? 'Updated' : 'Created'} promotion "${title}"`);
         renderPromoList();
         closePromoModal();
         showToast('Promotion saved', 'success');
-    } catch (e) {
-        showToast('Could not save promotion', 'error');
-    }
+    } catch (e) { showToast('Could not save promotion', 'error'); }
 }
 
 async function deletePromo(id) {
@@ -1070,9 +1047,7 @@ async function deletePromo(id) {
         await logAdminAction(`Deleted promotion ${id}`);
         renderPromoList();
         showToast('Promotion deleted', 'success');
-    } catch (e) {
-        showToast('Could not delete', 'error');
-    }
+    } catch (e) { showToast('Could not delete', 'error'); }
 }
 
 // ============================================================
@@ -1123,9 +1098,7 @@ function renderLotteryList() {
                     </div>
                     <div style="color:var(--gold);font-weight:800;">${fmt(l.entryFee)} ৳ entry</div>
                 </div>
-                <div class="email">
-                    Draw: ${drawAt} · Pool: ${sold}/${l.poolSize} · Min: ${l.minTickets || 0} tickets
-                </div>
+                <div class="email">Draw: ${drawAt} · Pool: ${sold}/${l.poolSize} · Min: ${l.minTickets || 0} tickets</div>
                 <div style="font-size:12px;color:var(--text-muted);margin:4px 0;">Prizes: ${prizes || '—'}</div>
                 <div class="progress" style="margin:6px 0;"><div class="progress-fill" style="width:${pct}%"></div></div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
@@ -1143,7 +1116,6 @@ function renderLotteryList() {
 function openLotteryModal(lotteryId) {
     const modal = document.getElementById('lotteryModal');
     modal.style.display = 'flex';
-
     if (lotteryId) {
         const l = adminState.lotteries.find(x => x.id === lotteryId);
         if (!l) return;
@@ -1168,17 +1140,13 @@ function openLotteryModal(lotteryId) {
         document.getElementById('lotEntryFee').value = 100;
         document.getElementById('lotPoolSize').value = 100;
         document.getElementById('lotMinTickets').value = 10;
-
         const now = new Date();
         const draw = new Date(now.getTime() + 24 * 60 * 60 * 1000);
         document.getElementById('lotStartAt').value = toLocalInput(now.getTime());
         document.getElementById('lotDrawAt').value = toLocalInput(draw.getTime());
         document.getElementById('lotEditId').value = '';
-
         document.getElementById('prizeRows').innerHTML = '';
-        addPrizeRow(1, 5000);
-        addPrizeRow(2, 2500);
-        addPrizeRow(3, 1000);
+        addPrizeRow(1, 5000); addPrizeRow(2, 2500); addPrizeRow(3, 1000);
         updatePrizeValidation();
     }
 }
@@ -1189,9 +1157,7 @@ function toLocalInput(ts) {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function closeLotteryModal() {
-    document.getElementById('lotteryModal').style.display = 'none';
-}
+function closeLotteryModal() { document.getElementById('lotteryModal').style.display = 'none'; }
 
 function addPrizeRow(place, amount) {
     const wrap = document.getElementById('prizeRows');
@@ -1238,7 +1204,6 @@ function updatePrizeValidation() {
 
     let msg = `Total prizes: ${fmt(total)} ৳ · Max pool: ${fmt(maxPool)} ৳ (${poolSize} × ${entryFee})`;
     let color = 'var(--green)';
-
     if (total > maxPool) {
         msg += ' ⚠️ Prizes exceed max pool value';
         color = 'var(--red)';
@@ -1248,7 +1213,6 @@ function updatePrizeValidation() {
     } else {
         msg += ' ✓';
     }
-
     el.textContent = msg;
     el.style.color = color;
 }
@@ -1272,25 +1236,12 @@ async function saveLottery() {
     if (!startAt || !drawAt) return showToast('Set start and draw times', 'error');
     if (drawAt <= startAt) return showToast('Draw time must be after start', 'error');
     if (!prizes.length) return showToast('Add at least one prize', 'error');
-
     const totalPrizes = prizes.reduce((s, p) => s + p.amount, 0);
     if (totalPrizes > entryFee * poolSize) {
         return showToast('Prizes exceed max pool value — reduce prizes or increase pool', 'error');
     }
 
-    const payload = {
-        title,
-        description,
-        category,
-        entryFee,
-        poolSize,
-        minTickets,
-        startAt,
-        drawAt,
-        prizes,
-        updatedAt: Date.now()
-    };
-
+    const payload = { title, description, category, entryFee, poolSize, minTickets, startAt, drawAt, prizes, updatedAt: Date.now() };
     try {
         if (editId) {
             await db.collection('lotteries').doc(editId).update(payload);
@@ -1307,7 +1258,6 @@ async function saveLottery() {
             payload.prizePool = 0;
             payload.createdAt = Date.now();
             payload.createdBy = firebase.auth().currentUser?.uid || 'admin';
-
             await db.collection('lotteries').add(payload);
             showToast('Lottery created', 'success');
         }
@@ -1324,57 +1274,40 @@ async function drawLotteryNow(lotteryId) {
     try {
         const ticketsSnap = await db.collection('lotteryTickets').where('lotteryId', '==', lotteryId).get();
         const tickets = ticketsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (!tickets.length) {
-            showToast('No tickets sold — nothing to draw', 'error');
-            return;
-        }
+        if (!tickets.length) { showToast('No tickets sold — nothing to draw', 'error'); return; }
 
         const ref = db.collection('lotteries').doc(lotteryId);
         const snap = await ref.get();
         const lottery = snap.data();
         if (lottery.status === 'drawn' || lottery.status === 'cancelled') {
-            showToast('Already ' + lottery.status, 'error');
-            return;
+            showToast('Already ' + lottery.status, 'error'); return;
         }
 
-        // ===== CANCEL PATH — not enough tickets =====
         if (tickets.length < (lottery.minTickets || 0)) {
             await db.runTransaction(async tx => {
-                // Phase 1: reads
                 const lotterySnap = await tx.get(ref);
                 if (!lotterySnap.exists) return;
                 const d = lotterySnap.data();
                 if (d.status === 'drawn' || d.status === 'cancelled') return;
 
-                // Read each unique user doc exactly once
                 const uniqueUids = [...new Set(tickets.map(t => t.uid))];
-                const userRefs = new Map();
-                const userSnaps = new Map();
+                const userRefs = new Map(); const userSnaps = new Map();
                 for (const uid of uniqueUids) {
                     const uRef = db.collection('users').doc(uid);
                     const uSnap = await tx.get(uRef);
-                    userRefs.set(uid, uRef);
-                    userSnaps.set(uid, uSnap);
+                    userRefs.set(uid, uRef); userSnaps.set(uid, uSnap);
                 }
 
-                // Phase 2: writes
-                // Sum refunds per user
                 const refundsByUid = new Map();
-                for (const t of tickets) {
-                    refundsByUid.set(t.uid, (refundsByUid.get(t.uid) || 0) + (t.entryFee || 0));
-                }
+                for (const t of tickets) refundsByUid.set(t.uid, (refundsByUid.get(t.uid) || 0) + (t.entryFee || 0));
                 for (const [uid, totalRefund] of refundsByUid) {
                     const uSnap = userSnaps.get(uid);
                     if (uSnap && uSnap.exists) {
-                        tx.update(userRefs.get(uid), {
-                            balance: (uSnap.data().balance || 0) + totalRefund
-                        });
+                        tx.update(userRefs.get(uid), { balance: (uSnap.data().balance || 0) + totalRefund });
                     }
                 }
-
                 tx.update(ref, {
-                    status: 'cancelled',
-                    cancelledAt: Date.now(),
+                    status: 'cancelled', cancelledAt: Date.now(),
                     cancelReason: `Only ${tickets.length} of ${lottery.minTickets} min tickets sold`
                 });
             });
@@ -1383,8 +1316,6 @@ async function drawLotteryNow(lotteryId) {
             return;
         }
 
-        // ===== DRAW PATH =====
-        // Compute winners outside the transaction
         const prizeList = (lottery.prizes || []).filter(p => p.amount > 0);
         const winners = await computeWinners(
             tickets, Math.min(prizeList.length, tickets.length),
@@ -1393,37 +1324,27 @@ async function drawLotteryNow(lotteryId) {
         for (let i = 0; i < winners.length; i++) winners[i].prize = prizeList[i].amount;
 
         await db.runTransaction(async tx => {
-            // Phase 1: reads
             const lotterySnap = await tx.get(ref);
             const d = lotterySnap.data();
             if (d.status === 'drawn' || d.status === 'cancelled') return;
 
             const uniqueUids = [...new Set(winners.map(w => w.uid))];
-            const userRefs = new Map();
-            const userSnaps = new Map();
+            const userRefs = new Map(); const userSnaps = new Map();
             for (const uid of uniqueUids) {
                 const uRef = db.collection('users').doc(uid);
                 const uSnap = await tx.get(uRef);
-                userRefs.set(uid, uRef);
-                userSnaps.set(uid, uSnap);
+                userRefs.set(uid, uRef); userSnaps.set(uid, uSnap);
             }
 
-            // Phase 2: writes
-            // Sum all prizes per user — one user can win multiple places
             const prizesByUid = new Map();
-            for (const w of winners) {
-                prizesByUid.set(w.uid, (prizesByUid.get(w.uid) || 0) + (w.prize || 0));
-            }
+            for (const w of winners) prizesByUid.set(w.uid, (prizesByUid.get(w.uid) || 0) + (w.prize || 0));
             for (const [uid, totalPrize] of prizesByUid) {
                 const uSnap = userSnaps.get(uid);
                 if (uSnap && uSnap.exists) {
-                    tx.update(userRefs.get(uid), {
-                        balance: (uSnap.data().balance || 0) + totalPrize
-                    });
+                    tx.update(userRefs.get(uid), { balance: (uSnap.data().balance || 0) + totalPrize });
                 }
             }
 
-            // One notification per winning ticket
             for (const w of winners) {
                 tx.set(db.collection('notifications').doc(), {
                     uid: w.uid,
@@ -1433,11 +1354,9 @@ async function drawLotteryNow(lotteryId) {
             }
 
             tx.update(ref, {
-                status: 'drawn',
-                drawnAt: Date.now(),
+                status: 'drawn', drawnAt: Date.now(),
                 drawnBy: firebase.auth().currentUser?.uid || 'admin',
-                winners,
-                prizePool: tickets.length * lottery.entryFee
+                winners, prizePool: tickets.length * lottery.entryFee
             });
         });
 
@@ -1448,6 +1367,7 @@ async function drawLotteryNow(lotteryId) {
         showToast('Draw failed: ' + e.message, 'error');
     }
 }
+
 async function cancelLottery(lotteryId) {
     if (!confirm('Cancel this lottery? All ticket holders will be refunded.')) return;
     try {
@@ -1455,46 +1375,29 @@ async function cancelLottery(lotteryId) {
         const snap = await ref.get();
         if (!snap.exists) return;
         if (snap.data().status !== 'open') return showToast('Not open', 'error');
-
         const ticketsSnap = await db.collection('lotteryTickets').where('lotteryId', '==', lotteryId).get();
         const tickets = ticketsSnap.docs.map(d => d.data());
 
         await db.runTransaction(async tx => {
-            // Phase 1: reads
             const lotterySnap = await tx.get(ref);
             if (!lotterySnap.exists) return;
             if (lotterySnap.data().status !== 'open') return;
-
             const uniqueUids = [...new Set(tickets.map(t => t.uid))];
-            const userRefs = new Map();
-            const userSnaps = new Map();
+            const userRefs = new Map(); const userSnaps = new Map();
             for (const uid of uniqueUids) {
                 const uRef = db.collection('users').doc(uid);
                 const uSnap = await tx.get(uRef);
-                userRefs.set(uid, uRef);
-                userSnaps.set(uid, uSnap);
+                userRefs.set(uid, uRef); userSnaps.set(uid, uSnap);
             }
-
-            // Phase 2: writes
-            // Sum refunds per user
             const refundsByUid = new Map();
-            for (const t of tickets) {
-                refundsByUid.set(t.uid, (refundsByUid.get(t.uid) || 0) + (t.entryFee || 0));
-            }
+            for (const t of tickets) refundsByUid.set(t.uid, (refundsByUid.get(t.uid) || 0) + (t.entryFee || 0));
             for (const [uid, totalRefund] of refundsByUid) {
                 const uSnap = userSnaps.get(uid);
                 if (uSnap && uSnap.exists) {
-                    tx.update(userRefs.get(uid), {
-                        balance: (uSnap.data().balance || 0) + totalRefund
-                    });
+                    tx.update(userRefs.get(uid), { balance: (uSnap.data().balance || 0) + totalRefund });
                 }
             }
-
-            tx.update(ref, {
-                status: 'cancelled',
-                cancelledAt: Date.now(),
-                cancelReason: 'Cancelled by admin'
-            });
+            tx.update(ref, { status: 'cancelled', cancelledAt: Date.now(), cancelReason: 'Cancelled by admin' });
         });
 
         showToast(`Cancelled — ${tickets.length} tickets refunded`, 'success');
@@ -1504,6 +1407,7 @@ async function cancelLottery(lotteryId) {
         showToast('Could not cancel: ' + e.message, 'error');
     }
 }
+
 async function deleteLottery(lotteryId) {
     if (!confirm('Permanently delete this lottery and its ticket records?')) return;
     try {
@@ -1538,7 +1442,6 @@ async function loadAffiliateRequests() {
     try {
         let query = db.collection('affiliates');
         if (filter !== 'all') query = query.where('status', '==', filter);
-
         const snap = await query.get();
         if (snap.empty) {
             list.innerHTML = '<div class="empty-state">No affiliate applications.</div>';
@@ -1583,12 +1486,8 @@ async function approveAffiliate(uid) {
             showToast('Affiliate approved', 'success');
             await logAdminAction(`Approved affiliate ${uid}`);
             loadAffiliateRequests();
-        } else {
-            showToast('Error: ' + (data.error || 'Unknown'), 'error');
-        }
-    } catch (e) {
-        showToast('Error: ' + e.message, 'error');
-    }
+        } else showToast('Error: ' + (data.error || 'Unknown'), 'error');
+    } catch (e) { showToast('Error: ' + e.message, 'error'); }
 }
 
 async function rejectAffiliate(uid) {
@@ -1605,22 +1504,15 @@ async function rejectAffiliate(uid) {
             showToast('Affiliate rejected', 'success');
             await logAdminAction(`Rejected affiliate ${uid}`);
             loadAffiliateRequests();
-        } else {
-            showToast('Error: ' + (data.error || 'Unknown'), 'error');
-        }
-    } catch (e) {
-        showToast('Error: ' + e.message, 'error');
-    }
+        } else showToast('Error: ' + (data.error || 'Unknown'), 'error');
+    } catch (e) { showToast('Error: ' + e.message, 'error'); }
 }
 
 // ===== AFFILIATE WITHDRAWALS =====
 async function loadAffiliateWithdrawals() {
     const list = document.getElementById('affiliateWithdrawalsList');
     try {
-        const snap = await db.collection('affiliateWithdrawals')
-            .orderBy('createdAt', 'desc')
-            .limit(100)
-            .get();
+        const snap = await db.collection('affiliateWithdrawals').orderBy('createdAt', 'desc').limit(100).get();
         if (snap.empty) {
             list.innerHTML = '<div class="empty-state">No withdrawal requests.</div>';
             return;
@@ -1663,12 +1555,8 @@ async function approveAffiliateWithdrawal(id) {
             showToast('Withdrawal approved', 'success');
             await logAdminAction(`Approved affiliate withdrawal ${id}`);
             loadAffiliateWithdrawals();
-        } else {
-            showToast('Error: ' + (data.error || 'Unknown'), 'error');
-        }
-    } catch (e) {
-        showToast('Error: ' + e.message, 'error');
-    }
+        } else showToast('Error: ' + (data.error || 'Unknown'), 'error');
+    } catch (e) { showToast('Error: ' + e.message, 'error'); }
 }
 
 async function rejectAffiliateWithdrawal(id) {
@@ -1685,16 +1573,12 @@ async function rejectAffiliateWithdrawal(id) {
             showToast('Withdrawal rejected', 'success');
             await logAdminAction(`Rejected affiliate withdrawal ${id}`);
             loadAffiliateWithdrawals();
-        } else {
-            showToast('Error: ' + (data.error || 'Unknown'), 'error');
-        }
-    } catch (e) {
-        showToast('Error: ' + e.message, 'error');
-    }
+        } else showToast('Error: ' + (data.error || 'Unknown'), 'error');
+    } catch (e) { showToast('Error: ' + e.message, 'error'); }
 }
 
 // ============================================================
-//  COMMUNICATION — broadcast, bulk email, announcement
+//  COMMUNICATION
 // ============================================================
 function populateBroadcastTargets() {
     const select = document.getElementById('broadcastTarget');
@@ -1706,7 +1590,6 @@ function populateBroadcastTargets() {
         opt.textContent = `${u.name || 'Unknown'} (${u.email || '—'})`;
         select.appendChild(opt);
     });
-
     const emailTarget = document.getElementById('emailTarget');
     if (emailTarget) {
         emailTarget.innerHTML = `
@@ -1739,7 +1622,6 @@ async function sendBroadcast() {
             });
             showToast('Notification sent', 'success');
         }
-
         await logAdminAction(`Broadcast: "${msg.slice(0, 60)}${msg.length > 60 ? '…' : ''}" → ${target}`);
         document.getElementById('broadcastMessage').value = '';
     } catch (e) {
@@ -1757,16 +1639,11 @@ async function sendBulkEmail() {
     if (target === 'all') {
         recipients = adminState.users.map(u => u.email).filter(Boolean);
     } else if (target === 'active') {
-        recipients = adminState.users
-            .filter(u => !u.status?.banned && !u.status?.frozen)
-            .map(u => u.email).filter(Boolean);
+        recipients = adminState.users.filter(u => !u.status?.banned && !u.status?.frozen).map(u => u.email).filter(Boolean);
     } else if (target === 'inactive') {
         const threshold = Date.now() - 30 * DAY_MS;
-        recipients = adminState.users
-            .filter(u => (u.lastActive || 0) < threshold)
-            .map(u => u.email).filter(Boolean);
+        recipients = adminState.users.filter(u => (u.lastActive || 0) < threshold).map(u => u.email).filter(Boolean);
     }
-
     if (!recipients.length) { showToast('No recipients for this group', 'error'); return; }
     if (!confirm(`Send "${subject}" to ${recipients.length} recipient(s)?`)) return;
 
@@ -1774,18 +1651,11 @@ async function sendBulkEmail() {
         const res = await fetch('/api/email', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                action: 'sendBulk',
-                to: recipients,
-                subject,
-                html: wrapEmailHtml(body)
-            })
+            body: JSON.stringify({ action: 'sendBulk', to: recipients, subject, html: wrapEmailHtml(body) })
         });
-
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const result = await res.json();
         if (!result.success) throw new Error(result.error || 'Unknown');
-
         await logAdminAction(`Bulk email "${subject}" → ${recipients.length} recipients`);
         const sent = result.sent ?? recipients.length;
         const failed = result.failed?.length ?? 0;
@@ -1825,7 +1695,6 @@ async function setAnnouncement() {
     const bg = document.getElementById('announceBg').value;
     const color = document.getElementById('announceTextColor').value;
     if (!text) { showToast('Enter the announcement text', 'error'); return; }
-
     const data = { text, bg, color, updatedAt: Date.now() };
     try {
         await db.collection('settings').doc('announcement').set(data);
@@ -1833,9 +1702,7 @@ async function setAnnouncement() {
         updateAnnouncePreview();
         await logAdminAction('Set announcement banner: "' + text.slice(0, 60) + '"');
         showToast('Announcement live for all players', 'success');
-    } catch (e) {
-        showToast('Could not save announcement', 'error');
-    }
+    } catch (e) { showToast('Could not save announcement', 'error'); }
 }
 
 async function clearAnnouncement() {
@@ -1847,9 +1714,7 @@ async function clearAnnouncement() {
         updateAnnouncePreview();
         await logAdminAction('Cleared announcement banner');
         showToast('Announcement cleared', 'success');
-    } catch (e) {
-        showToast('Could not clear announcement', 'error');
-    }
+    } catch (e) { showToast('Could not clear announcement', 'error'); }
 }
 
 function updateAnnouncePreview() {
@@ -1866,7 +1731,7 @@ function updateAnnouncePreview() {
 }
 
 // ============================================================
-//  CHARTS — real data only
+//  CHARTS
 // ============================================================
 let revenueChart, dwChart, signupsChart;
 let analyticsRevenueChart, analyticsDWChart, analyticsGrowthChart;
@@ -1880,13 +1745,8 @@ async function fetchApprovedRequests(daysBack) {
         if (!r.createdAt || r.createdAt < cutoff) return;
         const key = dayKey(r.createdAt);
         if (!buckets[key]) return;
-        if (r.type === 'deposit') {
-            buckets[key].deposits += r.amount || 0;
-            buckets[key].revenue += r.amount || 0;
-        } else if (r.type === 'withdraw') {
-            buckets[key].withdrawals += r.amount || 0;
-            buckets[key].revenue -= r.amount || 0;
-        }
+        if (r.type === 'deposit') { buckets[key].deposits += r.amount || 0; buckets[key].revenue += r.amount || 0; }
+        else if (r.type === 'withdraw') { buckets[key].withdrawals += r.amount || 0; buckets[key].revenue -= r.amount || 0; }
         buckets[key].count++;
     });
     return buckets;
@@ -1905,13 +1765,9 @@ function fetchSignupsPerDay(daysBack) {
 
 function chartDefaults(labelColor = '#7d8794') {
     return {
-        responsive: true,
-        maintainAspectRatio: false,
+        responsive: true, maintainAspectRatio: false,
         plugins: { legend: { labels: { color: labelColor } } },
-        scales: {
-            y: { beginAtZero: true, ticks: { color: labelColor } },
-            x: { ticks: { color: labelColor } }
-        }
+        scales: { y: { beginAtZero: true, ticks: { color: labelColor } }, x: { ticks: { color: labelColor } } }
     };
 }
 
@@ -1930,13 +1786,10 @@ function initCharts() {
     if (ctx2 && !dwChart) {
         dwChart = new Chart(ctx2, {
             type: 'bar',
-            data: {
-                labels: [],
-                datasets: [
-                    { label: 'Deposits', data: [], backgroundColor: '#16a34a' },
-                    { label: 'Withdrawals', data: [], backgroundColor: '#dc2626' }
-                ]
-            },
+            data: { labels: [], datasets: [
+                { label: 'Deposits', data: [], backgroundColor: '#16a34a' },
+                { label: 'Withdrawals', data: [], backgroundColor: '#dc2626' }
+            ] },
             options: chartDefaults()
         });
     }
@@ -1947,14 +1800,6 @@ function initCharts() {
             options: chartDefaults()
         });
     }
-
-    // Old game charts (if present in old HTML) — hide quietly
-    ['gamePopularityChart', 'analyticsGameChart'].forEach(id => {
-        const canvas = document.getElementById(id);
-        if (!canvas) return;
-        const card = canvas.closest('.chart-card');
-        if (card) card.style.display = 'none';
-    });
 
     const a1 = document.getElementById('analyticsRevenueChart')?.getContext('2d');
     const a2 = document.getElementById('analyticsDWChart')?.getContext('2d');
@@ -1970,13 +1815,10 @@ function initCharts() {
     if (a2 && !analyticsDWChart) {
         analyticsDWChart = new Chart(a2, {
             type: 'bar',
-            data: {
-                labels: [],
-                datasets: [
-                    { label: 'Deposits', data: [], backgroundColor: '#16a34a' },
-                    { label: 'Withdrawals', data: [], backgroundColor: '#dc2626' }
-                ]
-            },
+            data: { labels: [], datasets: [
+                { label: 'Deposits', data: [], backgroundColor: '#16a34a' },
+                { label: 'Withdrawals', data: [], backgroundColor: '#dc2626' }
+            ] },
             options: chartDefaults()
         });
     }
@@ -1996,34 +1838,16 @@ async function refreshChartData() {
             fetchApprovedRequests(days),
             Promise.resolve(fetchSignupsPerDay(days))
         ]);
-        const labels = Object.keys(buckets).map(k => {
-            const [, m, d] = k.split('-');
-            return `${d}/${m}`;
-        });
+        const labels = Object.keys(buckets).map(k => { const [, m, d] = k.split('-'); return `${d}/${m}`; });
         const dep = Object.values(buckets).map(b => b.deposits);
-        const wd = Object.values(buckets).map(b => b.withdrawals);
+        const wd  = Object.values(buckets).map(b => b.withdrawals);
         const rev = Object.values(buckets).map(b => b.revenue);
         const newUsers = Object.values(signups).map(b => b.count);
 
-        if (revenueChart) {
-            revenueChart.data.labels = labels;
-            revenueChart.data.datasets[0].data = rev;
-            revenueChart.update();
-        }
-        if (dwChart) {
-            dwChart.data.labels = labels;
-            dwChart.data.datasets[0].data = dep;
-            dwChart.data.datasets[1].data = wd;
-            dwChart.update();
-        }
-        if (signupsChart) {
-            signupsChart.data.labels = labels;
-            signupsChart.data.datasets[0].data = newUsers;
-            signupsChart.update();
-        }
-    } catch (e) {
-        console.warn('Chart refresh failed:', e);
-    }
+        if (revenueChart) { revenueChart.data.labels = labels; revenueChart.data.datasets[0].data = rev; revenueChart.update(); }
+        if (dwChart) { dwChart.data.labels = labels; dwChart.data.datasets[0].data = dep; dwChart.data.datasets[1].data = wd; dwChart.update(); }
+        if (signupsChart) { signupsChart.data.labels = labels; signupsChart.data.datasets[0].data = newUsers; signupsChart.update(); }
+    } catch (e) { console.warn('Chart refresh failed:', e); }
 }
 
 async function renderAnalytics() {
@@ -2033,32 +1857,16 @@ async function renderAnalytics() {
             fetchApprovedRequests(range),
             Promise.resolve(fetchSignupsPerDay(range))
         ]);
-        const labels = Object.keys(buckets).map(k => {
-            const [, m, d] = k.split('-');
-            return `${d}/${m}`;
-        });
+        const labels = Object.keys(buckets).map(k => { const [, m, d] = k.split('-'); return `${d}/${m}`; });
         const dep = Object.values(buckets).map(b => b.deposits);
-        const wd = Object.values(buckets).map(b => b.withdrawals);
+        const wd  = Object.values(buckets).map(b => b.withdrawals);
         const rev = Object.values(buckets).map(b => b.revenue);
         const newUsers = Object.values(signups).map(b => b.count);
         const cumulativeGrowth = newUsers.reduce((acc, n) => { acc.push((acc[acc.length - 1] || 0) + n); return acc; }, []);
 
-        if (analyticsRevenueChart) {
-            analyticsRevenueChart.data.labels = labels;
-            analyticsRevenueChart.data.datasets[0].data = rev;
-            analyticsRevenueChart.update();
-        }
-        if (analyticsDWChart) {
-            analyticsDWChart.data.labels = labels;
-            analyticsDWChart.data.datasets[0].data = dep;
-            analyticsDWChart.data.datasets[1].data = wd;
-            analyticsDWChart.update();
-        }
-        if (analyticsGrowthChart) {
-            analyticsGrowthChart.data.labels = labels;
-            analyticsGrowthChart.data.datasets[0].data = cumulativeGrowth;
-            analyticsGrowthChart.update();
-        }
+        if (analyticsRevenueChart) { analyticsRevenueChart.data.labels = labels; analyticsRevenueChart.data.datasets[0].data = rev; analyticsRevenueChart.update(); }
+        if (analyticsDWChart) { analyticsDWChart.data.labels = labels; analyticsDWChart.data.datasets[0].data = dep; analyticsDWChart.data.datasets[1].data = wd; analyticsDWChart.update(); }
+        if (analyticsGrowthChart) { analyticsGrowthChart.data.labels = labels; analyticsGrowthChart.data.datasets[0].data = cumulativeGrowth; analyticsGrowthChart.update(); }
 
         const totalRevenue = rev.reduce((a, b) => a + b, 0);
         const totalDeposits = dep.reduce((a, b) => a + b, 0);
@@ -2076,7 +1884,7 @@ async function renderAnalytics() {
 }
 
 // ============================================================
-//  SYSTEM MONITORING — real checks only
+//  SYSTEM MONITORING
 // ============================================================
 async function pingEndpoint(url) {
     const controller = new AbortController();
@@ -2085,10 +1893,7 @@ async function pingEndpoint(url) {
         await fetch(url, { method: 'GET', cache: 'no-store', signal: controller.signal });
         clearTimeout(t);
         return 'up';
-    } catch (e) {
-        clearTimeout(t);
-        return 'down';
-    }
+    } catch (e) { clearTimeout(t); return 'down'; }
 }
 
 async function checkSystemHealth() {
@@ -2097,7 +1902,6 @@ async function checkSystemHealth() {
 
     let firestoreOk = 'down';
     try { await db.collection('settings').doc('global').get(); firestoreOk = 'up'; } catch (e) {}
-
     const authOk = firebase.auth().currentUser ? 'up' : 'down';
 
     if (serverList) {
@@ -2259,9 +2063,7 @@ function updateLastUpdated() {
 // ============================================================
 //  TABS + SIDEBAR
 // ============================================================
-function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('open');
-}
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
 
 function switchTab(tabId) {
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
@@ -2280,6 +2082,15 @@ function switchTab(tabId) {
     if (tabId === 'system') checkSystemHealth();
     if (tabId === 'affiliates') loadAffiliateRequests();
     if (tabId === 'affiliateWithdrawals') loadAffiliateWithdrawals();
+
+    // Extension hooks (loaded from admin-extensions.js)
+    try {
+        if (tabId === 'dashboard'   && typeof adminExtRenderDashboardExtras === 'function') adminExtRenderDashboardExtras();
+        if (tabId === 'deposits'    && typeof adminExtRenderDeposits === 'function')        adminExtRenderDeposits();
+        if (tabId === 'withdrawals' && typeof adminExtRenderWithdrawals === 'function')     adminExtRenderWithdrawals();
+        if (tabId === 'wallet'      && typeof adminExtRenderWallet === 'function')          adminExtRenderWallet();
+        if (tabId === 'settings'    && typeof adminExtLoadCryptoMethods === 'function')     adminExtLoadCryptoMethods();
+    } catch (e) { console.error('[switchTab ext] ' + tabId + ':', e); }
 }
 
 // ============================================================
@@ -2299,11 +2110,8 @@ setInterval(() => {
         renderRequestList();
         renderDashboard();
     });
-    // Only refresh lotteries if tab is active — avoid slamming Firestore
     const lotteryTab = document.getElementById('tab-lottery');
-    if (lotteryTab?.classList.contains('active')) {
-        loadLotteries();
-    }
+    if (lotteryTab?.classList.contains('active')) loadLotteries();
 }, 30000);
 
 // ============================================================
@@ -2318,11 +2126,9 @@ document.addEventListener('DOMContentLoaded', () => {
             sidebar.classList.remove('open');
         }
     });
-
     document.querySelectorAll('.modal').forEach(m => {
         m.addEventListener('click', (e) => {
             if (e.target === m) m.style.display = 'none';
         });
     });
 });
-
