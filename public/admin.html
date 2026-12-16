@@ -91,6 +91,87 @@
 
                         <div class="stats-grid" id="statsGrid"></div>
 
+                        <!-- ======== DASHBOARD EXTRAS ======== -->
+<!-- Inside #tab-dashboard, right below #statsGrid -->
+<div class="section-title" style="margin-top:20px;">Extended metrics</div>
+<div class="stats-grid" id="extStatsGrid" style="margin-bottom:16px;"></div>
+
+<div class="charts-row">
+    <div class="chart-card">
+        <div class="chart-title">Bets vs Winnings (7d)</div>
+        <canvas id="betsWinsChart" height="220"></canvas>
+    </div>
+    <div class="chart-card">
+        <div class="chart-title">Profit trend / GGR (7d)</div>
+        <canvas id="profitChart" height="220"></canvas>
+    </div>
+</div>
+
+<!-- ======== DEPOSITS TAB ======== -->
+<div class="tab-pane" id="tab-deposits">
+    <h2>Deposits</h2>
+    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+        <input type="text" id="depositSearch" placeholder="Search by name / UID / TX" 
+               oninput="adminExtRenderDeposits()" style="flex:1;min-width:200px;" />
+        <select id="depositStatusFilter" onchange="adminExtRenderDeposits()">
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="denied">Denied</option>
+        </select>
+    </div>
+    <div id="depositsList" class="request-list"></div>
+</div>
+
+<!-- ======== WITHDRAWALS TAB ======== -->
+<div class="tab-pane" id="tab-withdrawals">
+    <h2>Withdrawals</h2>
+    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+        <input type="text" id="withdrawSearch" placeholder="Search by name / UID / crypto address" 
+               oninput="adminExtRenderWithdrawals()" style="flex:1;min-width:200px;" />
+        <select id="withdrawStatusFilter" onchange="adminExtRenderWithdrawals()">
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="processing">Processing</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+        </select>
+    </div>
+    <div id="withdrawalsList" class="request-list"></div>
+</div>
+
+<!-- ======== WALLET TAB ======== -->
+<div class="tab-pane" id="tab-wallet">
+    <h2>Wallet overview</h2>
+    <div id="walletOverview"></div>
+</div>
+
+<!-- ======== CRYPTO SETTINGS (add inside #tab-settings, at the bottom) ======== -->
+<div class="section-title" style="margin-top:24px;">Crypto payments</div>
+<div id="cryptoMethodsForm"></div>
+
+<!-- ======== WITHDRAW ALBUM MODAL ======== -->
+<div class="modal" id="withdrawApprovalModal" style="display:none;">
+    <div class="modal-content" style="max-width:500px;">
+        <h3>Approve withdrawal</h3>
+        <div id="withdrawApprovalDetails" style="background:var(--bg-panel2);padding:12px;border-radius:8px;margin:12px 0;font-size:13px;"></div>
+        <div id="withdrawTxHashField" style="display:none;">
+            <label>TX Hash (recorded to the request)</label>
+            <input type="text" id="withdrawTxHash" placeholder="0x… / transaction id" style="width:100%;" />
+        </div>
+        <div style="margin-top:10px;">
+            <label>Note (optional)</label>
+            <input type="text" id="withdrawApprovalNote" placeholder="Reference / note" style="width:100%;" />
+        </div>
+        <input type="hidden" id="withdrawApprovalId" />
+        <div class="actions" style="margin-top:16px;">
+            <button class="approve" onclick="adminExtConfirmWithdrawApproval()">✅ Confirm &amp; record</button>
+            <button onclick="adminExtCloseWithdrawApproval()">Cancel</button>
+        </div>
+    </div>
+</div>
+
                         <div class="charts-row">
                             <div class="chart-card"><h4>Revenue (last 7 days)</h4><canvas id="revenueChart" height="180"></canvas></div>
                             <div class="chart-card"><h4>Deposits vs Withdrawals</h4><canvas id="dwChart" height="180"></canvas></div>
