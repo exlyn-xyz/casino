@@ -1,31 +1,205 @@
-# API works on both domains
-curl -I -X POST https://bdwin777.site/api/verify-captcha
-curl -I -X POST https://partners.bdwin777.site/api/verify-captcha
+[build]
+  publish = "public"
+  functions = "api"
 
-# Main root → /en
-curl -I https://bdwin777.site/
-# Expect: 301, Location: /en
+[functions]
+  directory = "api"
+  node_bundler = "esbuild"
 
-# /en serves homepage
-curl -I https://bdwin777.site/en
-# Expect: 200
+# ============================================================
+#   SCHEDULED FUNCTIONS
+# ============================================================
+[functions."lottery-draw"]
+  schedule = "* * * * *"
 
-# Player auth
-curl -I https://bdwin777.site/login
-curl -I https://bdwin777.site/register
+# ============================================================
+#   API REDIRECTS — must come FIRST
+#   All /api/* requests go to /.netlify/functions/*
+#   Works on BOTH bdwin777.site and partners.bdwin777.site
+# ============================================================
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+  force = true
 
-# Partner subdomain
-curl -I https://partners.bdwin777.site/
-curl -I https://partners.bdwin777.site/register
-curl -I https://partners.bdwin777.site/login
-curl -I https://partners.bdwin777.site/dashboard
+# ============================================================
+#   PARTNER SUBDOMAIN — partners.bdwin777.site
+#   Host-specific rules: only fire when the request comes
+#   from the partner subdomain. Main domain is unaffected.
+# ============================================================
+[[redirects]]
+  from = "https://partners.bdwin777.site/"
+  to = "/partners/index.html"
+  status = 200
+  force = true
 
-# Legacy affiliate URLs redirect
-curl -I https://bdwin777.site/affiliate
-# Expect: 301, Location: https://partners.bdwin777.site/dashboard
+[[redirects]]
+  from = "https://partners.bdwin777.site/register"
+  to = "/partners/register.html"
+  status = 200
+  force = true
 
-# Path fallback (for preview deploys)
-curl -I https://bdwin777.site/partners/register
+[[redirects]]
+  from = "https://partners.bdwin777.site/login"
+  to = "/partners/login.html"
+  status = 200
+  force = true
 
-# Scheduled function still registered
-# Netlify Dashboard → Functions → lottery-draw → "Scheduled" tag
+[[redirects]]
+  from = "https://partners.bdwin777.site/dashboard"
+  to = "/partners/dashboard.html"
+  status = 200
+  force = true
+
+# Catch-all for partner subdomain — unknown paths → partner landing
+[[redirects]]
+  from = "https://partners.bdwin777.site/*"
+  to = "/partners/index.html"
+  status = 200
+
+# ============================================================
+#   MAIN SITE — root redirect to /en
+#   Apex + www both redirect; canonical homepage lives at /en
+# ============================================================
+[[redirects]]
+  from = "https://bdwin777.site/"
+  to = "/en"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/"
+  to = "/en"
+  status = 301
+  force = true
+
+# ============================================================
+#   MAIN SITE — specific routes
+# ============================================================
+[[redirects]]
+  from = "/en"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/en/"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/login"
+  to = "/login.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/register"
+  to = "/register.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/sportsbook"
+  to = "/sportsbook.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/download"
+  to = "/download.html"
+  status = 200
+  force = true
+
+# Lottery section
+[[redirects]]
+  from = "/lottery"
+  to = "/lottery/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/lottery/*"
+  to = "/lottery/index.html"
+  status = 200
+  force = true
+
+# ============================================================
+#   LEGACY AFFILIATE ROUTES — 301 to partner subdomain
+#   Old bookmarks still work, just land on the new location
+# ============================================================
+[[redirects]]
+  from = "/affiliate-register"
+  to = "https://partners.bdwin777.site/register"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/affiliate"
+  to = "https://partners.bdwin777.site/dashboard"
+  status = 301
+  force = true
+
+# ============================================================
+#   PARTNER PATH FALLBACKS — for local testing without subdomain
+#   bdwin777.site/partners/register → same as partners.bdwin777.site/register
+#   Useful on deploy previews where the subdomain doesn't exist yet
+# ============================================================
+[[redirects]]
+  from = "/partners"
+  to = "/partners/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/partners/"
+  to = "/partners/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/partners/register"
+  to = "/partners/register.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/partners/login"
+  to = "/partners/login.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/partners/dashboard"
+  to = "/partners/dashboard.html"
+  status = 200
+  force = true
+
+# ============================================================
+#   SPA FALLBACK — LAST
+#   Main domain: unknown paths → main homepage
+#   Global: safety net for deploy previews / .netlify.app URLs
+# ============================================================
+[[redirects]]
+  from = "https://bdwin777.site/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "https://www.bdwin777.site/*"
+  to = "/index.html"
+  status = 200
+
+# Global safety net (deploy previews, .netlify.app URL, future custom domains)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
