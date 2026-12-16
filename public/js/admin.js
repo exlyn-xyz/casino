@@ -528,9 +528,7 @@ async function resolveRequest(id, approve) {
     const reqRef = db.collection('requests').doc(id);
     try {
         await db.runTransaction(async (tx) => {
-            // ===================================================
-            //  PHASE 1: ALL READS
-            // ===================================================
+            // ================= PHASE 1: ALL READS =================
             const reqSnap = await tx.get(reqRef);
             if (!reqSnap.exists) return;
             const r = reqSnap.data();
@@ -544,32 +542,28 @@ async function resolveRequest(id, approve) {
             }
             const depositor = userSnap.data();
 
-            // Pre-read referral/affiliate docs if the deposit path might use them.
-            // We read these unconditionally when a deposit has a referredBy so
-            // we don't need any tx.get() later in the write phase.
+            // Preload settings + affiliate for deposits that have a referral.
             let settingsSnap = null;
-            let refRef = null, refSnap = null;
             let affRef = null, affSnap = null;
+            let isFirstForAffiliate = true;
 
             if (approve && r.type === 'deposit' && depositor.referredBy) {
                 settingsSnap = await tx.get(db.collection('settings').doc('global'));
 
-                // Referrer (recurring-deposit bonus) — needed when this is NOT
-                // the referral's first processed deposit (per the existing flag logic)
-                const isFirstDeposit = !depositor.referralBonusAwarded;
-                if (adminState.adminSettings.referralEnabled && !isFirstDeposit) {
-                    refRef = db.collection('users').doc(depositor.referredBy);
-                    refSnap = await tx.get(refRef);
-                }
-
-                // Affiliate doc for commission payout
                 affRef = db.collection('affiliates').doc(depositor.referredBy);
                 affSnap = await tx.get(affRef);
+
+                // Was this user already credited to this affiliate?
+                if (affSnap.exists) {
+                    const affData = affSnap.data();
+                    if (Array.isArray(affData.referredUsers)
+                        && affData.referredUsers.includes(r.uid)) {
+                        isFirstForAffiliate = false;
+                    }
+                }
             }
 
-            // ===================================================
-            //  PHASE 2: ALL WRITES
-            // ===================================================
+            // ================= PHASE 2: ALL WRITES =================
             if (!approve) {
                 tx.update(reqRef, { status: 'denied', resolvedAt: Date.now() });
                 return;
@@ -578,9 +572,8 @@ async function resolveRequest(id, approve) {
             const bal = depositor.balance || 0;
 
             if (r.type === 'deposit') {
-                const isFirstDeposit = !depositor.referralBonusAwarded;
+                // ---- Deposit bonus (admin-configured, recurring) ----
                 let bonusCredit = 0;
-
                 if (depositor.emailVerified
                     && adminState.bonusSettings.depositBonusEnabled
                     && r.amount >= (adminState.bonusSettings.minDepositForBonus || 0)) {
@@ -590,23 +583,13 @@ async function resolveRequest(id, approve) {
                     );
                 }
 
-                // Referral bonus for recurring deposits
-                if (refRef && refSnap && refSnap.exists) {
-                    const refBonus = r.amount * ((adminState.adminSettings.referralBonusPercent || 30) / 100);
-                    tx.update(refRef, { balance: (refSnap.data().balance || 0) + refBonus });
-                }
-                if (refRef) {
-                    tx.update(userRef, { referralBonusAwarded: true });
-                }
-
-                if (isFirstDeposit) tx.update(userRef, { hasClaimedWelcomeBonus: true });
                 if (bonusCredit > 0) {
                     tx.update(userRef, { bonusBalance: (depositor.bonusBalance || 0) + bonusCredit });
                 }
                 tx.update(userRef, { balance: bal + r.amount });
                 tx.update(reqRef, { status: 'approved', resolvedAt: Date.now() });
 
-                // Affiliate commission — settings + affiliate doc already read in phase 1
+                // ---- Affiliate commission ----
                 if (affRef && settingsSnap) {
                     let firstPct = 50, recurPct = 20;
                     if (settingsSnap.exists) {
@@ -614,7 +597,7 @@ async function resolveRequest(id, approve) {
                         firstPct = s.affiliateFirstDepositPercent ?? 50;
                         recurPct = s.affiliateRecurringDepositPercent ?? 20;
                     }
-                    const commissionPct = isFirstDeposit ? firstPct : recurPct;
+                    const commissionPct = isFirstForAffiliate ? firstPct : recurPct;
                     const commissionAmount = r.amount * (commissionPct / 100);
 
                     if (commissionAmount > 0) {
@@ -630,13 +613,13 @@ async function resolveRequest(id, approve) {
                         if (!affData.referredUsers.includes(r.uid)) affData.referredUsers.push(r.uid);
 
                         affData.commissions.push({
-    userId: r.uid,
-    depositAmount: r.amount,
-    commission: commissionAmount,
-    type: isFirstDeposit ? 'first' : 'recurring',
-    timestamp: Date.now(),
-    promoCode: depositor.referredByCode || depositor.referredBy || null
-});
+                            userId: r.uid,
+                            depositAmount: r.amount,
+                            commission: commissionAmount,
+                            type: isFirstForAffiliate ? 'first' : 'recurring',
+                            timestamp: Date.now(),
+                            promoCode: depositor.referredByCode || depositor.referredBy || null
+                        });
                         affData.totalEarnings = (affData.totalEarnings || 0) + commissionAmount;
                         affData.availableBalance = (affData.availableBalance || 0) + commissionAmount;
                         affData.updatedAt = Date.now();
