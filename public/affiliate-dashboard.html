@@ -12,6 +12,7 @@
 <body>
     <div class="wrap">
 
+        <!-- Header -->
         <div class="aff-topbar">
             <div class="brand" onclick="location.href='/'">
                 <img class="brandLogo" src="/logo.png" alt="BD win777" />
@@ -28,17 +29,29 @@
             </div>
         </div>
 
+        <!-- Loading -->
         <div id="loadingState" class="lobbyCard" style="text-align:center;padding:40px 20px;">
             <i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--gold);margin-bottom:12px;"></i>
             <div style="color:var(--text-muted);">Loading your affiliate account…</div>
         </div>
 
+        <!-- Error -->
+        <div id="errorState" class="lobbyCard" style="display:none;text-align:center;padding:32px 20px;">
+            <div style="font-size:44px;margin-bottom:10px;">⚠️</div>
+            <h2 style="font-size:18px;font-weight:800;color:#fff;margin:0 0 8px;">Could not load your account</h2>
+            <p id="errorMessage" style="color:var(--text-muted);font-size:13px;margin:0 0 16px;"></p>
+            <button class="aff-cta-btn" onclick="location.reload()">
+                <i class="fa-solid fa-rotate-right"></i> Retry
+            </button>
+        </div>
+
+        <!-- Not an affiliate -->
         <div id="notAffiliate" style="display:none;">
             <div class="lobbyCard" style="text-align:center;padding:32px 20px;">
-                <div style="font-size:48px;margin-bottom:12px;">💸</div>
+                <div style="font-size:52px;margin-bottom:12px;">💸</div>
                 <h2 style="font-size:20px;font-weight:800;color:#fff;margin:0 0 8px;">Become an affiliate</h2>
-                <p style="color:var(--text-muted);font-size:13px;line-height:1.6;max-width:420px;margin:0 auto 20px;">
-                    Earn commission on every deposit your friends make. Share your link, grow your income.
+                <p style="color:var(--text-muted);font-size:13px;line-height:1.6;max-width:440px;margin:0 auto 20px;">
+                    Earn commission on every deposit your friends make. Create your own promo codes, share them, and get paid whenever someone deposits.
                 </p>
                 <button class="aff-cta-btn" onclick="location.href='/affiliate-register.html'">
                     <i class="fa-solid fa-user-plus"></i> Apply now
@@ -46,9 +59,10 @@
             </div>
         </div>
 
+        <!-- Pending -->
         <div id="pendingState" style="display:none;">
             <div class="lobbyCard" style="text-align:center;padding:32px 20px;">
-                <div style="font-size:48px;margin-bottom:12px;">⏳</div>
+                <div style="font-size:52px;margin-bottom:12px;">⏳</div>
                 <h2 style="font-size:20px;font-weight:800;color:#fff;margin:0 0 8px;">Application under review</h2>
                 <p style="color:var(--text-muted);font-size:13px;line-height:1.6;max-width:420px;margin:0 auto 16px;">
                     Our team is reviewing your application. You'll be notified once approved.
@@ -62,38 +76,35 @@
             </div>
         </div>
 
+        <!-- Rejected -->
         <div id="rejectedState" style="display:none;">
             <div class="lobbyCard" style="text-align:center;padding:32px 20px;">
-                <div style="font-size:48px;margin-bottom:12px;">❌</div>
+                <div style="font-size:52px;margin-bottom:12px;">❌</div>
                 <h2 style="font-size:20px;font-weight:800;color:#fff;margin:0 0 8px;">Application not approved</h2>
                 <p style="color:var(--text-muted);font-size:13px;line-height:1.6;max-width:420px;margin:0 auto 16px;">
-                    Your application was not approved. Contact support if you believe this is a mistake.
+                    Your affiliate application was not approved at this time. Contact support if you believe this is a mistake.
                 </p>
-                <div class="aff-status-pill" style="background:rgba(220,38,38,0.15);border-color:rgba(220,38,38,0.3);color:var(--red);">
-                    <i class="fa-solid fa-times-circle"></i> Rejected
-                </div>
+                <button class="aff-cta-btn" onclick="toggleChat()">
+                    <i class="fa-solid fa-headset"></i> Contact support
+                </button>
             </div>
         </div>
 
+        <!-- Active dashboard -->
         <div id="activeState" style="display:none;">
 
-            <!-- Hero with tier -->
+            <!-- Hero -->
             <div class="aff-hero">
-                <div class="aff-hero-left">
-                    <div class="aff-hero-greeting" id="heroGreeting">Welcome back</div>
-                    <div class="aff-tier-badge" id="tierBadge">
-                        <i class="fa-solid fa-medal"></i>
-                        <span id="tierName">Bronze</span>
-                        <span id="tierIcon">🥉</span>
+                <div class="aff-hero-greeting">
+                    <span id="heroGreeting">Welcome back</span>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:4px;font-weight:500;">
+                        Affiliate since <span id="heroJoined">—</span>
                     </div>
                 </div>
-                <div class="aff-hero-right">
-                    <div class="aff-tier-progress">
-                        <div class="aff-tier-progress-text" id="tierProgressText">— ৳ to Silver</div>
-                        <div class="aff-tier-progress-bar">
-                            <div class="aff-tier-progress-fill" id="tierProgressFill" style="width:0%"></div>
-                        </div>
-                    </div>
+                <div class="aff-hero-status">
+                    <span class="aff-status-pill" style="background:rgba(22,163,74,0.15);border-color:rgba(22,163,74,0.35);color:var(--green);">
+                        <i class="fa-solid fa-check-circle"></i> Active affiliate
+                    </span>
                 </div>
             </div>
 
@@ -109,7 +120,7 @@
                 </div>
                 <div class="aff-stat">
                     <div class="n" id="statAvailable" style="color:var(--green);">0 ৳</div>
-                    <div class="l">Available</div>
+                    <div class="l">Available to withdraw</div>
                 </div>
                 <div class="aff-stat">
                     <div class="n" id="statMonth">0 ৳</div>
@@ -117,85 +128,146 @@
                 </div>
             </div>
 
-            <!-- Primary referral link + QR -->
-            <div class="lobbyCard">
-                <h3><i class="fa-solid fa-star" style="color:var(--gold);"></i> Primary referral link</h3>
-                <div class="aff-ref-layout">
-                    <div class="aff-ref-left">
-                        <div class="aff-ref-code-box">
-                            <div class="lbl">Your primary code</div>
-                            <div class="code" id="refCode">—</div>
-                        </div>
-                        <div class="aff-ref-url-box">
-                            <label>Share this link</label>
-                            <div class="row">
-                                <input type="text" id="refUrl" readonly />
-                                <button onclick="copyRefLink('refUrl')" class="aff-copy-btn">
-                                    <i class="fa-solid fa-copy"></i> Copy
-                                </button>
+            <!-- Tabs -->
+            <div class="aff-tabs">
+                <button class="active" data-tab="codes" onclick="switchAffTab('codes')">
+                    <i class="fa-solid fa-tags"></i> Promo codes
+                </button>
+                <button data-tab="earnings" onclick="switchAffTab('earnings')">
+                    <i class="fa-solid fa-coins"></i> Earnings
+                </button>
+                <button data-tab="referrals" onclick="switchAffTab('referrals')">
+                    <i class="fa-solid fa-users"></i> Referrals
+                </button>
+                <button data-tab="withdraw" onclick="switchAffTab('withdraw')">
+                    <i class="fa-solid fa-money-bill-transfer"></i> Withdraw
+                </button>
+                <button data-tab="marketing" onclick="switchAffTab('marketing')">
+                    <i class="fa-solid fa-bullhorn"></i> Marketing
+                </button>
+            </div>
+
+            <!-- Tab: Promo codes -->
+            <div id="affTabCodes" class="aff-tab-pane active">
+                <div class="lobbyCard">
+                    <div class="aff-card-header">
+                        <h3><i class="fa-solid fa-tags"></i> Your promo codes</h3>
+                        <button class="aff-new-code-btn" onclick="openNewCodeModal()">
+                            <i class="fa-solid fa-plus"></i> New code
+                        </button>
+                    </div>
+                    <p class="hostNote" style="margin-bottom:12px;">
+                        Each code tracks signups and deposits. Share any code — everyone who signs up with it becomes your referral.
+                    </p>
+                    <div id="promoCodesList">
+                        <div class="emptyNote">Loading codes…</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Earnings -->
+            <div id="affTabEarnings" class="aff-tab-pane">
+                <div class="lobbyCard">
+                    <h3><i class="fa-solid fa-coins"></i> Commission history</h3>
+                    <div id="commissionList">
+                        <div class="emptyNote">No commissions yet.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Referrals -->
+            <div id="affTabReferrals" class="aff-tab-pane">
+                <div class="lobbyCard">
+                    <h3><i class="fa-solid fa-users"></i> Your referrals</h3>
+                    <div id="referralsList">
+                        <div class="emptyNote">No referrals yet.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Withdraw -->
+            <div id="affTabWithdraw" class="aff-tab-pane">
+                <div class="lobbyCard">
+                    <h3><i class="fa-solid fa-money-bill-transfer"></i> Withdraw earnings</h3>
+                    <div class="aff-withdraw-box">
+                        <div class="aff-withdraw-info">
+                            <div class="statRow">
+                                <span>Available balance</span>
+                                <strong id="availableForWithdraw" style="color:var(--green);">0 ৳</strong>
+                            </div>
+                            <div class="statRow">
+                                <span>Minimum withdrawal</span>
+                                <strong>500 ৳</strong>
+                            </div>
+                            <div class="statRow">
+                                <span>Payment method</span>
+                                <strong id="savedPaymentMethod">—</strong>
                             </div>
                         </div>
-                        <div class="aff-share-row">
-                            <button class="aff-share-btn whatsapp" onclick="shareWhatsApp('refUrl')">
-                                <i class="fa-brands fa-whatsapp"></i> WhatsApp
-                            </button>
-                            <button class="aff-share-btn telegram" onclick="shareTelegram('refUrl')">
-                                <i class="fa-brands fa-telegram"></i> Telegram
-                            </button>
-                            <button class="aff-share-btn" onclick="shareNative('refUrl')">
-                                <i class="fa-solid fa-share-nodes"></i> More
-                            </button>
-                        </div>
-                    </div>
-                    <div class="aff-ref-right">
-                        <div class="aff-qr-label">Scan to sign up</div>
-                        <div class="aff-qr-box" id="refQR"></div>
+                        <button id="withdrawBtn" class="aff-cta-btn" onclick="openWithdrawModal()">
+                            <i class="fa-solid fa-arrow-up-from-bracket"></i> Request withdrawal
+                        </button>
+                        <button class="aff-cta-btn secondary" onclick="openHistoryModal()">
+                            <i class="fa-solid fa-clock-rotate-left"></i> Withdrawal history
+                        </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Promo codes -->
-            <div class="lobbyCard">
-                <div class="aff-promo-header">
-                    <h3 style="margin:0;"><i class="fa-solid fa-tags"></i> Your promo codes <span class="aff-promo-count" id="promoCount">0</span></h3>
-                    <button class="btn-refresh" onclick="openPromoModal()" style="padding:7px 14px;">
-                        <i class="fa-solid fa-plus"></i> New code
-                    </button>
-                </div>
-                <div class="hostNote" style="margin-bottom:12px;">
-                    Create up to 10 unique codes to track different campaigns (Instagram, TikTok, etc.).
-                </div>
-                <div id="promoCodeList">
-                    <div class="emptyNote">Loading codes…</div>
-                </div>
-            </div>
-
-            <!-- Withdraw -->
-            <div class="lobbyCard">
-                <h3><i class="fa-solid fa-hand-holding-usd"></i> Withdraw earnings</h3>
-                <div class="aff-withdraw-box">
-                    <div class="aff-withdraw-info">
-                        <div class="statRow"><span>Available balance</span><strong id="availableForWithdraw" style="color:var(--green);">0 ৳</strong></div>
-                        <div class="statRow"><span>Minimum withdrawal</span><strong>500 ৳</strong></div>
-                        <div class="statRow"><span>Payment method</span><strong id="savedPaymentMethod">—</strong></div>
+            <!-- Tab: Marketing -->
+            <div id="affTabMarketing" class="aff-tab-pane">
+                <div class="lobbyCard">
+                    <h3><i class="fa-solid fa-bullhorn"></i> Marketing kit</h3>
+                    <p class="hostNote" style="margin-bottom:12px;">
+                        Copy these templates and share them with your audience.
+                    </p>
+                    <div class="aff-template">
+                        <div class="tpl-label">WhatsApp / Telegram message</div>
+                        <div class="tpl-body" id="tplWhatsapp"></div>
+                        <button class="aff-copy-btn" onclick="copyTemplate('tplWhatsapp')">
+                            <i class="fa-solid fa-copy"></i> Copy
+                        </button>
                     </div>
-                    <button id="withdrawBtn" class="aff-cta-btn" onclick="openWithdrawModal()">
-                        <i class="fa-solid fa-arrow-up-from-bracket"></i> Request withdrawal
-                    </button>
-                    <button class="aff-cta-btn secondary" onclick="openHistoryModal()" style="margin-top:8px;">
-                        <i class="fa-solid fa-clock-rotate-left"></i> Withdrawal history
-                    </button>
+                    <div class="aff-template">
+                        <div class="tpl-label">Facebook post</div>
+                        <div class="tpl-body" id="tplFacebook"></div>
+                        <button class="aff-copy-btn" onclick="copyTemplate('tplFacebook')">
+                            <i class="fa-solid fa-copy"></i> Copy
+                        </button>
+                    </div>
+                    <div class="aff-template">
+                        <div class="tpl-label">SMS / direct message</div>
+                        <div class="tpl-body" id="tplSms"></div>
+                        <button class="aff-copy-btn" onclick="copyTemplate('tplSms')">
+                            <i class="fa-solid fa-copy"></i> Copy
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Commission history -->
-            <div class="lobbyCard">
-                <h3><i class="fa-solid fa-list"></i> Commission history</h3>
-                <div id="commissionList">
-                    <div class="emptyNote">No commissions yet.</div>
-                </div>
-            </div>
+        </div>
+    </div>
 
+    <!-- New code modal -->
+    <div class="modalOverlay" id="newCodeModal">
+        <div class="modalBox">
+            <h3><i class="fa-solid fa-plus"></i> Create promo code</h3>
+            <div class="hostNote" style="margin-bottom:12px;">
+                Pick a memorable code — like your name or a word. Letters and numbers only, 3–20 chars.
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+                <label>Code</label>
+                <input type="text" id="newCodeValue" maxlength="20" placeholder="e.g. RAHIM2026" style="text-transform:uppercase;font-weight:800;letter-spacing:2px;text-align:center;font-size:16px;" oninput="this.value=this.value.toUpperCase(); checkNewCode(this.value)" />
+                <div id="newCodeStatus" style="font-size:11px;margin-top:4px;min-height:16px;"></div>
+            </div>
+            <div class="field">
+                <label>Label (optional)</label>
+                <input type="text" id="newCodeLabel" maxlength="40" placeholder="e.g. Facebook campaign" />
+            </div>
+            <div class="modalActions">
+                <button class="betBtn cancel" onclick="closeModal('newCodeModal')">Cancel</button>
+                <button class="betBtn" id="newCodeSubmitBtn" onclick="submitNewCode()">Create code</button>
+            </div>
         </div>
     </div>
 
@@ -226,35 +298,24 @@
         </div>
     </div>
 
-    <!-- Create promo code modal -->
-    <div class="modalOverlay" id="promoModal">
-        <div class="modalBox">
-            <h3><i class="fa-solid fa-tags"></i> Create promo code</h3>
-            <div class="hostNote" style="margin-bottom:14px;">
-                Create a custom code so you can track which campaigns perform best.
-                Code must be 4-12 uppercase letters and numbers.
-            </div>
-            <div class="field">
-                <label>Code (uppercase, no spaces)</label>
-                <input type="text" id="promoCodeInput" placeholder="INSTA2024" maxlength="12" style="width:100%;padding:11px 14px;background:var(--bg-input);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:15px;font-weight:800;letter-spacing:2px;text-transform:uppercase;" />
-            </div>
-            <div class="field">
-                <label>Label (what's this code for?)</label>
-                <input type="text" id="promoLabelInput" placeholder="Instagram campaign" maxlength="40" style="width:100%;padding:11px 14px;background:var(--bg-input);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:14px;" />
-            </div>
-            <div class="modalActions">
-                <button class="betBtn cancel" onclick="closeModal('promoModal')">Cancel</button>
-                <button class="betBtn" id="promoCreateBtn" onclick="submitPromoCode()">Create code</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Withdrawal history modal -->
+    <!-- History modal -->
     <div class="modalOverlay" id="historyModal">
         <div class="modalBox">
             <h3><i class="fa-solid fa-clock-rotate-left"></i> Withdrawal history</h3>
-            <div id="withdrawHistoryList"><div class="emptyNote">Loading…</div></div>
+            <div id="withdrawHistoryList"></div>
             <button class="closeModal" onclick="closeModal('historyModal')">Close</button>
+        </div>
+    </div>
+
+    <!-- Confirm modal -->
+    <div class="modalOverlay" id="confirmModal">
+        <div class="modalBox">
+            <h3 id="confirmTitle">Confirm</h3>
+            <p id="confirmMessage" style="color:var(--text-muted);line-height:1.6;margin-bottom:14px;"></p>
+            <div class="modalActions">
+                <button class="betBtn cancel" onclick="closeModal('confirmModal')">Cancel</button>
+                <button class="betBtn" id="confirmOkBtn" onclick="confirmAction()">Confirm</button>
+            </div>
         </div>
     </div>
 
@@ -275,14 +336,4 @@
         </div>
         <button class="chat-toggle" id="chatToggle" onclick="toggleChat()">
             <i class="fa-solid fa-comment-dots"></i>
-        </button>
-    </div>
-
-    <div class="toast" id="toast"></div>
-
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
-    <script src="/js/affiliate-dashboard.js"></script>
-</body>
-</html>
+        </button
