@@ -1,3 +1,4 @@
+
 [build]
   publish = "public"
   functions = "api"
@@ -7,29 +8,94 @@
   node_bundler = "esbuild"
 
 # ============================================================
-#   SCHEDULED FUNCTIONS
+# SCHEDULED FUNCTIONS
 # ============================================================
+
 [functions."lottery-draw"]
   schedule = "* * * * *"
 
+
 # ============================================================
-#   API REDIRECTS — must come FIRST
-#   All /api/* requests go to /.netlify/functions/*
-#   Works on BOTH bdwin777.site and partners.bdwin777.site
+# API REDIRECTS — KEEP FIRST
+# Works on the main, admin and partner domains.
 # ============================================================
+
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200
   force = true
 
+
 # ============================================================
-#   PARTNER SUBDOMAIN — partners.bdwin777.site
-#   Host-specific rules: only fire when the request comes
-#   from the partner subdomain. Main domain is unaffected.
+# ADMIN SUBDOMAIN — admin.bdwin777.site
+# Root opens public/admin.html
 # ============================================================
+
+[[redirects]]
+  from = "https://admin.bdwin777.site/"
+  to = "/admin.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "http://admin.bdwin777.site/"
+  to = "/admin.html"
+  status = 200
+  force = true
+
+# Admin subdomain must not expose partner pages.
+
+[[redirects]]
+  from = "https://admin.bdwin777.site/partners"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://admin.bdwin777.site/partners/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://admin.bdwin777.site/partners"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://admin.bdwin777.site/partners/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+# Unknown admin-subdomain paths.
+# Non-forced so real CSS, JS and image files can still load.
+
+[[redirects]]
+  from = "https://admin.bdwin777.site/*"
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "http://admin.bdwin777.site/*"
+  to = "/404.html"
+  status = 404
+
+
+# ============================================================
+# PARTNER SUBDOMAIN — partners.bdwin777.site
+# ============================================================
+
 [[redirects]]
   from = "https://partners.bdwin777.site/"
+  to = "/partners/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "http://partners.bdwin777.site/"
   to = "/partners/index.html"
   status = 200
   force = true
@@ -41,7 +107,19 @@
   force = true
 
 [[redirects]]
+  from = "http://partners.bdwin777.site/register"
+  to = "/partners/register.html"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "https://partners.bdwin777.site/login"
+  to = "/partners/login.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "http://partners.bdwin777.site/login"
   to = "/partners/login.html"
   status = 200
   force = true
@@ -52,18 +130,76 @@
   status = 200
   force = true
 
-# Catch-all for partner subdomain — unknown paths → partner landing
+[[redirects]]
+  from = "http://partners.bdwin777.site/dashboard"
+  to = "/partners/dashboard.html"
+  status = 200
+  force = true
+
+# Partner subdomain must not expose the admin page.
+
+[[redirects]]
+  from = "https://partners.bdwin777.site/admin"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://partners.bdwin777.site/admin/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://partners.bdwin777.site/admin.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://partners.bdwin777.site/admin"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://partners.bdwin777.site/admin/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://partners.bdwin777.site/admin.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+# Unknown partner-subdomain paths.
+# Non-forced so partner CSS, JS and images still load.
+
 [[redirects]]
   from = "https://partners.bdwin777.site/*"
-  to = "/partners/index.html"
-  status = 200
+  to = "/404.html"
+  status = 404
+
+[[redirects]]
+  from = "http://partners.bdwin777.site/*"
+  to = "/404.html"
+  status = 404
+
 
 # ============================================================
-#   MAIN SITE — root redirect to /en
-#   Apex + www both redirect; canonical homepage lives at /en
+# MAIN DOMAIN — ROOT REDIRECT TO /en
 # ============================================================
+
 [[redirects]]
   from = "https://bdwin777.site/"
+  to = "/en"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://bdwin777.site/"
   to = "/en"
   status = 301
   force = true
@@ -74,9 +210,304 @@
   status = 301
   force = true
 
+[[redirects]]
+  from = "http://www.bdwin777.site/"
+  to = "/en"
+  status = 301
+  force = true
+
+
 # ============================================================
-#   MAIN SITE — specific routes
+# MAIN DOMAIN — BLOCK OLD ADMIN AND AFFILIATE URLS
+# These rules must be BEFORE the SPA fallback.
 # ============================================================
+
+# ADMIN — HTTPS
+
+[[redirects]]
+  from = "https://bdwin777.site/admin"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://bdwin777.site/admin/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://bdwin777.site/admin/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://bdwin777.site/admin.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/admin"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/admin/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/admin/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/admin.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+
+# ADMIN — HTTP
+
+[[redirects]]
+  from = "http://bdwin777.site/admin"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://bdwin777.site/admin/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://bdwin777.site/admin/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://bdwin777.site/admin.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/admin"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/admin/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/admin/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/admin.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+
+# AFFILIATE — HTTPS
+
+[[redirects]]
+  from = "https://bdwin777.site/affiliate"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://bdwin777.site/affiliate/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://bdwin777.site/affiliate/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://bdwin777.site/affiliate-register"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/affiliate"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/affiliate/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/affiliate/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/affiliate-register"
+  to = "/404.html"
+  status = 404
+  force = true
+
+
+# AFFILIATE — HTTP
+
+[[redirects]]
+  from = "http://bdwin777.site/affiliate"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://bdwin777.site/affiliate/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://bdwin777.site/affiliate/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://bdwin777.site/affiliate-register"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/affiliate"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/affiliate/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/affiliate/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/affiliate-register"
+  to = "/404.html"
+  status = 404
+  force = true
+
+
+# OLD PARTNER PATHS — HTTPS
+
+[[redirects]]
+  from = "https://bdwin777.site/partners"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://bdwin777.site/partners/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://bdwin777.site/partners/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/partners"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/partners/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "https://www.bdwin777.site/partners/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+
+# OLD PARTNER PATHS — HTTP
+
+[[redirects]]
+  from = "http://bdwin777.site/partners"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://bdwin777.site/partners/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://bdwin777.site/partners/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/partners"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/partners/"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "http://www.bdwin777.site/partners/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+
+# ============================================================
+# MAIN SITE — NORMAL ROUTES
+# ============================================================
+
 [[redirects]]
   from = "/en"
   to = "/index.html"
@@ -102,12 +533,6 @@
   force = true
 
 [[redirects]]
-  from = "/admin"
-  to = "/admin.html"
-  status = 200
-  force = true
-
-[[redirects]]
   from = "/sportsbook"
   to = "/sportsbook.html"
   status = 200
@@ -119,7 +544,12 @@
   status = 200
   force = true
 
-# Lottery section
+
+# ============================================================
+# LOTTERY — DO NOT ADD A /lottery/* REDIRECT
+# That would hijack lottery.css and lottery.js.
+# ============================================================
+
 [[redirects]]
   from = "/lottery"
   to = "/lottery/index.html"
@@ -132,62 +562,12 @@
   status = 200
   force = true
 
-# ============================================================
-#   LEGACY AFFILIATE ROUTES — 301 to partner subdomain
-#   Old bookmarks still work, just land on the new location
-# ============================================================
-[[redirects]]
-  from = "/affiliate-register"
-  to = "https://partners.bdwin777.site/register"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/affiliate"
-  to = "https://partners.bdwin777.site/dashboard"
-  status = 301
-  force = true
 
 # ============================================================
-#   PARTNER PATH FALLBACKS — for local testing without subdomain
-#   bdwin777.site/partners/register → same as partners.bdwin777.site/register
-#   Useful on deploy previews where the subdomain doesn't exist yet
+# MAIN DOMAIN — SPA FALLBACKS
+# KEEP THESE LAST.
 # ============================================================
-[[redirects]]
-  from = "/partners"
-  to = "/partners/index.html"
-  status = 200
-  force = true
 
-[[redirects]]
-  from = "/partners/"
-  to = "/partners/index.html"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/partners/register"
-  to = "/partners/register.html"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/partners/login"
-  to = "/partners/login.html"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/partners/dashboard"
-  to = "/partners/dashboard.html"
-  status = 200
-  force = true
-
-# ============================================================
-#   SPA FALLBACK — LAST
-#   Main domain: unknown paths → main homepage
-#   Global: safety net for deploy previews / .netlify.app URLs
-# ============================================================
 [[redirects]]
   from = "https://bdwin777.site/*"
   to = "/index.html"
@@ -198,7 +578,17 @@
   to = "/index.html"
   status = 200
 
-# Global safety net (deploy previews, .netlify.app URL, future custom domains)
+[[redirects]]
+  from = "http://bdwin777.site/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "http://www.bdwin777.site/*"
+  to = "/index.html"
+  status = 200
+
+# Global safety net for Netlify previews and other assigned domains.
 [[redirects]]
   from = "/*"
   to = "/index.html"
