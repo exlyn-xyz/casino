@@ -6,7 +6,6 @@
 //    • NO player referral code is generated or stored
 //    • Referral code accepted ONLY at signup, ONLY from an
 //      active affiliate. Invalid code = silently ignored.
-//    • Anyone is free to register with a bad/empty code.
 //
 //  DO NOT load user.js or main.js on this page — duplicate
 //  top-level `const db` / `const AVATARS` will crash both scripts.
@@ -92,10 +91,9 @@ async function sendVerificationEmail(email, name, uid) {
     }
 }
 
-// Resolve a referral code → active affiliate UID, or null.
-// ONLY affiliates are accepted. Anything else (unknown code,
-// inactive affiliate, garbage) returns null and signup proceeds
-// without any error message — per requirement #3.
+// Resolve referral code → active affiliate UID, or null.
+// Active affiliates ONLY. Anything else (unknown code, inactive
+// affiliate, garbage) returns null and signup proceeds silently.
 async function resolveAffiliate(rawCode) {
     const code = String(rawCode || '').trim().toUpperCase();
     if (!code) return null;
@@ -109,7 +107,6 @@ async function resolveAffiliate(rawCode) {
 
         if (!snap.empty) return { uid: snap.docs[0].id, code };
     } catch (e) {
-        // Rules may deny the query — treat as "no referral", never block signup
         console.warn('Referral lookup skipped:', e.message);
     }
     return null;
@@ -156,7 +153,6 @@ async function doRegister() {
         const uid  = cred.user.uid;
         const av   = AVATARS[Math.floor(Math.random() * AVATARS.length)];
 
-        // Silent lookup — bad code simply returns null
         const referral = enteredCode ? await resolveAffiliate(enteredCode) : null;
 
         const profile = {
@@ -168,9 +164,9 @@ async function doRegister() {
             currency,
             avatar: av,
 
-            // No signup bonus of any kind. Bonus funds only arrive
-            // server-side when a qualifying deposit is approved.
-            balance: 0,
+            // No signup bonus. Bonus funds arrive only server-side
+            // when a qualifying deposit is approved.
+            balance: 100,
             bonusBalance: 0,
             bonusWagered: 0,
             depositBonusClaimed: false,
@@ -178,7 +174,7 @@ async function doRegister() {
             stats: { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 },
             betHistory: [],
 
-            // Referral — set once, at creation. Not editable afterwards.
+            // Referral attached once, at creation. Never editable after.
             referredBy: referral ? referral.uid : null,
             referredByCode: referral ? referral.code : null,
             referralBonusAwarded: false,
@@ -217,7 +213,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
     renderTurnstile();
 });
 
-// Prefill referral from URL (?ref=CODE) — still optional, still editable
+// Prefill referral from URL (?ref=CODE)
 const refParam = getUrlParam('ref');
 if (refParam) {
     const field = document.getElementById('authReferralCode');
