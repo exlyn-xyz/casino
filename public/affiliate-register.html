@@ -11,137 +11,120 @@
 <body>
     <div class="wrap">
 
-        <!-- Header -->
-        <div class="aff-topbar">
+        <!-- Topbar -->
+        <div class="topbar">
             <div class="brand" onclick="location.href='/'">
                 <img class="brandLogo" src="/logo.png" alt="BD win777" />
-                <span style="font-weight:800;font-size:15px;">BD win777 <span style="color:var(--gold);">· Affiliate</span></span>
+                <span style="font-weight:800;font-size:15px;">BD win777</span>
             </div>
-            <div class="aff-topbar-actions">
-                <button class="iconBtn" onclick="location.href='/affiliate-dashboard.html'">
-                    <i class="fa-solid fa-arrow-left"></i> Dashboard
+            <div class="topRight">
+                <button class="iconBtn" title="Back to home" onclick="location.href='/'"><i class="fa-solid fa-house"></i></button>
+                <div class="whoami" onclick="location.href='/'">
+                    <div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div>
+                    <span id="whoName">Guest</span>
+                </div>
+                <div class="bdtBadge" id="balance">0.00 ৳</div>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div id="content" style="display:none;">
+
+            <!-- Already an affiliate -->
+            <div id="alreadyAffiliate" class="lobbyCard" style="display:none;text-align:center;">
+                <div style="font-size:56px;margin-bottom:12px;">🎉</div>
+                <h2 style="margin:0 0 8px;">You're already an affiliate!</h2>
+                <p style="color:var(--text-muted);margin:0 0 20px;">
+                    <span id="alreadyStatus"></span>
+                </p>
+                <button class="betBtn" style="max-width:280px;margin:0 auto;" onclick="location.href='/affiliate-dashboard'">
+                    Go to dashboard →
+                </button>
+            </div>
+
+            <!-- Application form -->
+            <div id="applicationForm" style="display:none;">
+                <div class="affiliate-hero">
+                    <div class="hero-badge"><i class="fa-solid fa-handshake"></i> Affiliate Program</div>
+                    <h1>Earn money sharing BD win777</h1>
+                    <p>Get paid commission every time someone you refer makes a deposit. Track everything in real time.</p>
+                </div>
+
+                <div class="stats-grid" style="margin-bottom:16px;">
+                    <div class="stat-card">
+                        <div class="number" id="firstCommissionRate">50%</div>
+                        <div class="label">First deposit</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number" id="recurringCommissionRate">20%</div>
+                        <div class="label">Recurring deposits</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="number">∞</div>
+                        <div class="label">Earnings cap</div>
+                    </div>
+                </div>
+
+                <div class="lobbyCard">
+                    <h3>Apply to become an affiliate</h3>
+                    <div class="hostNote" style="margin-bottom:14px;">
+                        Once approved, you'll receive a unique referral link and can start earning immediately.
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="field">
+                            <label>Display name</label>
+                            <input type="text" id="affName" placeholder="How you'd like to be seen" />
+                        </div>
+                        <div class="field">
+                            <label>Email</label>
+                            <input type="email" id="affEmail" disabled />
+                        </div>
+                        <div class="field">
+                            <label>Phone / WhatsApp (optional)</label>
+                            <input type="text" id="affPhone" placeholder="+880..." />
+                        </div>
+                        <div class="field">
+                            <label>Website or social handle (optional)</label>
+                            <input type="text" id="affSocial" placeholder="@yourchannel or https://..." />
+                        </div>
+                        <div class="field" style="grid-column:1/-1;">
+                            <label>How will you promote us?</label>
+                            <textarea id="affPromo" rows="3" placeholder="e.g. Facebook group with 5k members, TikTok videos, WhatsApp group..."></textarea>
+                        </div>
+                    </div>
+
+                    <button class="authSubmitBtn" id="applyBtn" onclick="applyAffiliate()" style="margin-top:16px;">
+                        <i class="fa-solid fa-paper-plane"></i> Submit application
+                    </button>
+
+                    <div class="hostNote" style="margin-top:14px;text-align:center;">
+                        Applications are reviewed within 24 hours. You'll be notified by email.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending / rejected info -->
+            <div id="statusCard" class="lobbyCard" style="display:none;text-align:center;">
+                <div id="statusIcon" style="font-size:56px;margin-bottom:12px;">⏳</div>
+                <h2 id="statusTitle" style="margin:0 0 8px;">Application pending</h2>
+                <p id="statusBody" style="color:var(--text-muted);margin:0 0 20px;line-height:1.6;"></p>
+                <button class="betBtn cancel" style="max-width:280px;margin:0 auto;" onclick="location.href='/'">
+                    Back to home
                 </button>
             </div>
         </div>
 
-        <!-- Loading -->
-        <div id="loadingState" class="lobbyCard" style="text-align:center;padding:40px 20px;">
-            <i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--gold);margin-bottom:12px;"></i>
-            <div style="color:var(--text-muted);">Checking your status…</div>
-        </div>
-
-        <!-- Redirect notice -->
-        <div id="redirectNotice" class="lobbyCard" style="display:none;text-align:center;padding:32px 20px;">
-            <div style="font-size:48px;margin-bottom:12px;">→</div>
-            <h2 style="font-size:18px;font-weight:800;color:#fff;margin:0 0 8px;">You already have an affiliate account</h2>
-            <p style="color:var(--text-muted);font-size:13px;margin:0 0 16px;">Redirecting you to your dashboard…</p>
-            <button class="aff-cta-btn" onclick="location.href='/affiliate-dashboard.html'">Go to dashboard</button>
-        </div>
-
-        <!-- Email verification required -->
-        <div id="emailVerifyRequired" class="lobbyCard" style="display:none;text-align:center;padding:32px 20px;">
-            <div style="font-size:48px;margin-bottom:12px;">📧</div>
-            <h2 style="font-size:18px;font-weight:800;color:#fff;margin:0 0 8px;">Verify your email first</h2>
-            <p style="color:var(--text-muted);font-size:13px;margin:0 0 16px;line-height:1.6;">
-                Please verify your email before applying to become an affiliate. This helps us prevent fraud.
-            </p>
-            <button class="aff-cta-btn" onclick="location.href='/'">
-                <i class="fa-solid fa-arrow-left"></i> Back to home
+        <!-- Not logged in -->
+        <div id="notLoggedIn" class="lobbyCard" style="display:none;text-align:center;">
+            <div style="font-size:56px;margin-bottom:12px;">🔒</div>
+            <h2 style="margin:0 0 12px;">Please log in</h2>
+            <p style="color:var(--text-muted);margin:0 0 20px;">You need to be logged in to apply for the affiliate program.</p>
+            <button class="betBtn" style="max-width:280px;margin:0 auto;" onclick="location.href='/'">
+                Go to login
             </button>
         </div>
 
-        <!-- Register form -->
-        <div id="registerForm" style="display:none;">
-            <div class="lobbyCard" style="padding:0;">
-                <div class="aff-register-head">
-                    <div class="logo-circle"><i class="fa-solid fa-handshake"></i></div>
-                    <h2>Become an affiliate</h2>
-                    <p>Earn commission on every deposit your referrals make.</p>
-                </div>
-
-                <div class="aff-register-body">
-                    <div class="aff-register-benefits">
-                        <div class="benefit-item">
-                            <i class="fa-solid fa-percent"></i>
-                            <div>
-                                <div class="b-title">50% first deposit commission</div>
-                                <div class="b-sub">Earn on your referred user's first deposit</div>
-                            </div>
-                        </div>
-                        <div class="benefit-item">
-                            <i class="fa-solid fa-repeat"></i>
-                            <div>
-                                <div class="b-title">20% recurring commission</div>
-                                <div class="b-sub">Keep earning on every future deposit they make</div>
-                            </div>
-                        </div>
-                        <div class="benefit-item">
-                            <i class="fa-solid fa-chart-line"></i>
-                            <div>
-                                <div class="b-title">Real-time dashboard</div>
-                                <div class="b-sub">Track referrals, earnings, and withdrawals</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="authGrid" style="margin-top:16px;">
-                        <div class="authField">
-                            <label>Full name</label>
-                            <div class="inputWrap">
-                                <i class="fld-icon fa-solid fa-user"></i>
-                                <input id="regName" placeholder="Your name (shown to admin)" />
-                            </div>
-                        </div>
-                        <div class="authField">
-                            <label>Email (locked)</label>
-                            <div class="inputWrap">
-                                <i class="fld-icon fa-solid fa-envelope"></i>
-                                <input id="regEmail" type="email" disabled style="opacity:0.7;" />
-                            </div>
-                        </div>
-                        <div class="authField">
-                            <label>Payment method</label>
-                            <div class="inputWrap">
-                                <select id="regMethod">
-                                    <option value="Bkash">Bkash</option>
-                                    <option value="Nagad">Nagad</option>
-                                    <option value="Rocket">Rocket</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="authField">
-                            <label>Payment number (11 digits)</label>
-                            <div class="inputWrap">
-                                <i class="fld-icon fa-solid fa-mobile-screen"></i>
-                                <input id="regNumber" type="text" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="authField" style="margin-top:12px;">
-                        <label>Message (optional)</label>
-                        <div class="inputWrap">
-                            <i class="fld-icon fa-solid fa-comment"></i>
-                            <input id="regMessage" placeholder="Tell us about your audience (optional)" />
-                        </div>
-                    </div>
-
-                    <div class="aff-register-terms">
-                        <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:12px;color:var(--text-muted);line-height:1.6;">
-                            <input type="checkbox" id="regTerms" style="margin-top:3px;accent-color:var(--gold);width:16px;height:16px;" />
-                            <span>I understand that affiliate commission is paid only on verified deposits from users who signed up with my referral link. Fraudulent referrals will be removed and my account may be terminated.</span>
-                        </label>
-                    </div>
-
-                    <button id="regSubmitBtn" class="authSubmitBtn" onclick="submitApplication()" style="margin-top:16px;">
-                        <i class="fa-solid fa-paper-plane"></i> Submit application
-                    </button>
-                    <div class="authFootNote">
-                        Our team reviews applications within a few hours. You'll be notified when approved.
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <div class="toast" id="toast"></div>
