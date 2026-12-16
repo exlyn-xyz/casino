@@ -434,28 +434,62 @@ function adminExtRenderCryptoForm(methods) {
     const wrap = document.getElementById('cryptoMethodsForm');
     if (!wrap) return;
 
+    const badgeLetter = { btc: '₿', eth: 'Ξ', usdt_trc20: '₮', usdt_erc20: '₮' };
+    const badgeClass  = { btc: 'btc', eth: 'eth', usdt_trc20: 'usdt', usdt_erc20: 'usdt' };
+
     wrap.innerHTML = `
-        <div class="setting-row" style="margin-bottom:12px;">
+        <div class="setting-row" style="margin-bottom:6px;">
             <span>Enable crypto deposits &amp; withdrawals</span>
             <div class="toggle ${methods.enabled ? 'on' : ''}" id="cryptoEnabledToggle"
                  onclick="this.classList.toggle('on')"><div class="knob"></div></div>
         </div>
-    ` + Object.entries(CRYPTO_CURRENCIES).map(([key, def]) => {
-        const m = methods[key] || {};
-        return `
-            <div class="pmRow" style="margin-bottom:10px;display:grid;grid-template-columns:auto 130px 1fr 80px 80px;gap:8px;align-items:center;">
-                <input type="checkbox" id="cmEnabled-${key}" ${m.enabled !== false ? 'checked' : ''}>
-                <strong style="font-size:12px;">${def.name} (${def.network})</strong>
-                <input type="text" id="cmAddress-${key}" placeholder="Your receive address" value="${m.address || ''}" style="font-family:monospace;font-size:12px;" />
-                <input type="number" id="cmMin-${key}" placeholder="Min" value="${m.min ?? 500}" step="100" />
-                <input type="number" id="cmMax-${key}" placeholder="Max" value="${m.max ?? 500000}" step="1000" />
-            </div>`;
-    }).join('') + `
-        <button class="save-btn" onclick="adminExtSaveCryptoMethods()" style="margin-top:12px;"><i class="fas fa-save"></i> Save crypto settings</button>
-        <span id="cryptoMethodsStatus" style="margin-left:10px;font-size:12px;"></span>
+        <div class="crypto-list">
+            ${Object.entries(CRYPTO_CURRENCIES).map(([key, def]) => {
+                const m = methods[key] || {};
+                const enabled = m.enabled !== false;
+                return `
+                    <div class="crypto-row ${enabled ? '' : 'disabled'}" data-coin="${key}">
+                        <div class="crypto-row-header">
+                            <div class="crypto-coin">
+                                <span class="crypto-coin-badge ${badgeClass[key]}">${badgeLetter[key] || def.name.charAt(0)}</span>
+                                <div class="crypto-coin-name">
+                                    <strong>${def.name}</strong>
+                                    <span>${def.network} network</span>
+                                </div>
+                            </div>
+                            <label class="crypto-enabled-label">
+                                <input type="checkbox" id="cmEnabled-${key}" ${enabled ? 'checked' : ''}
+                                       onchange="this.closest('.crypto-row').classList.toggle('disabled', !this.checked)">
+                                Enabled
+                            </label>
+                        </div>
+                        <div class="crypto-fields">
+                            <div class="crypto-field">
+                                <label>Receive address</label>
+                                <input type="text" class="mono" id="cmAddress-${key}"
+                                       placeholder="Paste your ${def.name} (${def.network}) address"
+                                       value="${esc(m.address || '')}" spellcheck="false" autocomplete="off">
+                            </div>
+                            <div class="crypto-field">
+                                <label>Min (৳)</label>
+                                <input type="number" id="cmMin-${key}" value="${m.min ?? 500}" step="100" min="0">
+                            </div>
+                            <div class="crypto-field">
+                                <label>Max (৳)</label>
+                                <input type="number" id="cmMax-${key}" value="${m.max ?? 500000}" step="1000" min="0">
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('')}
+        </div>
+        <div class="crypto-actions">
+            <button class="save-btn" onclick="adminExtSaveCryptoMethods()">
+                <i class="fas fa-save"></i> Save crypto settings
+            </button>
+            <span id="cryptoMethodsStatus" class="crypto-status"></span>
+        </div>
     `;
 }
-
 async function adminExtSaveCryptoMethods() {
     const payload = {
         enabled: document.getElementById('cryptoEnabledToggle')?.classList.contains('on') || false,
