@@ -277,6 +277,31 @@ firebase.auth().onAuthStateChanged(async (user) => {
     renderTurnstile();
 });
 
+async function trackAffiliateLanding() {
+    const code = getUrlParam('ref').trim().toUpperCase();
+    if (!code) return;
+
+    let visitorId = localStorage.getItem('affiliateVisitorId');
+    if (!visitorId) {
+        visitorId = crypto.randomUUID
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        localStorage.setItem('affiliateVisitorId', visitorId);
+    }
+
+    fetch('/api/affiliate-portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            action: 'trackClick',
+            code,
+            visitorId,
+            campaignId: getUrlParam('campaign')
+        })
+    }).catch(() => {});
+}
+
+
 // Prefill referral from URL (?ref=CODE)
 const refParam = getUrlParam('ref');
 if (refParam) {
@@ -285,3 +310,5 @@ if (refParam) {
 }
 
 console.log('📝 Register page loaded (no welcome bonus, affiliate-only referral, dual-role allowed)');
+
+trackAffiliateLanding();
