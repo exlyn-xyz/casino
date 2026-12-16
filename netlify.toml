@@ -1,65 +1,31 @@
-[build]
-  publish = "public"
-  functions = "api"
+# API works on both domains
+curl -I -X POST https://bdwin777.site/api/verify-captcha
+curl -I -X POST https://partners.bdwin777.site/api/verify-captcha
 
-[[redirects]]
-  from = "/admin"
-  to = "/admin.html"
-  status = 200
+# Main root → /en
+curl -I https://bdwin777.site/
+# Expect: 301, Location: /en
 
-[[redirects]]
-  from = "/sportsbook"
-  to = "/sportsbook.html"
-  status = 200
+# /en serves homepage
+curl -I https://bdwin777.site/en
+# Expect: 200
 
-[[redirects]]
-  from = "/affiliate-register"
-  to = "/affiliate-register.html"
-  status = 200
+# Player auth
+curl -I https://bdwin777.site/login
+curl -I https://bdwin777.site/register
 
-[[redirects]]
-  from = "/affiliate"
-  to = "/affiliate-dashboard.html"
-  status = 200
+# Partner subdomain
+curl -I https://partners.bdwin777.site/
+curl -I https://partners.bdwin777.site/register
+curl -I https://partners.bdwin777.site/login
+curl -I https://partners.bdwin777.site/dashboard
 
-[[redirects]]
-  from = "/download"
-  to = "/download.html"
-  status = 200
+# Legacy affiliate URLs redirect
+curl -I https://bdwin777.site/affiliate
+# Expect: 301, Location: https://partners.bdwin777.site/dashboard
 
-# API redirects (flat)
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/:splat"
-  status = 200
-  force = true
+# Path fallback (for preview deploys)
+curl -I https://bdwin777.site/partners/register
 
-
-
-[functions]
-  directory = "api"
-  node_bundler = "esbuild"
-
-# Explicitly register the schedule — do not rely on self-declared config alone
-[functions."lottery-draw"]
-  schedule = "* * * * *"
-
-# Also expose it as a normal callable endpoint at /api/lottery-draw
-[[redirects]]
-  from = "/api/lottery-draw"
-  to = "/.netlify/functions/lottery-draw"
-  status = 200
-  force = true
-
-  
-  [[redirects]]
-  from = "/api/affiliate-withdrawals-history"
-  to = "/.netlify/functions/affiliate-withdrawals-history"
-  status = 200
-  force = true
-
-# SPA fallback
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# Scheduled function still registered
+# Netlify Dashboard → Functions → lottery-draw → "Scheduled" tag
