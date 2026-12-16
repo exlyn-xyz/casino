@@ -236,15 +236,106 @@ function notificationsPage() {
             : '<div class="empty">No notifications.</div>'}</section>`;
 }
 
+function affiliateMaterialEmbed(material) {
+    let url;
+
+    try {
+        url = new URL(String(material.url || ''));
+        if (url.protocol !== 'https:') return '';
+    } catch (_) {
+        return '';
+    }
+
+    const safeUrl = esc(url.href);
+    const type = String(material.type || '').toLowerCase();
+
+    // Images and GIFs
+    if (
+        ['banner', 'image', 'gif'].includes(type) ||
+        /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(url.href)
+    ) {
+        return `
+            <img class="affiliate-portal-media"
+                 src="${safeUrl}"
+                 alt="${esc(material.title || 'Affiliate material')}"
+                 loading="lazy">
+        `;
+    }
+
+    // Direct video links
+    if (
+        type === 'video' ||
+        /\.(mp4|webm|ogg)(\?.*)?$/i.test(url.href)
+    ) {
+        return `
+            <video class="affiliate-portal-media"
+                   src="${safeUrl}"
+                   controls
+                   playsinline
+                   preload="metadata"></video>
+        `;
+    }
+
+    // YouTube and Vimeo links
+    let embedUrl = '';
+
+    if (url.hostname === 'youtu.be') {
+        const id = url.pathname.split('/').filter(Boolean)[0];
+        if (id) {
+            embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
+        }
+    } else if (url.hostname.endsWith('youtube.com')) {
+        const id = url.searchParams.get('v');
+        if (id) {
+            embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
+        }
+    } else if (url.hostname.endsWith('vimeo.com')) {
+        const id = url.pathname.split('/').filter(Boolean).pop();
+        if (id && /^\d+$/.test(id)) {
+            embedUrl = `https://player.vimeo.com/video/${id}`;
+        }
+    }
+
+    if (embedUrl) {
+        return `
+            <iframe class="affiliate-portal-video"
+                    src="${esc(embedUrl)}"
+                    title="${esc(material.title || 'Affiliate video')}"
+                    loading="lazy"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
+                    allowfullscreen></iframe>
+        `;
+    }
+
+    // Other HTTPS materials appear as a link
+    return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">Open material</a>`;
+}
+
 function materialsPage() {
-    const list = state.data.materials || [];
-    return `${pageHeader('Marketing Materials', 'Use approved creative assets and promotional copy.')}
-        <section class="card"><p class="small">Materials are managed by the platform. Ask your affiliate manager to add approved banners, logos, videos, email templates, promotional text, screenshots, and advertising guidelines to the <code>affiliateMaterials</code> collection.</p>
-            ${list.length ? list.map(m => `<div class="material"><div><strong>${esc(m.title || m.name || 'Marketing material')}</strong>
-                <div class="small">${esc(m.type || 'asset')} ${m.description ? '· ' + esc(m.description) : ''}</div></div>
-                ${m.url ? `<a class="secondary" href="${esc(m.url)}" target="_blank" rel="noopener">Open</a>` : ''}</div>`).join('')
-                : '<div class="empty">No approved materials have been published yet.</div>'}
-        </section>`;
+    const materials = state.data.materials || [];
+
+    return `${pageHeader(
+        'Marketing Materials',
+        'Approved promotional tools and creative assets.'
+    )}
+    <section class="card">
+        ${
+            materials.length
+                ? materials.map(material => `
+                    <article class="affiliate-portal-material">
+                        <h3>${esc(material.title || 'Promotional material')}</h3>
+                        ${
+                            material.description
+                                ? `<p>${esc(material.description)}</p>`
+                                : ''
+                        }
+                        ${affiliateMaterialEmbed(material)}
+                    </article>
+                `).join('')
+                : '<div class="empty">No approved materials have been published yet.</div>'
+        }
+    </section>`;
 }
 
 function supportPage() {
