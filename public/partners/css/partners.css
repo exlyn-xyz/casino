@@ -87,5 +87,36 @@ td { overflow-wrap:anywhere }
     .content { padding:18px 13px }
     .two-col { grid-template-columns:1fr }
 }
+
+.affiliate-portal-material {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.affiliate-portal-material:last-child {
+    border-bottom: 0;
+}
+
+.affiliate-portal-material p {
+    color: var(--muted);
+}
+
+.affiliate-portal-media {
+    display: block;
+    width: min(100%, 700px);
+    max-height: 420px;
+    object-fit: contain;
+    background: #080a0d;
+    border-radius: 8px;
+}
+
+.affiliate-portal-video {
+    display: block;
+    width: min(100%, 700px);
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 8px;
+}
+
 @media(max-width:420px) { .metrics { grid-template-columns:1fr 1fr; gap:8px }
     .metric { padding:13px } .metric .value { font-size:20px } }
