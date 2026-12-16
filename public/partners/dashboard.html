@@ -1,147 +1,64 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>Partner Dashboard · BD win777 Partners</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-    <link rel="stylesheet" href="/css/style.css" />
-    <link rel="stylesheet" href="/partners/css/partners.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Affiliate Portal — BD win777</title>
+    <link rel="stylesheet" href="/partners/css/partners.css">
 </head>
 <body>
-    <div class="wrap">
-        <div class="topbar">
-            <div class="brand" onclick="location.href='/'">
-                <img class="brandLogo" src="/logo.png" alt="BD win777 Partners" />
-                <span style="font-weight:800;font-size:15px;">BD win777 <span style="color:var(--gold);">· Partners</span></span>
-            </div>
-            <div class="topRight">
-                <button class="iconBtn" title="Refresh" onclick="loadAll()"><i class="fa-solid fa-sync"></i></button>
-                <div class="whoami">
-                    <div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div>
-                    <span id="whoName">Partner</span>
+    <div class="portal">
+        <aside class="sidebar" id="sidebar">
+            <a class="brand" href="/partners/dashboard">
+                <span class="brand-mark">BD</span>
+                <span>Affiliate Portal<small>BD win777</small></span>
+            </a>
+
+            <div class="nav-label">OVERVIEW</div>
+            <button class="nav-item active" data-page="dashboard">▦ <span>Dashboard</span></button>
+
+            <div class="nav-label">AFFILIATE TOOLS</div>
+            <button class="nav-item" data-page="links">↗ <span>My Referral Links</span></button>
+            <button class="nav-item" data-page="campaigns">◈ <span>Campaigns</span></button>
+            <button class="nav-item" data-page="materials">▧ <span>Marketing Materials</span></button>
+
+            <div class="nav-label">PERFORMANCE</div>
+            <button class="nav-item" data-page="analytics">▥ <span>Analytics</span></button>
+            <button class="nav-item" data-page="players">♙ <span>Referred Players</span></button>
+            <button class="nav-item" data-page="reports">▤ <span>Reports</span></button>
+
+            <div class="nav-label">FINANCES</div>
+            <button class="nav-item" data-page="earnings">৳ <span>Earnings &amp; History</span></button>
+            <button class="nav-item" data-page="withdrawals">⇄ <span>Withdrawals</span></button>
+            <button class="nav-item" data-page="payments">▣ <span>Payment Methods</span></button>
+
+            <div class="nav-label">ACCOUNT</div>
+            <button class="nav-item" data-page="notifications">♧ <span>Notifications</span></button>
+            <button class="nav-item" data-page="support">? <span>Support</span></button>
+            <button class="nav-item" data-page="settings">⚙ <span>Settings</span></button>
+
+            <button class="nav-item signout" id="signOutBtn">↪ <span>Sign out</span></button>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <button class="menu-button" id="menuButton" aria-label="Toggle menu">☰</button>
+                <div>
+                    <strong id="pageTitle">Dashboard</strong>
+                    <small id="affiliateEmail"></small>
                 </div>
-                <button class="iconBtn" title="Logout" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i></button>
-            </div>
-        </div>
-
-        <div id="loading" class="lobbyCard" style="text-align:center;padding:40px;">
-            <i class="fa-solid fa-spinner fa-spin" style="font-size:32px;color:var(--gold);"></i>
-            <p style="margin-top:14px;color:var(--text-muted);">Loading your partner data…</p>
-        </div>
-
-        <div id="notAffiliate" class="lobbyCard" style="display:none;text-align:center;">
-            <div style="font-size:56px;margin-bottom:12px;">🤝</div>
-            <h2 style="margin:0 0 12px;">You're not a partner yet</h2>
-            <p style="color:var(--text-muted);margin:0 0 20px;">Apply now to start earning commission on every deposit from users you refer.</p>
-            <button class="betBtn" style="max-width:280px;margin:0 auto;" onclick="location.href='/register'">
-                <i class="fa-solid fa-handshake"></i> Apply now
-            </button>
-        </div>
-
-        <div id="pendingBanner" class="lobbyCard" style="display:none;text-align:center;">
-            <div style="font-size:48px;margin-bottom:10px;">⏳</div>
-            <h3 style="margin:0 0 8px;">Application pending review</h3>
-            <p style="color:var(--text-muted);margin:0;">Your partner application is being reviewed. This usually takes up to 24 hours.</p>
-        </div>
-
-        <div id="dashboard" style="display:none;">
-
-            <div class="partners-hero">
-                <div class="hero-badge"><i class="fa-solid fa-chart-line"></i> Partner Dashboard</div>
-                <h1>Welcome back, <span id="heroName">Partner</span></h1>
-                <p>Track your referrals, earnings, and withdraw anytime.</p>
-            </div>
-
-            <div class="stats-grid" style="margin-bottom:14px;">
-                <div class="stat-card">
-                    <div class="number" id="statReferred">0</div>
-                    <div class="label">Referred users</div>
-                </div>
-                <div class="stat-card">
-                    <div class="number" id="statTotalEarned">0.00 ৳</div>
-                    <div class="label">Total earned</div>
-                </div>
-                <div class="stat-card">
-                    <div class="number" id="statAvailable" style="color:var(--green);">0.00 ৳</div>
-                    <div class="label">Available</div>
-                </div>
-                <div class="stat-card">
-                    <div class="number" id="statPaidOut">0.00 ৳</div>
-                    <div class="label">Paid out</div>
-                </div>
-            </div>
-
-            <div class="lobbyCard">
-                <h3><i class="fa-solid fa-link"></i> Your referral link</h3>
-                <div class="hostNote" style="margin-bottom:12px;">Share this link — new players who register through it earn you commission.</div>
-                <div class="referral-box">
-                    <div class="ref-link-row">
-                        <input type="text" id="referralLink" readonly />
-                        <button onclick="copyReferralLink()" class="btn-ref"><i class="fa-solid fa-copy"></i> Copy</button>
-                    </div>
-                    <div class="ref-code-row">
-                        <span class="hostNote">Referral code:</span>
-                        <code id="referralCode">—</code>
-                        <button onclick="copyReferralCode()" class="btn-ref"><i class="fa-solid fa-copy"></i></button>
-                    </div>
-                </div>
-                <div class="share-row">
-                    <button class="share-btn whatsapp" onclick="shareVia('whatsapp')"><i class="fab fa-whatsapp"></i> WhatsApp</button>
-                    <button class="share-btn telegram" onclick="shareVia('telegram')"><i class="fab fa-telegram"></i> Telegram</button>
-                    <button class="share-btn facebook" onclick="shareVia('facebook')"><i class="fab fa-facebook"></i> Facebook</button>
-                    <button class="share-btn twitter" onclick="shareVia('twitter')"><i class="fab fa-twitter"></i> Twitter</button>
-                </div>
-                <div class="qr-wrap" style="margin-top:16px;text-align:center;">
-                    <div class="hostNote" style="margin-bottom:10px;">Or scan the QR code</div>
-                    <img id="qrImage" alt="Referral QR code" style="background:#fff;padding:8px;border-radius:10px;width:180px;height:180px;display:none;" />
-                    <div id="qrLoading" style="color:var(--text-muted);font-size:12px;">Generating QR…</div>
-                </div>
-            </div>
-
-            <div class="lobbyCard">
-                <h3><i class="fa-solid fa-money-bill-transfer"></i> Withdraw earnings</h3>
-                <div class="hostNote" style="margin-bottom:12px;">Minimum withdrawal: <b>100 ৳</b>. Reviewed within 24 hours.</div>
-                <div class="withdraw-form">
-                    <div class="field"><label>Amount (৳)</label><input type="number" id="withdrawAmount" min="100" step="10" placeholder="100" /></div>
-                    <div class="field"><label>Payment method</label>
-                        <select id="withdrawMethod">
-                            <option value="bkash">Bkash</option>
-                            <option value="nagad">Nagad</option>
-                            <option value="rocket">Rocket</option>
-                        </select>
-                    </div>
-                    <div class="field"><label>Account number</label><input type="text" id="withdrawNumber" placeholder="Bkash/Nagad/Rocket number" /></div>
-                    <div class="field"><label>Account holder name</label><input type="text" id="withdrawName" placeholder="Full name on account" /></div>
-                </div>
-                <button class="authSubmitBtn" id="withdrawBtn" onclick="requestWithdrawal()" style="margin-top:14px;">
-                    <i class="fa-solid fa-paper-plane"></i> Request withdrawal
-                </button>
-            </div>
-
-            <div class="lobbyCard">
-                <h3><i class="fa-solid fa-clock-rotate-left"></i> Commission history</h3>
-                <div id="commissionList" class="commission-list"><div class="emptyNote">No commissions yet.</div></div>
-            </div>
-
-            <div class="lobbyCard">
-                <h3><i class="fa-solid fa-receipt"></i> Withdrawal history</h3>
-                <div id="withdrawalList" class="commission-list"><div class="emptyNote">No withdrawals yet.</div></div>
-            </div>
-
-            <div class="lobbyCard">
-                <h3><i class="fa-solid fa-users"></i> Referred users</h3>
-                <div class="hostNote" style="margin-bottom:10px;">Anonymised — usernames hidden for privacy.</div>
-                <div id="referredList" class="commission-list"><div class="emptyNote">No referred users yet.</div></div>
-            </div>
-
-        </div>
+                <button class="outline-button" data-goto="notifications">Notifications</button>
+            </header>
+            <div id="app" class="content"><div class="loading">Loading affiliate portal…</div></div>
+        </main>
     </div>
 
-    <div class="toast" id="toast"></div>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+    <div id="toast" class="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="/partners/js/dashboard.js"></script>
 </body>
 </html>
