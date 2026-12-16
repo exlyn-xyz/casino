@@ -1,42 +1,36 @@
 // ============================================================
 // public/js/admin-affiliate-control.js
-// Affiliate admin controls and promotional-material uploads.
-// Loaded after admin.js and admin-extensions.js.
+// Admin affiliate controls and URL-based promotional materials.
+// Does not use Firebase Storage.
 // ============================================================
 
 (function () {
     'use strict';
 
     const MATERIALS_COLLECTION = 'affiliateMaterials';
-    const MATERIALS_STORAGE_PATH = 'affiliate-materials';
-    const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
     const state = {
         affiliates: [],
         materials: [],
         clicksByAffiliate: {},
-        withdrawalCounts: { pending: 0 }
+        pendingAffiliateWithdrawals: 0
     };
 
-    const h = typeof window.esc === 'function'
+    const escapeHtml = typeof window.esc === 'function'
         ? window.esc
-        : function (value) {
-            return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
-                return {
-                    '&': '&amp;',
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#39;'
-                }[c];
-            });
-        };
+        : value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[ch]);
 
-    function showMessage(message, type) {
+    function notify(message, type = 'info') {
         if (typeof window.showToast === 'function') {
-            window.showToast(message, type || 'info');
+            window.showToast(message, type);
         } else {
-            window.alert(message);
+            alert(message);
         }
     }
 
@@ -48,20 +42,16 @@
     }
 
     function formatDate(value) {
-        const number = Number(value);
-        return number ? new Date(number).toLocaleString() : '—';
+        const timestamp = Number(value);
+        return timestamp ? new Date(timestamp).toLocaleString() : '—';
     }
 
-    function currentUser() {
-        return firebase.auth().currentUser;
-    }
-
-    async function verifyAdminSession() {
-        const user = currentUser();
+    async function requireAdmin() {
+        const user = firebase.auth().currentUser;
         if (!user) throw new Error('Please sign in as an admin.');
 
-        const userDoc = await db.collection('users').doc(user.uid).get();
-        if (!userDoc.exists || userDoc.data().role !== 'admin') {
+        const snap = await db.collection('users').doc(user.uid).get();
+        if (!snap.exists || snap.data().role !== 'admin') {
             throw new Error('Admin access is required.');
         }
 
@@ -71,11 +61,85 @@
     function statusClass(status) {
         if (status === 'active') return 'good';
         if (status === 'pending') return 'pending';
-        if (status === 'suspended' || status === 'rejected') return 'bad';
+        if (status === 'rejected' || status === 'suspended') return 'bad';
         return '';
     }
 
-    async function loadControlData() {
+    function publicHttpsUrl(value) {
+        try {
+            const url = new URL(String(value || '').trim());
+            if (url.protocol !== 'https:') return null;
+            return url.href;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function safePreviewHtml(url, type) {
+        const safeUrl = publicHttpsUrl(url);
+        if (!safeUrl) return '';
+
+        const escapedUrl = escapeHtml(safeUrl);
+        const lower = safeUrl.toLowerCase();
+
+        if (type === 'banner' || type === 'image' || type === 'gif'
+            || /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(lower)) {
+            return `<img src="${escapedUrl}" alt="Promotional material preview" loading="lazy">`;
+        }
+
+        if (type === 'video' || /\.(mp4|webm|ogg)(\?.*)?$/i.test(lower)) {
+            return `<video src="${escapedUrl}" controls playsinline preload="metadata"></video>`;
+        }
+
+        const embedUrl = getVideoEmbedUrl(safeUrl);
+        if (embedUrl) {
+            return `<iframe src="${escapeHtml(embedUrl)}"
+                title="Promotional video preview"
+                loading="lazy"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
+                allowfullscreen></iframe>`;
+        }
+
+        return `<a href="${escapedUrl}" target="_blank" rel="noopener noreferrer">Open promotional link</a>`;
+    }
+
+    function getVideoEmbedUrl(value) {
+        try {
+            const url = new URL(value);
+            const host = url.hostname.toLowerCase();
+
+            if (host === 'youtu.be') {
+                const id = url.pathname.split('/').filter(Boolean)[0];
+                return id ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}` : null;
+            }
+
+            if (host.endsWith('youtube.com')) {
+                const videoId = url.searchParams.get('v');
+                if (videoId) {
+                    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`;
+                }
+
+                const match = url.pathname.match(/^\/embed\/([^/]+)/);
+                if (match) {
+                    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(match[1])}`;
+                }
+            }
+
+            if (host.endsWith('vimeo.com')) {
+                const id = url.pathname.split('/').filter(Boolean).pop();
+                if (id && /^\d+$/.test(id)) {
+                    return `https://player.vimeo.com/video/${id}`;
+                }
+            }
+        } catch (_) {
+            return null;
+        }
+
+        return null;
+    }
+
+    async function loadAffiliateControl() {
         const affiliateList = document.getElementById('acAffiliateList');
         const materialList = document.getElementById('acMaterialList');
 
@@ -83,66 +147,60 @@
         if (materialList) materialList.innerHTML = '<div class="empty-state">Loading materials…</div>';
 
         try {
-            await verifyAdminSession();
+            await requireAdmin();
 
-            const [affiliatesSnap, materialsSnap, clicksSnap, withdrawalsSnap, settingsSnap] =
+            const [affiliateSnap, materialSnap, clickSnap, withdrawalSnap, settingsSnap] =
                 await Promise.all([
                     db.collection('affiliates').get(),
                     db.collection(MATERIALS_COLLECTION).get(),
                     db.collection('affiliateClicks').get(),
-                    db.collection('affiliateWithdrawals').where('status', '==', 'pending').get(),
+                    db.collection('affiliateWithdrawals')
+                        .where('status', '==', 'pending')
+                        .get(),
                     db.collection('settings').doc('global').get()
                 ]);
 
-            state.affiliates = affiliatesSnap.docs.map(doc => ({
+            state.affiliates = affiliateSnap.docs.map(doc => ({
                 id: doc.id,
                 ...doc.data()
             }));
 
-            state.materials = materialsSnap.docs.map(doc => ({
+            state.materials = materialSnap.docs.map(doc => ({
                 id: doc.id,
                 ...doc.data()
             })).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 
             state.clicksByAffiliate = {};
-            clicksSnap.docs.forEach(doc => {
-                const data = doc.data();
-                const uid = data.affiliateUid;
+            clickSnap.docs.forEach(doc => {
+                const uid = doc.data().affiliateUid;
                 if (uid) {
                     state.clicksByAffiliate[uid] = (state.clicksByAffiliate[uid] || 0) + 1;
                 }
             });
 
-            state.withdrawalCounts.pending = withdrawalsSnap.size;
+            state.pendingAffiliateWithdrawals = withdrawalSnap.size;
 
             const settings = settingsSnap.exists ? settingsSnap.data() : {};
-            const firstInput = document.getElementById('acFirstDepositPct');
-            const recurringInput = document.getElementById('acRecurringDepositPct');
+            const first = document.getElementById('acFirstDepositPct');
+            const recurring = document.getElementById('acRecurringDepositPct');
 
-            if (firstInput) {
-                firstInput.value = settings.affiliateFirstDepositPercent ?? 50;
-            }
-            if (recurringInput) {
-                recurringInput.value = settings.affiliateRecurringDepositPercent ?? 20;
-            }
+            if (first) first.value = settings.affiliateFirstDepositPercent ?? 50;
+            if (recurring) recurring.value = settings.affiliateRecurringDepositPercent ?? 20;
 
             renderStats();
             renderAffiliateList();
             renderMaterials();
-
-            return true;
         } catch (error) {
-            console.error('[affiliate admin] load failed:', error);
+            console.error('[affiliate control]', error);
             if (affiliateList) {
                 affiliateList.innerHTML =
-                    `<div class="empty-state">Could not load affiliate data: ${h(error.message)}</div>`;
+                    `<div class="empty-state">Could not load affiliates: ${escapeHtml(error.message)}</div>`;
             }
             if (materialList) {
                 materialList.innerHTML =
-                    `<div class="empty-state">Could not load materials: ${h(error.message)}</div>`;
+                    `<div class="empty-state">Could not load materials: ${escapeHtml(error.message)}</div>`;
             }
-            showMessage('Could not load affiliate control: ' + error.message, 'error');
-            return false;
+            notify('Could not load affiliate control: ' + error.message, 'error');
         }
     }
 
@@ -150,145 +208,95 @@
         const el = document.getElementById('affiliateControlStats');
         if (!el) return;
 
-        const pending = state.affiliates.filter(a => a.status === 'pending').length;
         const active = state.affiliates.filter(a => a.status === 'active').length;
-        const totalClicks = Object.values(state.clicksByAffiliate)
+        const pending = state.affiliates.filter(a => a.status === 'pending').length;
+        const clicks = Object.values(state.clicksByAffiliate)
             .reduce((sum, count) => sum + count, 0);
-        const totalEarnings = state.affiliates
+        const earnings = state.affiliates
             .reduce((sum, a) => sum + (Number(a.totalEarnings) || 0), 0);
 
         el.innerHTML = `
-            <div class="stat-card">
-                <div class="number">${state.affiliates.length}</div>
-                <div class="label">Total affiliates</div>
-            </div>
-            <div class="stat-card">
-                <div class="number">${active}</div>
-                <div class="label">Active affiliates</div>
-            </div>
-            <div class="stat-card">
-                <div class="number">${pending}</div>
-                <div class="label">Pending applications</div>
-            </div>
-            <div class="stat-card">
-                <div class="number">${totalClicks}</div>
-                <div class="label">Tracked clicks</div>
-            </div>
-            <div class="stat-card">
-                <div class="number">${money(totalEarnings)}</div>
-                <div class="label">Affiliate earnings</div>
-            </div>
-            <div class="stat-card">
-                <div class="number">${state.withdrawalCounts.pending}</div>
-                <div class="label">Pending affiliate withdrawals</div>
-            </div>
+            <div class="stat-card"><div class="number">${state.affiliates.length}</div><div class="label">Total affiliates</div></div>
+            <div class="stat-card"><div class="number">${active}</div><div class="label">Active affiliates</div></div>
+            <div class="stat-card"><div class="number">${pending}</div><div class="label">Pending applications</div></div>
+            <div class="stat-card"><div class="number">${clicks}</div><div class="label">Tracked clicks</div></div>
+            <div class="stat-card"><div class="number">${money(earnings)}</div><div class="label">Total earnings</div></div>
+            <div class="stat-card"><div class="number">${state.pendingAffiliateWithdrawals}</div><div class="label">Pending withdrawals</div></div>
         `;
     }
 
-    function getFilteredAffiliates() {
+    function filteredAffiliates() {
         const query = (document.getElementById('acAffiliateSearch')?.value || '')
             .trim().toLowerCase();
         const status = document.getElementById('acAffiliateStatus')?.value || 'all';
 
         return state.affiliates
             .filter(a => status === 'all' || a.status === status)
-            .filter(a => {
-                if (!query) return true;
-                return [
-                    a.id,
-                    a.uid,
-                    a.name,
-                    a.email,
-                    a.referralCode
-                ].some(value => String(value || '').toLowerCase().includes(query));
-            })
+            .filter(a => !query || [
+                a.id, a.uid, a.name, a.email, a.referralCode
+            ].some(v => String(v || '').toLowerCase().includes(query)))
             .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-    }
-
-    function referralLink(affiliate) {
-        const code = affiliate.referralCode || '';
-        return `${location.origin}/register?ref=${encodeURIComponent(code)}`;
-    }
-
-    function referredPlayerCount(affiliateUid) {
-        const users = Array.isArray(window.adminState?.users) ? window.adminState.users : [];
-        return users.filter(user => user.referredBy === affiliateUid).length;
     }
 
     function renderAffiliateList() {
         const el = document.getElementById('acAffiliateList');
         if (!el) return;
 
-        const affiliates = getFilteredAffiliates();
+        const affiliates = filteredAffiliates();
         if (!affiliates.length) {
             el.innerHTML = '<div class="empty-state">No affiliates match this filter.</div>';
             return;
         }
 
+        const users = typeof adminState !== 'undefined' ? adminState.users || [] : [];
+
         el.innerHTML = affiliates.map(affiliate => {
             const uid = affiliate.id;
+            const code = affiliate.referralCode || '';
+            const link = `${location.origin}/register?ref=${encodeURIComponent(code)}`;
+            const players = users.filter(user => user.referredBy === uid).length;
             const status = affiliate.status || 'unknown';
-            const link = referralLink(affiliate);
-            const totalEarnings = Number(affiliate.totalEarnings) || 0;
-            const availableBalance = Number(affiliate.availableBalance) || 0;
-            const clicks = state.clicksByAffiliate[uid] || 0;
-            const players = referredPlayerCount(uid);
 
-            const applicationActions = status === 'pending'
-                ? `<button class="btn-sm success" data-affiliate-action="approve" data-uid="${h(uid)}">
-                       Approve application
-                   </button>
-                   <button class="btn-sm danger" data-affiliate-action="reject" data-uid="${h(uid)}">
-                       Reject
-                   </button>`
-                : '';
-
-            const statusActions = status === 'active'
-                ? `<button class="btn-sm danger" data-affiliate-action="suspend" data-uid="${h(uid)}">
-                       Suspend
-                   </button>`
-                : status === 'suspended' || status === 'rejected'
-                    ? `<button class="btn-sm success" data-affiliate-action="activate" data-uid="${h(uid)}">
-                           Activate
-                       </button>`
-                    : '';
+            let statusActions = '';
+            if (status === 'pending') {
+                statusActions = `
+                    <button class="btn-sm success" data-affiliate-action="approve" data-uid="${escapeHtml(uid)}">Approve</button>
+                    <button class="btn-sm danger" data-affiliate-action="reject" data-uid="${escapeHtml(uid)}">Reject</button>`;
+            } else if (status === 'active') {
+                statusActions = `<button class="btn-sm danger" data-affiliate-action="suspend" data-uid="${escapeHtml(uid)}">Suspend</button>`;
+            } else {
+                statusActions = `<button class="btn-sm success" data-affiliate-action="activate" data-uid="${escapeHtml(uid)}">Activate</button>`;
+            }
 
             return `
                 <article class="affiliate-admin-card">
                     <div class="affiliate-admin-card-top">
                         <div>
-                            <strong>${h(affiliate.name || 'Affiliate')}</strong>
-                            <div class="affiliate-help">${h(affiliate.email || 'No email')}</div>
+                            <strong>${escapeHtml(affiliate.name || 'Affiliate')}</strong>
+                            <div class="affiliate-help">${escapeHtml(affiliate.email || 'No email')}</div>
                         </div>
-                        <span class="affiliate-status ${statusClass(status)}">${h(status)}</span>
+                        <span class="affiliate-status ${statusClass(status)}">${escapeHtml(status)}</span>
                     </div>
 
                     <div class="affiliate-admin-metrics">
-                        <span><b>UID</b> ${h(uid)}</span>
-                        <span><b>Referral code</b> ${h(affiliate.referralCode || '—')}</span>
-                        <span><b>Referred players</b> ${players}</span>
-                        <span><b>Clicks</b> ${clicks}</span>
-                        <span><b>Total earnings</b> ${money(totalEarnings)}</span>
-                        <span><b>Available</b> ${money(availableBalance)}</span>
-                        <span><b>Applied</b> ${formatDate(affiliate.createdAt)}</span>
+                        <span><b>UID</b>${escapeHtml(uid)}</span>
+                        <span><b>Referral code</b>${escapeHtml(code || '—')}</span>
+                        <span><b>Players</b>${players}</span>
+                        <span><b>Clicks</b>${state.clicksByAffiliate[uid] || 0}</span>
+                        <span><b>Total earnings</b>${money(affiliate.totalEarnings)}</span>
+                        <span><b>Available balance</b>${money(affiliate.availableBalance)}</span>
+                        <span><b>Applied</b>${formatDate(affiliate.createdAt)}</span>
                     </div>
 
                     <div class="affiliate-link-row">
-                        <code>${h(link)}</code>
-                        <button class="btn-sm" data-affiliate-action="copy" data-link="${h(link)}">
-                            Copy referral link
-                        </button>
+                        <code>${escapeHtml(link)}</code>
+                        <button class="btn-sm" data-affiliate-action="copy" data-link="${escapeHtml(link)}">Copy link</button>
                     </div>
 
                     <div class="affiliate-admin-actions">
-                        ${applicationActions}
                         ${statusActions}
-                        <button class="btn-sm" data-affiliate-action="portal">
-                            Open affiliate portal
-                        </button>
-                        <button class="btn-sm" data-affiliate-action="withdrawals">
-                            Review withdrawals
-                        </button>
+                        <button class="btn-sm" data-affiliate-action="portal">Open affiliate portal</button>
+                        <button class="btn-sm" data-affiliate-action="withdrawals">Affiliate withdrawals</button>
                     </div>
                 </article>
             `;
@@ -300,39 +308,35 @@
         if (!el) return;
 
         if (!state.materials.length) {
-            el.innerHTML = '<div class="empty-state">No promotional materials uploaded yet.</div>';
+            el.innerHTML = '<div class="empty-state">No promotional links published yet.</div>';
             return;
         }
 
         el.innerHTML = state.materials.map(material => {
             const active = material.active !== false;
-            const type = material.type || 'other';
-            const fileName = material.fileName || '';
+            const url = publicHttpsUrl(material.url);
+            const preview = url ? safePreviewHtml(url, material.type) : '';
 
             return `
                 <article class="affiliate-material-row">
                     <div class="affiliate-material-info">
-                        <strong>${h(material.title || fileName || 'Marketing material')}</strong>
+                        <strong>${escapeHtml(material.title || 'Promotional material')}</strong>
                         <div class="affiliate-help">
-                            ${h(type)} · ${h(fileName)} · Uploaded ${formatDate(material.createdAt)}
+                            ${escapeHtml(material.type || 'other')}
+                            · ${escapeHtml(material.url || 'No URL')}
+                            · ${formatDate(material.createdAt)}
                         </div>
                         ${material.description
-                            ? `<div class="affiliate-material-description">${h(material.description)}</div>`
+                            ? `<div class="affiliate-material-description">${escapeHtml(material.description)}</div>`
                             : ''}
-                        ${material.url
-                            ? `<a href="${h(material.url)}" target="_blank" rel="noopener">Open file</a>`
-                            : '<span class="affiliate-help">No file URL</span>'}
+                        ${preview ? `<div class="affiliate-admin-preview">${preview}</div>` : ''}
                     </div>
                     <div class="affiliate-admin-actions">
-                        <span class="affiliate-status ${active ? 'good' : 'bad'}">
-                            ${active ? 'published' : 'hidden'}
-                        </span>
-                        <button class="btn-sm" data-material-action="toggle" data-id="${h(material.id)}">
+                        <span class="affiliate-status ${active ? 'good' : 'bad'}">${active ? 'published' : 'hidden'}</span>
+                        <button class="btn-sm" data-material-action="toggle" data-id="${escapeHtml(material.id)}">
                             ${active ? 'Hide' : 'Publish'}
                         </button>
-                        <button class="btn-sm danger" data-material-action="delete" data-id="${h(material.id)}">
-                            Delete
-                        </button>
+                        <button class="btn-sm danger" data-material-action="delete" data-id="${escapeHtml(material.id)}">Delete</button>
                     </div>
                 </article>
             `;
@@ -346,12 +350,12 @@
 
         if (!Number.isFinite(first) || first < 0 || first > 100
             || !Number.isFinite(recurring) || recurring < 0 || recurring > 100) {
-            showMessage('Commission rates must be between 0 and 100.', 'error');
+            notify('Commission rates must be from 0 to 100.', 'error');
             return;
         }
 
         try {
-            await verifyAdminSession();
+            await requireAdmin();
             await db.collection('settings').doc('global').set({
                 affiliateFirstDepositPercent: first,
                 affiliateRecurringDepositPercent: recurring,
@@ -359,7 +363,7 @@
             }, { merge: true });
 
             if (status) {
-                status.textContent = 'Saved. These rates are used by the existing deposit approval code.';
+                status.textContent = 'Commission rates saved.';
                 status.style.color = 'var(--green)';
             }
 
@@ -369,118 +373,57 @@
                 );
             }
 
-            showMessage('Affiliate commission rates saved.', 'success');
+            notify('Affiliate commission rates saved.', 'success');
         } catch (error) {
-            console.error(error);
             if (status) {
                 status.textContent = error.message;
                 status.style.color = 'var(--red)';
             }
-            showMessage('Could not save commission rates: ' + error.message, 'error');
+            notify('Could not save commission rates: ' + error.message, 'error');
         }
     }
 
-    function safeFileName(name) {
-        return String(name || 'upload')
-            .normalize('NFKD')
-            .replace(/[^a-zA-Z0-9._-]/g, '-')
-            .replace(/-+/g, '-')
-            .slice(-120);
-    }
-
-    async function uploadMaterial() {
-        const titleInput = document.getElementById('acMaterialTitle');
-        const typeInput = document.getElementById('acMaterialType');
-        const descriptionInput = document.getElementById('acMaterialDescription');
-        const fileInput = document.getElementById('acMaterialFile');
+    async function publishMaterial() {
+        const title = (document.getElementById('acMaterialTitle')?.value || '').trim();
+        const type = document.getElementById('acMaterialType')?.value || 'other';
+        const description = (document.getElementById('acMaterialDescription')?.value || '').trim();
+        const url = publicHttpsUrl(document.getElementById('acMaterialUrl')?.value);
         const status = document.getElementById('acUploadStatus');
 
-        const title = (titleInput?.value || '').trim();
-        const type = typeInput?.value || 'other';
-        const description = (descriptionInput?.value || '').trim();
-        const file = fileInput?.files?.[0];
-
         if (!title) {
-            showMessage('Enter a title for the material.', 'error');
+            notify('Enter a title.', 'error');
             return;
         }
-        if (!file) {
-            showMessage('Choose a file to upload.', 'error');
+        if (!url) {
+            notify('Enter a valid public HTTPS URL.', 'error');
             return;
         }
-        if (file.size > MAX_FILE_SIZE) {
-            showMessage('File exceeds the 100 MB upload limit.', 'error');
-            return;
-        }
-
-        const allowedTypes = [
-            'image/png',
-            'image/jpeg',
-            'image/gif',
-            'image/webp',
-            'image/svg+xml',
-            'video/mp4',
-            'video/webm',
-            'application/pdf',
-            'text/plain'
-        ];
-
-        if (file.type && !allowedTypes.includes(file.type)) {
-            showMessage('This file type is not allowed.', 'error');
-            return;
-        }
-
-        const user = currentUser();
-        if (!user) {
-            showMessage('Please sign in as an admin.', 'error');
-            return;
-        }
-
-        const button = document.getElementById('acUploadMaterial');
-        if (button) {
-            button.disabled = true;
-            button.textContent = 'Uploading…';
-        }
-        if (status) status.textContent = 'Uploading file…';
-
-        const storagePath =
-            `${MATERIALS_STORAGE_PATH}/${user.uid}/${Date.now()}-${safeFileName(file.name)}`;
 
         try {
-            await verifyAdminSession();
-
-            const storageRef = firebase.storage().ref(storagePath);
-            await storageRef.put(file, {
-                contentType: file.type || 'application/octet-stream',
-                customMetadata: {
-                    uploadedBy: user.uid,
-                    materialType: type
-                }
-            });
-
-            const url = await storageRef.getDownloadURL();
+            const user = await requireAdmin();
             const material = {
-                title,
+                title: title.slice(0, 100),
                 type,
-                description,
-                fileName: file.name,
-                contentType: file.type || '',
-                size: file.size,
+                description: description.slice(0, 500),
                 url,
-                storagePath,
                 active: true,
                 createdAt: Date.now(),
                 updatedAt: Date.now(),
                 createdBy: user.uid
             };
 
-            const docRef = await db.collection(MATERIALS_COLLECTION).add(material);
-            state.materials.unshift({ id: docRef.id, ...material });
+            const doc = await db.collection(MATERIALS_COLLECTION).add(material);
+            state.materials.unshift({ id: doc.id, ...material });
 
-            if (titleInput) titleInput.value = '';
-            if (descriptionInput) descriptionInput.value = '';
-            if (fileInput) fileInput.value = '';
-            if (status) status.textContent = 'Upload complete and published.';
+            document.getElementById('acMaterialTitle').value = '';
+            document.getElementById('acMaterialDescription').value = '';
+            document.getElementById('acMaterialUrl').value = '';
+            document.getElementById('acMaterialPreview').innerHTML = '';
+
+            if (status) {
+                status.textContent = 'Promotional link published.';
+                status.style.color = 'var(--green)';
+            }
 
             renderMaterials();
 
@@ -488,24 +431,19 @@
                 await window.logAdminAction(`Published affiliate material "${title}"`);
             }
 
-            showMessage('Promotional material uploaded and published.', 'success');
+            notify('Promotional material published.', 'success');
         } catch (error) {
-            console.error('[affiliate material upload]', error);
-            if (status) status.textContent = error.message || 'Upload failed.';
-            showMessage('Upload failed: ' + (error.message || 'Unknown error'), 'error');
-        } finally {
-            if (button) {
-                button.disabled = false;
-                button.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Upload and publish';
+            console.error(error);
+            if (status) {
+                status.textContent = error.message;
+                status.style.color = 'var(--red)';
             }
+            notify('Could not publish material: ' + error.message, 'error');
         }
     }
 
-    async function updateAffiliateStatus(uid, status) {
-        const allowed = ['active', 'suspended', 'rejected'];
-        if (!allowed.includes(status)) throw new Error('Invalid affiliate status.');
-
-        await verifyAdminSession();
+    async function setAffiliateStatus(uid, status) {
+        await requireAdmin();
         await db.collection('affiliates').doc(uid).update({
             status,
             updatedAt: Date.now()
@@ -515,7 +453,7 @@
             await window.logAdminAction(`Set affiliate ${uid} status to ${status}`);
         }
 
-        await loadControlData();
+        await loadAffiliateControl();
     }
 
     async function handleAffiliateAction(button) {
@@ -523,12 +461,11 @@
         const uid = button.dataset.uid;
 
         if (action === 'copy') {
-            const link = button.dataset.link || '';
             try {
-                await navigator.clipboard.writeText(link);
-                showMessage('Referral link copied.', 'success');
-            } catch {
-                window.prompt('Copy this referral link:', link);
+                await navigator.clipboard.writeText(button.dataset.link || '');
+                notify('Referral link copied.', 'success');
+            } catch (_) {
+                prompt('Copy referral link:', button.dataset.link || '');
             }
             return;
         }
@@ -545,48 +482,38 @@
             return;
         }
 
-        if (action === 'approve') {
-            if (typeof window.approveAffiliate !== 'function') {
-                showMessage('The existing approveAffiliate() function is unavailable.', 'error');
-                return;
+        if (action === 'approve' || action === 'reject') {
+            const fn = action === 'approve' ? window.approveAffiliate : window.rejectAffiliate;
+            if (typeof fn !== 'function') {
+                throw new Error(`Existing ${action}Affiliate function was not found.`);
             }
-            await window.approveAffiliate(uid);
-            await loadControlData();
-            return;
-        }
-
-        if (action === 'reject') {
-            if (typeof window.rejectAffiliate !== 'function') {
-                showMessage('The existing rejectAffiliate() function is unavailable.', 'error');
-                return;
-            }
-            await window.rejectAffiliate(uid);
-            await loadControlData();
+            await fn(uid);
+            await loadAffiliateControl();
             return;
         }
 
         if (action === 'suspend') {
-            if (!window.confirm('Suspend this affiliate account?')) return;
-            await updateAffiliateStatus(uid, 'suspended');
-            showMessage('Affiliate suspended.', 'success');
+            if (!confirm('Suspend this affiliate?')) return;
+            await setAffiliateStatus(uid, 'suspended');
+            notify('Affiliate suspended.', 'success');
             return;
         }
 
         if (action === 'activate') {
-            if (!window.confirm('Activate this affiliate account?')) return;
-            await updateAffiliateStatus(uid, 'active');
-            showMessage('Affiliate activated.', 'success');
+            if (!confirm('Activate this affiliate?')) return;
+            await setAffiliateStatus(uid, 'active');
+            notify('Affiliate activated.', 'success');
         }
     }
 
     async function handleMaterialAction(button) {
-        const action = button.dataset.materialAction;
         const id = button.dataset.id;
+        const action = button.dataset.materialAction;
         const material = state.materials.find(item => item.id === id);
         if (!material) return;
 
         try {
-            await verifyAdminSession();
+            await requireAdmin();
 
             if (action === 'toggle') {
                 const active = material.active === false;
@@ -595,53 +522,38 @@
                     updatedAt: Date.now()
                 });
                 material.active = active;
-                material.updatedAt = Date.now();
                 renderMaterials();
-                showMessage(active ? 'Material published.' : 'Material hidden.', 'success');
+                notify(active ? 'Material published.' : 'Material hidden.', 'success');
                 return;
             }
 
             if (action === 'delete') {
-                if (!window.confirm(`Delete "${material.title || material.fileName || 'this material'}"?`)) {
-                    return;
-                }
+                if (!confirm(`Delete "${material.title || 'this material'}"?`)) return;
 
                 await db.collection(MATERIALS_COLLECTION).doc(id).delete();
-
-                if (material.storagePath) {
-                    try {
-                        await firebase.storage().ref(material.storagePath).delete();
-                    } catch (storageError) {
-                        // The Firestore record is deleted even if the file was
-                        // already missing or its storage deletion fails.
-                        console.warn('Storage file could not be removed:', storageError);
-                    }
-                }
-
                 state.materials = state.materials.filter(item => item.id !== id);
                 renderMaterials();
 
                 if (typeof window.logAdminAction === 'function') {
                     await window.logAdminAction(`Deleted affiliate material "${material.title || id}"`);
                 }
-
-                showMessage('Material deleted.', 'success');
+                notify('Material deleted.', 'success');
             }
         } catch (error) {
             console.error(error);
-            showMessage('Could not update material: ' + error.message, 'error');
+            notify('Could not update material: ' + error.message, 'error');
         }
     }
 
     function attachHandlers() {
         document.getElementById('affiliateControlRefresh')
-            ?.addEventListener('click', loadControlData);
+            ?.addEventListener('click', loadAffiliateControl);
 
         document.getElementById('acSaveRates')
             ?.addEventListener('click', saveCommissionRates);
 
         document.getElementById('acUploadMaterial')
-            ?.addEventListener('click', uploadMaterial);
+            ?.addEventListener('click', publishMaterial);
 
         document.getElementById('acAffiliateSearch')
             ?.addEventListener('input', renderAffiliateList);
@@ -649,16 +561,32 @@
         document.getElementById('acAffiliateStatus')
             ?.addEventListener('change', renderAffiliateList);
 
+        document.getElementById('acMaterialUrl')
+            ?.addEventListener('input', () => {
+                const url = document.getElementById('acMaterialUrl').value;
+                const type = document.getElementById('acMaterialType')?.value || 'other';
+                const preview = document.getElementById('acMaterialPreview');
+                if (preview) preview.innerHTML = safePreviewHtml(url, type);
+            });
+
+        document.getElementById('acMaterialType')
+            ?.addEventListener('change', () => {
+                const url = document.getElementById('acMaterialUrl')?.value || '';
+                const type = document.getElementById('acMaterialType').value;
+                const preview = document.getElementById('acMaterialPreview');
+                if (preview) preview.innerHTML = safePreviewHtml(url, type);
+            });
+
         document.getElementById('acAffiliateList')
             ?.addEventListener('click', async event => {
                 const button = event.target.closest('[data-affiliate-action]');
                 if (!button) return;
+
                 button.disabled = true;
                 try {
                     await handleAffiliateAction(button);
                 } catch (error) {
-                    console.error(error);
-                    showMessage(error.message || 'Affiliate action failed.', 'error');
+                    notify(error.message || 'Affiliate action failed.', 'error');
                 } finally {
                     button.disabled = false;
                 }
@@ -668,6 +596,7 @@
             ?.addEventListener('click', async event => {
                 const button = event.target.closest('[data-material-action]');
                 if (!button) return;
+
                 button.disabled = true;
                 try {
                     await handleMaterialAction(button);
@@ -677,19 +606,16 @@
             });
     }
 
-    // Let the existing admin.js handle the normal tab switch, then load
-    // this tab's data when Affiliate Control is opened.
+    // Hook into the existing admin tab navigation.
     const originalSwitchTab = window.switchTab;
     if (typeof originalSwitchTab === 'function') {
         window.switchTab = function (tabId) {
             const result = originalSwitchTab.apply(this, arguments);
-            if (tabId === 'affiliateControl') {
-                loadControlData();
-            }
+            if (tabId === 'affiliateControl') loadAffiliateControl();
             return result;
         };
     }
 
     attachHandlers();
-    console.log('Affiliate admin control loaded.');
+    console.log('Affiliate control (URL uploads) loaded.');
 })();
