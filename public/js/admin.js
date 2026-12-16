@@ -733,9 +733,7 @@ async function loadBonusSettings() {
 
 function renderBonusSettingsForm() {
     const b = adminState.bonusSettings;
-    document.getElementById('toggleWelcomeBonus').classList.toggle('on', !!b.welcomeBonusEnabled);
     document.getElementById('toggleDepositBonus').classList.toggle('on', !!b.depositBonusEnabled);
-    document.getElementById('welcomeBonusAmount').value = b.welcomeBonusAmount ?? 0;
     document.getElementById('depositBonusPercent').value = b.depositBonusPercent ?? 0;
     document.getElementById('minDepositForBonus').value = b.minDepositForBonus ?? 0;
     document.getElementById('maxBonusAmount').value = b.maxBonusAmount ?? 0;
