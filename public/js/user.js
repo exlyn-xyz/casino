@@ -1,93 +1,204 @@
 // ============================================================
-//                     public/js/user.js 
+//  public/js/user.js — BD win777 player front-end
+//  Loaded by public/index.html (only script besides Firebase + Turnstile)
+//
+//  NOTE: main.js is NOT loaded by index.html. Everything the old
+//  main.js provided (settings/global, bonusSettings, state.games)
+//  is now handled here. Loading BOTH main.js and user.js on the same
+//  page throws "Identifier 'db' has already been declared" — do not.
 // ============================================================
 
-// ===== GLOBALS =====
-const MIN_BET = 20;
-const STORE_KEY = 'bdwin777_state';
-const CHAT_API_URL = '/api/chat';
-const RESEND_API_URL = '/api/email';
+// ===== CONFIG =====
+const MIN_BET            = 20;
+const CHAT_API_URL       = '/api/chat';
+const RESEND_API_URL     = '/api/email';
+const TURNSTILE_SITE_KEY = '0x4AAAAAAEGxx7pqOn165klQ';
+const MAX_WELCOME_BONUS  = 1000;   // firestore.rules: bonusBalance <= 1000
 
-// ===== TURNSTILE =====
-const TURNSTILE_SITE_KEY = '0x4AAAAAAEGxx7pqOn165klQ'; 
-let turnstileWidgetId = null;
+const AVATARS = ['🦊','🐱','🐶','🐺','🦁','🐯','🐮','🐷','🐸','🐵','🦄','🐲','🐉','🎃','👾','🤖','👻','💀'];
 
-let currentUser = null;
-let currentProfile = () => null;
-let firebaseReady = false;
-let db = null;
-let state = { games: [], myRequests: [], adminSettings: { minBet: MIN_BET, allowDeposits: true, allowWithdraws: true } };
-let activeBalance = 'main';
-let bonusSettings = { welcomeBonusEnabled: true, welcomeBonusAmount: 200, wageringRequirement: 3 };
-let rateLimit = { lastAction: 0, minInterval: 300 };
-
-// Active Firestore listeners — cleared on every auth change
-let profileUnsubscribe = null;
-let notificationsUnsubscribe = null;
-
-// Payment methods — editable from admin (settings/paymentMethods)
-// Defaults act as fallback if Firestore hasn't loaded yet
 const DEFAULT_PAYMENT_METHODS = {
     bkash:  { name: 'Bkash',  number: '01611684309', enabled: true },
     nagad:  { name: 'Nagad',  number: '01859421049', enabled: true },
     rocket: { name: 'Rocket', number: '01726533579', enabled: true }
 };
-let paymentMethods = { ...DEFAULT_PAYMENT_METHODS };
 
-// Maintenance mode state
+// ===== GLOBALS =====
+let db             = null;
+let firebaseReady  = false;
+let currentUser    = null;
+let currentProfile = () => null;
+
+let profileUnsubscribe       = null;
+let notificationsUnsubscribe = null;
+let settingsUnsubscribe      = null;
+let userNotifications        = [];
+
+let state = {
+    authMode:      'login',
+    games:         [],
+    myRequests:    [],
+    adminSettings: {
+        allowDeposits:  true,
+        allowWithdraws: true,
+        minBet:         MIN_BET,
+        referralEnabled: true,
+        referralBonusPercent: 30,
+        supportNote:   ''
+    }
+};
+
+let bonusSettings = {
+    welcomeBonusEnabled:  true,
+    welcomeBonusAmount:   200,
+    depositBonusEnabled:  true,
+    depositBonusPercent:  50,
+    minDepositForBonus:   200,
+    maxBonusAmount:       2000,
+    wageringRequirement:  3
+};
+
+let paymentMethods   = { ...DEFAULT_PAYMENT_METHODS };
 let maintenanceState = { enabled: false, message: '' };
+let rateLimit        = { lastAction: 0, minInterval: 300 };
 
-const AVATARS = ['🦊', '🐱', '🐶', '🐺', '🦁', '🐯', '🐮', '🐷', '🐸', '🐵', '🦄', '🐲', '🐉', '🎃', '👾', '🤖', '👻', '💀'];
+let turnstileWidgetId = null;
+let activeBalance     = 'main';
+let depMode           = 'deposit';
+let selectedPayment   = 'bkash';
+let pendingAvatar     = null;
 
-function fmt(n) { return Number(n).toFixed(2); }
+// ===== SMALL HELPERS =====
+function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+        ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
 
-function checkRateLimit() { const now = Date.now(); if (now - rateLimit.lastAction < rateLimit.minInterval) { showToast('Please wait a moment.', 'error'); return false; } rateLimit.lastAction = now; return true; }
+function fmt(n) { return Number(n || 0).toFixed(2); }
 
-function showToast(msg, type = 'info') { const el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.className = 'toast show ' + type; clearTimeout(el._hide); el._hide = setTimeout(() => el.classList.remove('show'), 3500); }
+function setHTML(id, html) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+}
+
+function showToast(msg, type = 'info') {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'toast show ' + type;
+    clearTimeout(el._hide);
+    el._hide = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+function checkRateLimit() {
+    const now = Date.now();
+    if (now - rateLimit.lastAction < rateLimit.minInterval) {
+        showToast('Please wait a moment.', 'error');
+        return false;
+    }
+    rateLimit.lastAction = now;
+    return true;
+}
+
+function openModal(id)  { const el = document.getElementById(id); if (el) el.classList.add('show'); }
+function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('show'); }
+
+function getUrlParam(param) {
+    return new URLSearchParams(window.location.search).get(param) || '';
+}
+
+// ===== SETTINGS/GLOBAL  (drives admin toggles + bonus config) =====
+function loadGlobalSettings() {
+    if (!db) return;
+    if (settingsUnsubscribe) { try { settingsUnsubscribe(); } catch (e) {} settingsUnsubscribe = null; }
+
+    settingsUnsubscribe = db.collection('settings').doc('global').onSnapshot(snap => {
+        if (!snap.exists) return;
+        const d = snap.data();
+
+        if (typeof d.allowDeposits        === 'boolean') state.adminSettings.allowDeposits        = d.allowDeposits;
+        if (typeof d.allowWithdraws       === 'boolean') state.adminSettings.allowWithdraws       = d.allowWithdraws;
+        if (typeof d.referralEnabled      === 'boolean') state.adminSettings.referralEnabled      = d.referralEnabled;
+        if (typeof d.referralBonusPercent === 'number')  state.adminSettings.referralBonusPercent = d.referralBonusPercent;
+        if (typeof d.minBet               === 'number')  state.adminSettings.minBet               = d.minBet;
+        if (typeof d.supportNote          === 'string')  state.adminSettings.supportNote          = d.supportNote;
+
+        if (typeof d.welcomeBonusEnabled  === 'boolean') bonusSettings.welcomeBonusEnabled  = d.welcomeBonusEnabled;
+        if (typeof d.welcomeBonusAmount   === 'number')  bonusSettings.welcomeBonusAmount   = d.welcomeBonusAmount;
+        if (typeof d.depositBonusEnabled  === 'boolean') bonusSettings.depositBonusEnabled  = d.depositBonusEnabled;
+        if (typeof d.depositBonusPercent  === 'number')  bonusSettings.depositBonusPercent  = d.depositBonusPercent;
+        if (typeof d.minDepositForBonus   === 'number')  bonusSettings.minDepositForBonus   = d.minDepositForBonus;
+        if (typeof d.maxBonusAmount       === 'number')  bonusSettings.maxBonusAmount       = d.maxBonusAmount;
+        if (typeof d.wageringRequirement  === 'number')  bonusSettings.wageringRequirement  = d.wageringRequirement;
+
+        // Never let the welcome bonus exceed what firestore.rules accepts on create
+        bonusSettings.welcomeBonusAmount = Math.min(
+            MAX_WELCOME_BONUS,
+            Math.max(0, Number(bonusSettings.welcomeBonusAmount) || 0)
+        );
+
+        updateBonusUI();
+    }, err => console.warn('Settings listener:', err));
+}
 
 // ===== FIREBASE INIT =====
 function initFirebase() {
+    if (typeof firebase === 'undefined') {
+        console.warn('Firebase SDK not loaded');
+        showToast('Could not connect to Firebase. Please refresh.', 'error');
+        return;
+    }
+
     try {
-        const firebaseConfig = {
-            apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
-            authDomain: 'kmhiu-2693c.firebaseapp.com',
-            projectId: 'kmhiu-2693c',
-            storageBucket: 'kmhiu-2693c.firebasestorage.app',
-            messagingSenderId: '642375941060',
-            appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
-        };
         if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
+            firebase.initializeApp({
+                apiKey:            'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
+                authDomain:        'kmhiu-2693c.firebaseapp.com',
+                projectId:         'kmhiu-2693c',
+                storageBucket:     'kmhiu-2693c.firebasestorage.app',
+                messagingSenderId: '642375941060',
+                appId:             '1:642375941060:web:214540d0a9c1e25bbcc291'
+            });
         }
+
         db = firebase.firestore();
         firebaseReady = true;
-        console.log('🔥 Firebase ready');
+
+        loadGlobalSettings();
 
         firebase.auth().onAuthStateChanged(user => {
             currentUser = user;
 
-            // Tear down previous listeners so old user's data can't leak through
-            if (profileUnsubscribe) { try { profileUnsubscribe(); } catch (e) {} profileUnsubscribe = null; }
+            // Tear down previous listeners so the old user's data can't leak through
+            if (profileUnsubscribe)       { try { profileUnsubscribe(); }       catch (e) {} profileUnsubscribe = null; }
             if (notificationsUnsubscribe) { try { notificationsUnsubscribe(); } catch (e) {} notificationsUnsubscribe = null; }
 
             if (user) {
                 destroyTurnstile();
 
-                // Profile — live updates
                 profileUnsubscribe = db.collection('users').doc(user.uid).onSnapshot(snap => {
-                    if (snap.exists) {
-                        const data = snap.data();
-                        currentProfile = () => data;
-                        refreshHeader();
-                        renderLobby();
-                        renderSettingsModal();
-                        updateBonusUI();
-                        loadMyRequests();
-                        applyMaintenance();
-                    }
-                });
+                    if (!snap.exists) return;
+                    const data = snap.data();
 
-                // Notifications — live updates so broadcasts land instantly
+                    // Banned / frozen gate (main.js used to do this — it isn't loaded)
+                    if (data.status?.banned) {
+                        showToast('Account banned: ' + (data.status.banReason || ''), 'error');
+                        firebase.auth().signOut();
+                        return;
+                    }
+                    if (data.status?.frozen) {
+                        showToast('Account frozen: ' + (data.status.freezeReason || ''), 'error');
+                    }
+
+                    currentProfile = () => data;
+                    refreshHeader();
+                    renderLobby();
+                    renderSettingsModal();
+                    updateBonusUI();
+                    loadMyRequests();
+                    applyMaintenance();
+                }, err => console.warn('Profile listener:', err));
+
                 notificationsUnsubscribe = db.collection('notifications')
                     .where('uid', '==', user.uid)
                     .onSnapshot(snap => {
@@ -113,45 +224,49 @@ function initFirebase() {
     }
 }
 
-// ===== TURNSTILE HELPERS =====
+// ===== TURNSTILE =====
 function destroyTurnstile() {
-    if (turnstileWidgetId) {
-        try { turnstile.remove(turnstileWidgetId); } catch(e) {}
-        turnstileWidgetId = null;
+    if (turnstileWidgetId && window.turnstile) {
+        try { window.turnstile.remove(turnstileWidgetId); } catch (e) {}
     }
+    turnstileWidgetId = null;
     const container = document.getElementById('turnstile-container');
     if (container) container.innerHTML = '';
     window.turnstileToken = null;
 }
 
-function renderTurnstile() {
+function renderTurnstile(attempt = 0) {
     const container = document.getElementById('turnstile-container');
     if (!container) return;
+
+    if (!window.turnstile) {
+        if (attempt < 40) setTimeout(() => renderTurnstile(attempt + 1), 250);
+        return;
+    }
+
     destroyTurnstile();
-    turnstileWidgetId = turnstile.render(container, {
-        sitekey: TURNSTILE_SITE_KEY,
-        callback: function(token) { window.turnstileToken = token; },
-        'expired-callback': function() { window.turnstileToken = null; },
-        'error-callback': function() { window.turnstileToken = null; }
-    });
+    try {
+        turnstileWidgetId = window.turnstile.render(container, {
+            sitekey: TURNSTILE_SITE_KEY,
+            callback:           token => { window.turnstileToken = token; },
+            'expired-callback': ()    => { window.turnstileToken = null; },
+            'error-callback':   ()    => { window.turnstileToken = null; }
+        });
+    } catch (e) {
+        console.warn('Turnstile render failed:', e);
+    }
 }
 
 async function verifyTurnstile(token) {
-    if (!token) {
-        showToast('Please complete the CAPTCHA.', 'error');
-        return false;
-    }
+    if (!token) { showToast('Please complete the CAPTCHA.', 'error'); return false; }
     try {
-        const res = await fetch('/api/verify-captcha', {
-            method: 'POST',
+        const res  = await fetch('/api/verify-captcha', {
+            method:  'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ token })
+            body:    JSON.stringify({ token })
         });
         const data = await res.json();
-        if (!data.success) {
-            showToast('CAPTCHA verification failed. Please try again.', 'error');
-            return false;
-        }
+        if (!data.success) { showToast('CAPTCHA verification failed. Please try again.', 'error'); return false; }
         return true;
     } catch (e) {
         showToast('Could not verify CAPTCHA. Please try again.', 'error');
@@ -159,14 +274,19 @@ async function verifyTurnstile(token) {
     }
 }
 
-// ===== AUTH =====
+// ===== AUTH UI =====
+// NOTE: index.html has no #authForm — it links to /login and /register.
+// These helpers stay because login.html/register.html may include this file.
+// Confirm before deleting.
 function setAuthMode(mode) {
     state.authMode = mode;
     renderAuthForm();
-    document.getElementById('authHeadTitle').textContent = mode === 'register' ? 'Create your account' : 'Welcome back';
-    document.getElementById('authHeadSub').textContent = mode === 'register' ?
-        'Takes less than a minute — you can start playing right away.' :
-        'Log in to keep playing, or create a new account below.';
+    const title = document.getElementById('authHeadTitle');
+    const sub   = document.getElementById('authHeadSub');
+    if (title) title.textContent = mode === 'register' ? 'Create your account' : 'Welcome back';
+    if (sub)   sub.textContent   = mode === 'register'
+        ? 'Takes less than a minute — you can start playing right away.'
+        : 'Log in to keep playing, or create a new account below.';
 }
 
 function generateReferralCode(name) {
@@ -177,23 +297,19 @@ function generateReferralCode(name) {
 function togglePwVisibility(id, btn) {
     const input = document.getElementById(id);
     if (!input) return;
-    const showing = input.type === 'text';
-    input.type = showing ? 'password' : 'text';
-    btn.innerHTML = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
-}
-
-function getUrlParam(param) {
-    const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get(param) || '';
+    const showing  = input.type === 'text';
+    input.type     = showing ? 'password' : 'text';
+    btn.innerHTML  = showing ? '<i class="fa-solid fa-eye"></i>' : '<i class="fa-solid fa-eye-slash"></i>';
 }
 
 function renderAuthForm() {
     const el = document.getElementById('authForm');
     if (!el) return;
+
     const isRegister = state.authMode === 'register';
-    const loginBtn = document.getElementById('authModeLoginBtn');
+    const loginBtn    = document.getElementById('authModeLoginBtn');
     const registerBtn = document.getElementById('authModeRegisterBtn');
-    if (loginBtn) loginBtn.classList.toggle('active', !isRegister);
+    if (loginBtn)    loginBtn.classList.toggle('active', !isRegister);
     if (registerBtn) registerBtn.classList.toggle('active', isRegister);
 
     destroyTurnstile();
@@ -206,189 +322,202 @@ function renderAuthForm() {
             <div class="authField"><label>Email</label><div class="inputWrap"><i class="fld-icon fa-solid fa-envelope"></i><input id="authEmail" type="email" placeholder="Email address"></div></div>
             <div class="authField"><label>Password</label><div class="inputWrap"><i class="fld-icon fa-solid fa-lock"></i><input id="authPassword" type="password" placeholder="Password (6+ characters)"><button type="button" class="togglePw" onclick="togglePwVisibility('authPassword', this)"><i class="fa-solid fa-eye"></i></button></div></div>
             ${isRegister ? `<div class="authField"><label>Currency</label><div class="inputWrap"><select id="authCurrency"><option value="BDT">BDT</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div></div>` : ''}
-            ${isRegister ? `<div class="authField"><label>Referral code (optional)</label><div class="inputWrap"><i class="fld-icon fa-solid fa-gift"></i><input id="authReferralCode" placeholder="Friend's referral code" value="${refFromUrl}"></div></div>` : ''}
+            ${isRegister ? `<div class="authField"><label>Referral code (optional)</label><div class="inputWrap"><i class="fld-icon fa-solid fa-gift"></i><input id="authReferralCode" placeholder="Friend's referral code" value="${esc(refFromUrl)}"></div></div>` : ''}
             ${isRegister ? `<div class="authField"><label>Confirm password</label><div class="inputWrap"><i class="fld-icon fa-solid fa-lock"></i><input id="authConfirm" type="password" placeholder="Confirm password"><button type="button" class="togglePw" onclick="togglePwVisibility('authConfirm', this)"><i class="fa-solid fa-eye"></i></button></div></div>` : ''}
         </div>
         <button class="authSubmitBtn" onclick="${isRegister ? 'registerAccount()' : 'loginAccount()'}">${isRegister ? '<i class="fa-solid fa-user-plus"></i> Create account' : '<i class="fa-solid fa-right-to-bracket"></i> Login'}</button>
-        <div class="authFootNote">${isRegister ? 'By creating an account you agree to play responsibly. We\'ll email you a verification link right after signup.' : 'Forgot your password? Contact support from the Deposit/Withdraw screen note.'}</div>
+        <div class="authFootNote">${isRegister
+            ? 'By creating an account you agree to play responsibly. We\'ll email you a verification link right after signup.'
+            : 'Forgot your password? Contact support from the Deposit/Withdraw screen note.'}</div>
     `;
 
     renderTurnstile();
 }
 
-// ---- REGISTER ----
+// ===== REFERRAL LOOKUP =====
+// Resolves a promo/referral code to an ACTIVE affiliate.
+// Each Firestore read is guarded individually — a permission-denied on
+// affiliates/{uid} (rule: status must be 'active') must NOT abort the
+// legacy affiliates.referralCode fallback.
+async function resolveReferral(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code || !db) return null;
+
+    // 1) promoCodes/{code} → affiliates/{affiliateUid}
+    try {
+        const promoSnap = await db.collection('promoCodes').doc(code).get();
+        if (promoSnap.exists && promoSnap.data().active !== false) {
+            const affUid = promoSnap.data().affiliateUid;
+            if (affUid) {
+                try {
+                    const affSnap = await db.collection('affiliates').doc(affUid).get();
+                    if (affSnap.exists && affSnap.data().status === 'active') {
+                        return { affiliateUid: affUid, promoRef: promoSnap.ref, code };
+                    }
+                } catch (e) { /* inactive → rule denies read */ }
+            }
+        }
+    } catch (e) { /* promo doc missing */ }
+
+    // 2) legacy: affiliates where referralCode == code && status == 'active'
+    try {
+        const affSnap = await db.collection('affiliates')
+            .where('referralCode', '==', code)
+            .where('status', '==', 'active')
+            .limit(1)
+            .get();
+
+        if (!affSnap.empty) {
+            return {
+                affiliateUid: affSnap.docs[0].id,
+                promoRef:     db.collection('promoCodes').doc(code),
+                code
+            };
+        }
+    } catch (e) { /* query denied / empty */ }
+
+    return null;
+}
+
+// ===== REGISTER =====
 async function registerAccount() {
     if (!checkRateLimit()) return;
+
     const username = document.getElementById('authUsername')?.value.trim() || '';
-    const email = document.getElementById('authEmail')?.value.trim() || '';
+    const email    = document.getElementById('authEmail')?.value.trim() || '';
     const currency = document.getElementById('authCurrency')?.value || 'BDT';
-    const password = document.getElementById('authPassword').value;
-    const confirm = document.getElementById('authConfirm')?.value || '';
-    
+    const password = document.getElementById('authPassword')?.value || '';
+    const confirm  = document.getElementById('authConfirm')?.value || '';
+
     let referralCode = document.getElementById('authReferralCode')?.value.trim().toUpperCase() || '';
-    if (!referralCode) {
-        referralCode = getUrlParam('ref').toUpperCase();
+    if (!referralCode) referralCode = getUrlParam('ref').toUpperCase();
+
+    if (!username || !email || !password || password !== confirm) {
+        showToast('Please complete the form correctly.', 'error'); return;
+    }
+    if (password.length < 6) {
+        showToast('Password must be at least 6 characters.', 'error'); return;
+    }
+    if (!firebaseReady) {
+        showToast('Still initialising... Please wait a moment.', 'error'); return;
     }
 
-    if (!username || !email || !password || password !== confirm) { showToast('Please complete the form correctly.', 'error'); return; }
-    if (password.length < 6) { showToast('Password must be at least 6 characters.', 'error'); return; }
-    if (!firebaseReady) { showToast('Still initialising... Please wait a moment.', 'error'); return; }
-
-    const token = window.turnstileToken;
-    const ok = await verifyTurnstile(token);
-    if (!ok) return;
+    if (!(await verifyTurnstile(window.turnstileToken))) return;
 
     try {
         const cred = await firebase.auth().createUserWithEmailAndPassword(email, password);
-        const uid = cred.user.uid;
-        const av = AVATARS[Math.floor(Math.random() * AVATARS.length)];
-        let referredBy = null;
-        let referredByCode = null;
-        let promoDocRef = null;
+        const uid  = cred.user.uid;
 
-        if (referralCode) {
-            console.log('🔍 Looking up promo code:', referralCode);
-            try {
-                // Try new promo codes collection first
-                const promoSnap = await db.collection('promoCodes').doc(referralCode).get();
-                if (promoSnap.exists && promoSnap.data().active !== false) {
-                    // Verify the affiliate is actually active
-                    const affUid = promoSnap.data().affiliateUid;
-                    const affSnap = await db.collection('affiliates').doc(affUid).get();
-                    if (affSnap.exists && affSnap.data().status === 'active') {
-                        referredBy = affUid;
-                        referredByCode = referralCode;
-                        promoDocRef = promoSnap.ref;
-                        console.log('✅ Promo code valid → affiliate', affUid);
-                    } else {
-                        console.warn('⚠️ Promo code belongs to inactive affiliate');
-                    }
-                } else {
-                    // Fallback to legacy lookup on affiliates collection
-                    const affSnap = await db.collection('affiliates')
-                        .where('referralCode', '==', referralCode)
-                        .where('status', '==', 'active')
-                        .limit(1)
-                        .get();
-                    if (!affSnap.empty) {
-                        referredBy = affSnap.docs[0].id;
-                        referredByCode = referralCode;
-                        promoDocRef = db.collection('promoCodes').doc(referralCode);
-                        console.log('✅ Legacy lookup → affiliate', referredBy);
-                    } else {
-                        console.warn('❌ No active affiliate found for code:', referralCode);
-                    }
-                }
+        const referral = referralCode ? await resolveReferral(referralCode) : null;
 
-                // Prevent self-referral (user signing up with their own affiliate code)
-                if (referredBy === uid) {
-                    console.warn('⚠️ Self-referral blocked');
-                    referredBy = null;
-                    referredByCode = null;
-                    promoDocRef = null;
-                }
-            } catch (e) {
-                console.warn('Error checking referral:', e);
-            }
-        }
+        // firestore.rules requires: balance == 100 and 0 <= bonusBalance <= 1000
+        const welcomeBonus = bonusSettings.welcomeBonusEnabled
+            ? Math.min(MAX_WELCOME_BONUS, Math.max(0, Number(bonusSettings.welcomeBonusAmount) || 0))
+            : 0;
 
-        let welcomeBonus = 0;
-        if (bonusSettings.welcomeBonusEnabled) {
-            welcomeBonus = bonusSettings.welcomeBonusAmount;
-        }
+        const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+
         const profile = {
-            id: uid, uid, name: username, username, email, currency, avatar: av,
-            balance: 100, bonusBalance: welcomeBonus, hasClaimedWelcomeBonus: true, bonusWagered: 0,
+            id: uid, uid,
+            name: username, username, email, currency, avatar,
+            balance: 100,
+            bonusBalance: welcomeBonus,
+            hasClaimedWelcomeBonus: true,
+            bonusWagered: 0,
             stats: { wagered: 0, won: 0, biggestWin: 0, streak: 0, longestStreak: 0, gamesPlayed: 0 },
             betHistory: [],
             referralCode: generateReferralCode(username),
-            referredBy: referredBy,
-            referredByCode: referredByCode,
-            referralBonusAwarded: false, phone: '', role: 'user',
-            status: { depositFrozen: false, withdrawFrozen: false, banned: false, frozen: false, banReason: '', freezeReason: '' },
-            emailVerified: false, createdAt: Date.now()
+            referredBy: referral ? referral.affiliateUid : null,
+            referredByCode: referral ? referral.code : null,
+            referralBonusAwarded: false,
+            phone: '',
+            role: 'user',
+            status: {
+                depositFrozen: false, withdrawFrozen: false,
+                banned: false, frozen: false,
+                banReason: '', freezeReason: ''
+            },
+            emailVerified: false,
+            createdAt: Date.now()
         };
+
         await db.collection('users').doc(uid).set(profile);
 
-        // Track signup on the promo code
-        if (promoDocRef) {
+        if (referral?.promoRef) {
             try {
-                await promoDocRef.update({
-                    signups: firebase.firestore.FieldValue.increment(1)
-                });
-            } catch (e) {
-                console.warn('Could not increment signup count:', e.message);
-            }
+                await referral.promoRef.update({ signups: firebase.firestore.FieldValue.increment(1) });
+            } catch (e) { console.warn('signup counter:', e.message); }
         }
 
         await sendVerificationEmail(email, username, uid);
-        if (welcomeBonus > 0) {
-            showToast(`Account created! You received ${welcomeBonus} ৳ welcome bonus!`, 'success');
-        } else {
-            showToast('Account created! Check your email for verification link.', 'success');
-        }
+
+        showToast(
+            welcomeBonus > 0
+                ? `Account created! You received ${welcomeBonus} ৳ welcome bonus!`
+                : 'Account created! Check your email for the verification link.',
+            'success'
+        );
         destroyTurnstile();
     } catch (err) {
         showToast(err.message || 'Could not create account', 'error');
     }
 }
-// ---- LOGIN ----
-function loginAccount() {
-    if (!checkRateLimit()) return;
-    const email = document.getElementById('authEmail')?.value.trim() || '';
-    const password = document.getElementById('authPassword').value;
-    if (!firebaseReady) { showToast('Still initialising... Please wait a moment.', 'error'); return; }
 
-    const token = window.turnstileToken;
-    verifyTurnstile(token).then(ok => {
-        if (!ok) return;
-        firebase.auth().signInWithEmailAndPassword(email, password)
-            .then(() => {
-                showToast('Welcome back!', 'success');
-                destroyTurnstile();
-            })
-            .catch(err => { showToast(err.message || 'Invalid email or password', 'error'); });
-    });
+// ===== LOGIN / LOGOUT =====
+async function loginAccount() {
+    if (!checkRateLimit()) return;
+
+    const email    = document.getElementById('authEmail')?.value.trim() || '';
+    const password = document.getElementById('authPassword')?.value || '';
+
+    if (!firebaseReady) { showToast('Still initialising... Please wait a moment.', 'error'); return; }
+    if (!(await verifyTurnstile(window.turnstileToken))) return;
+
+    try {
+        await firebase.auth().signInWithEmailAndPassword(email, password);
+        showToast('Welcome back!', 'success');
+        destroyTurnstile();
+    } catch (err) {
+        showToast(err.message || 'Invalid email or password', 'error');
+    }
 }
 
 function logoutAccount() {
     destroyTurnstile();
     firebase.auth().signOut().then(() => {
         clearAuthForm();
-        state.currentProfileId = null;
-        state.profiles = [];
         currentProfile = () => null;
-        closeModal('switchModal');
         closeModal('settingsModal');
+        closeModal('switchModal');
         showToast('Logged out successfully', 'success');
         renderLobby();
         refreshHeader();
-    }).catch(err => {
-        showToast('Error logging out: ' + err.message, 'error');
-    });
+    }).catch(err => showToast('Error logging out: ' + err.message, 'error'));
 }
 
 function clearAuthForm() {
-    const fields = ['authEmail', 'authPassword', 'authConfirm', 'authUsername', 'authReferralCode'];
-    fields.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-    });
+    ['authEmail','authPassword','authConfirm','authUsername','authReferralCode']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     const container = document.getElementById('turnstile-container');
     if (container) container.innerHTML = '';
 }
 
-// ===== PROFILE HELPERS =====
-// Users can only modify a whitelist of fields — balance, status, role, stats etc.
-// are locked down by Firestore rules. Only send what's allowed so rules pass.
+// ===== PROFILE =====
+// Writes ONLY fields the rules whitelist:
+//   ['name','avatar','currency','phone','referredBy','referredByCode',
+//    'lastActive','device','ip']
+// referredByCode was missing from the original list — that's why
+// applyReferralCodeNow() appeared to work but never persisted.
 function saveState() {
     if (!firebaseReady || !db || !currentUser) return;
     const p = currentProfile();
     if (!p) return;
+
     const safe = {};
-    ['name', 'avatar', 'currency', 'phone', 'referredBy'].forEach(k => {
+    ['name','avatar','currency','phone','referredBy','referredByCode'].forEach(k => {
         if (p[k] !== undefined) safe[k] = p[k];
     });
+
     db.collection('users').doc(currentUser.uid).set(safe, { merge: true })
         .catch(err => { console.error('saveState', err); showToast('Could not save.', 'error'); });
 }
@@ -402,53 +531,59 @@ function checkFrozen() {
 function updateBonusUI() {
     const p = currentProfile();
     if (!p) return;
-    const hasBonus = p.bonusBalance && p.bonusBalance > 0;
+
     const indicator = document.getElementById('bonusIndicator');
-    const amount = document.getElementById('bonusAmount');
-    if (hasBonus) {
-        indicator.style.display = 'inline-flex';
-        amount.textContent = p.bonusBalance.toFixed(2);
-    } else {
-        indicator.style.display = 'none';
-    }
-    const lobbyInfo = document.getElementById('lobbyBonusInfo');
+    const amount    = document.getElementById('bonusAmount');
+    if (indicator) indicator.style.display = (p.bonusBalance > 0) ? 'inline-flex' : 'none';
+    if (amount && p.bonusBalance > 0) amount.textContent = fmt(p.bonusBalance);
+
+    const lobbyInfo   = document.getElementById('lobbyBonusInfo');
     const lobbyAmount = document.getElementById('lobbyBonusAmount');
-    if (!p.hasClaimedWelcomeBonus && bonusSettings.welcomeBonusEnabled) {
-        lobbyInfo.style.display = 'block';
-        lobbyAmount.textContent = bonusSettings.welcomeBonusAmount.toFixed(2);
-    } else {
-        lobbyInfo.style.display = 'none';
-    }
-    document.getElementById('bonusBalBtn').textContent = 'Bonus ' + (p.bonusBalance > 0 ? '(' + fmt(p.bonusBalance) + ')' : '');
+    const showLobby   = !p.hasClaimedWelcomeBonus && bonusSettings.welcomeBonusEnabled;
+    if (lobbyInfo)   lobbyInfo.style.display = showLobby ? 'block' : 'none';
+    if (lobbyAmount && showLobby) lobbyAmount.textContent = fmt(bonusSettings.welcomeBonusAmount);
+
+    const bonusBtn = document.getElementById('bonusBalBtn');
+    if (bonusBtn) bonusBtn.textContent = 'Bonus ' + (p.bonusBalance > 0 ? '(' + fmt(p.bonusBalance) + ')' : '');
 }
 
-function setActiveBalance(b) { activeBalance = b; document.getElementById('mainBalBtn').classList.toggle('active', b === 'main'); document.getElementById('bonusBalBtn').classList.toggle('active', b === 'bonus'); }
+function getDisplayBalance() {
+    const p = currentProfile();
+    if (!p) return 0;
+    return activeBalance === 'bonus' ? (p.bonusBalance || 0) : (p.balance || 0);
+}
+
+function setActiveBalance(b) {
+    activeBalance = b;
+    document.getElementById('mainBalBtn')?.classList.toggle('active', b === 'main');
+    document.getElementById('bonusBalBtn')?.classList.toggle('active', b === 'bonus');
+    refreshHeader();
+}
 
 function refreshHeader() {
-    const p = currentProfile();
+    const p      = currentProfile();
     const nameEl = document.getElementById('whoName');
-    const avEl = document.getElementById('whoAv');
-    const balEl = document.getElementById('balance');
-    if (p) {
-        nameEl.textContent = p.name || 'User';
-        avEl.innerHTML = p.avatar || '<i class="fa-solid fa-user"></i>';
-        balEl.textContent = fmt(p.balance) + ' ৳';
-    } else {
-        nameEl.textContent = 'Guest';
-        avEl.innerHTML = '<i class="fa-solid fa-user"></i>';
-        balEl.textContent = '0.00 ৳';
+    const avEl   = document.getElementById('whoAv');
+    const balEl  = document.getElementById('balance');
+
+    if (nameEl) nameEl.textContent = p ? (p.name || 'User') : 'Guest';
+    if (avEl)   avEl.innerHTML     = (p && p.avatar) || '<i class="fa-solid fa-user"></i>';
+    if (balEl) {
+        balEl.textContent = fmt(getDisplayBalance()) + ' ৳'
+            + (activeBalance === 'bonus' ? ' (Bonus)' : '');
     }
+
     updateBonusUI();
     applyMaintenance();
 }
 
-// ===== RESEND API HELPERS =====
+// ===== EMAIL API =====
 async function callResendApi(payload) {
     try {
         const res = await fetch(RESEND_API_URL, {
-            method: 'POST',
+            method:  'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body:    JSON.stringify(payload)
         });
         if (!res.ok) {
             const errText = await res.text();
@@ -481,11 +616,21 @@ async function sendVerificationEmail(toEmail, name, uid) {
     }
 }
 
-function generateOtpCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
+function generateOtpCode() {
+    return String(Math.floor(100000 + Math.random() * 900000));
+}
 
+// ⚠️ INSECURE BY DESIGN under current rules: /otps is readable by its owner,
+// so the code is visible in devtools. Move create+verify to an API function
+// and set /otps to `allow read, write: if false` to make this real.
 async function issueOtp(uid, purpose, email) {
     const code = generateOtpCode();
-    await db.collection('otps').doc(`${uid}_${purpose}`).set({ code, expiresAt: Date.now() + 10 * 60 * 1000, purpose, uid });
+    await db.collection('otps').doc(`${uid}_${purpose}`).set({
+        code,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        purpose,
+        uid
+    });
     return sendOtpEmail(email, code, purpose);
 }
 
@@ -493,7 +638,7 @@ async function checkOtp(uid, purpose, inputCode) {
     const snap = await db.collection('otps').doc(`${uid}_${purpose}`).get();
     if (!snap.exists) return { ok: false, reason: 'No code requested. Tap "Send code" first.' };
     const d = snap.data();
-    if (Date.now() > d.expiresAt) return { ok: false, reason: 'Code expired. Request a new one.' };
+    if (Date.now() > d.expiresAt)                    return { ok: false, reason: 'Code expired. Request a new one.' };
     if (String(inputCode).trim() !== String(d.code)) return { ok: false, reason: 'Incorrect code.' };
     await db.collection('otps').doc(`${uid}_${purpose}`).delete();
     return { ok: true };
@@ -503,9 +648,9 @@ async function checkOtp(uid, purpose, inputCode) {
 async function callChatApi(message) {
     try {
         const res = await fetch(CHAT_API_URL, {
-            method: 'POST',
+            method:  'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message })
+            body:    JSON.stringify({ message })
         });
         if (!res.ok) {
             const errText = await res.text();
@@ -521,57 +666,77 @@ async function callChatApi(message) {
 
 // ===== LOBBY =====
 function renderLobby() {
-    const onboard = document.getElementById('onboardCard');
+    const onboard      = document.getElementById('onboardCard');
     const profilesCard = document.getElementById('profilesCard');
-    const gamesCard = document.getElementById('gamesCard');
-    if (!currentProfile()) {
-        onboard.style.display = 'block';
-        profilesCard.style.display = 'none';
-        gamesCard.style.display = 'none';
+    const gamesCard    = document.getElementById('gamesCard');
+    const p            = currentProfile();
+
+    if (!p) {
+        if (onboard)      onboard.style.display      = 'block';
+        if (profilesCard) profilesCard.style.display = 'none';
+        if (gamesCard)    gamesCard.style.display    = 'none';
         renderAuthForm();
         return;
     }
-    onboard.style.display = 'none';
-    profilesCard.style.display = 'block';
 
-    // Games card is shown for logged-in users (lottery lives here) or if games exist
-    const showGamesCard = (state.games && state.games.length > 0) || !!currentProfile();
-    gamesCard.style.display = showGamesCard ? 'block' : 'none';
+    if (onboard)      onboard.style.display      = 'none';
+    if (profilesCard) profilesCard.style.display = 'block';
+    if (gamesCard)    gamesCard.style.display    = 'block';
 
-    const p = currentProfile();
     const chipHTML = `
-        <div class="profileChip active ${p.role==='admin'?'host':''}">
-            <div class="av">${p.avatar}</div>
-            <div class="info"><div class="nm">${p.name}</div><div class="bal">Main: ${fmt(p.balance)} ${p.currency || 'BDT'}${p.bonusBalance > 0 ? ' · Bonus: '+fmt(p.bonusBalance) : ''}</div></div>
+        <div class="profileChip active ${p.role === 'admin' ? 'host' : ''}">
+            <div class="av">${esc(p.avatar)}</div>
+            <div class="info">
+                <div class="nm">${esc(p.name)}</div>
+                <div class="bal">Main: ${fmt(p.balance)} ${esc(p.currency || 'BDT')}${p.bonusBalance > 0 ? ' · Bonus: ' + fmt(p.bonusBalance) : ''}</div>
+            </div>
         </div>`;
-    document.getElementById('profileRow').innerHTML = chipHTML;
-    document.getElementById('switchProfileRow').innerHTML = `
-        <div class="hostNote" style="margin-bottom:10px;">Signed in as <b>${p.email}</b></div>
+
+    setHTML('profileRow', chipHTML);
+    setHTML('switchProfileRow', `
+        <div class="hostNote" style="margin-bottom:10px;">Signed in as <b>${esc(p.email)}</b></div>
         ${chipHTML}
-        <button class="betBtn cancel" style="margin-top:12px;" onclick="logoutAccount()">Log out</button>`;
+        <button class="betBtn cancel" style="margin-top:12px;" onclick="logoutAccount()">Log out</button>`);
+
     const userPanel = document.getElementById('userPanel');
     if (userPanel) {
         const historyRows = (p.betHistory || []).slice(0, 8).map(item =>
-            `<div class="historyItem"><span>${item.game} · ${item.result}</span><span>${item.amount.toFixed(2)} / ${item.payout.toFixed(2)}</span></div>`
+            `<div class="historyItem"><span>${esc(item.game)} · ${esc(item.result)}</span><span>${fmt(item.amount)} / ${fmt(item.payout)}</span></div>`
         ).join('');
-        const statusNote = (p.status?.depositFrozen || p.status?.withdrawFrozen || p.status?.frozen) ?
-            `<div class="hostNote" style="color:var(--neon-red);">${p.status.frozen ? '🔒 Account frozen. ' : ''}${p.status.depositFrozen ? 'Deposits restricted. ' : ''}${p.status.withdrawFrozen ? 'Withdrawals restricted.' : ''}</div>` : '';
-        const bonusInfo = p.bonusBalance > 0 ?
-            `<div class="hostNote" style="color:var(--gold);"><i class="fa-solid fa-gift"></i> Bonus balance: ${fmt(p.bonusBalance)} ৳</div>` : '';
+
+        const status = p.status || {};
+        const statusNote = (status.depositFrozen || status.withdrawFrozen || status.frozen)
+            ? `<div class="hostNote" style="color:var(--neon-red);">${
+                  status.frozen ? '🔒 Account frozen. ' : ''
+              }${status.depositFrozen ? 'Deposits restricted. ' : ''}${
+                  status.withdrawFrozen ? 'Withdrawals restricted.' : ''
+              }</div>`
+            : '';
+
+        const bonusInfo = p.bonusBalance > 0
+            ? `<div class="hostNote" style="color:var(--gold);"><i class="fa-solid fa-gift"></i> Bonus balance: ${fmt(p.bonusBalance)} ৳</div>`
+            : '';
+
         userPanel.innerHTML =
-            `<div class="hostNote">Account: ${p.name} · ${p.email} · ${p.currency || 'BDT'} · Referral: <b style="color:var(--gold)">${p.referralCode||''}</b></div>${bonusInfo}${statusNote}<div class="historyList">${historyRows || '<div class="emptyNote">No bets placed yet.</div>'}</div>`;
+            `<div class="hostNote">Account: ${esc(p.name)} · ${esc(p.email)} · ${esc(p.currency || 'BDT')} · Referral: <b style="color:var(--gold)">${esc(p.referralCode || '')}</b></div>
+             ${bonusInfo}${statusNote}
+             <div class="historyList">${historyRows || '<div class="emptyNote">No bets placed yet.</div>'}</div>`;
     }
+
     maybeShowVerifyBanner();
     renderGameGrid();
     updateBonusUI();
 }
 
+// index.html has no per-game screens (only #screen-lobby), so state.games
+// is always empty and only the Lottery tile renders. The loop is kept in
+// case game screens are re-added.
 function renderGameGrid() {
     const grid = document.getElementById('gameGrid');
     if (!grid) return;
 
     const enabledGames = (state.games || []).filter(g => g.enabled !== false);
-    const hasLottery = !!currentProfile(); // Lottery is shown to logged-in users
+    const hasLottery   = !!currentProfile();
 
     if (!enabledGames.length && !hasLottery) {
         grid.innerHTML = '<div class="emptyNote">No games available yet.</div>';
@@ -580,7 +745,6 @@ function renderGameGrid() {
 
     let html = '';
 
-    // Lottery — navigates to dedicated page
     if (hasLottery) {
         html += `
             <div class="gameCard" onclick="enterLottery()">
@@ -588,25 +752,23 @@ function renderGameGrid() {
                 <div class="title">Lottery</div>
                 <div class="desc">Win the prize pool</div>
                 <span class="pill">Big wins</span>
-            </div>
-        `;
+            </div>`;
     }
 
-    html += enabledGames.map(g =>
-        `<div class="gameCard ${g.enabled===false?'disabled':''}" onclick="${g.enabled===false?'':`enterGame('${g.id}')`}">
-            <div class="icon">${g.icon || '🎮'}</div>
-            <div class="title">${g.title}</div>
-            <div class="desc">${g.desc || 'New game'}</div>
-            <span class="pill">${g.id}</span>
-        </div>`
-    ).join('');
+    html += enabledGames.map(g => `
+        <div class="gameCard" onclick="enterGame('${esc(g.id)}')">
+            <div class="icon">${esc(g.icon || '🎮')}</div>
+            <div class="title">${esc(g.title)}</div>
+            <div class="desc">${esc(g.desc || 'New game')}</div>
+            <span class="pill">${esc(g.id)}</span>
+        </div>`).join('');
 
     grid.innerHTML = html;
 }
 
 function goHome() {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById('screen-lobby').classList.add('active');
+    document.getElementById('screen-lobby')?.classList.add('active');
     renderLobby();
 }
 
@@ -625,33 +787,35 @@ function enterLottery() {
     window.location.href = '/lottery/';
 }
 
-function openModal(id) { document.getElementById(id).classList.add('show'); }
-function closeModal(id) { document.getElementById(id).classList.remove('show'); }
-
-document.querySelectorAll('.modalOverlay').forEach(m => {
-    m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
-});
-
-document.getElementById('depBtn').onclick = () => { if (!currentProfile()) { showToast('Log in first', 'error'); return; } loadMyRequests(); openModal('depModal'); };
-document.getElementById('notifBtn').onclick = () => { openModal('notifModal'); };
-document.getElementById('fairBtn').onclick = () => { openFairnessModal(); };
-
-// ===== RENDER SETTINGS MODAL =====
+// ===== SETTINGS MODAL =====
 function renderSettingsModal() {
     const p = currentProfile();
     if (!p) return;
-    document.getElementById('settingsName').value = p.name || '';
-    document.getElementById('settingsCurrency').value = p.currency || 'BDT';
-    document.getElementById('settingsReferralCode').value = p.referralCode || '';
+
+    const nameEl = document.getElementById('settingsName');
+    const curEl  = document.getElementById('settingsCurrency');
+    const refEl  = document.getElementById('settingsReferralCode');
+    if (nameEl) nameEl.value = p.name || '';
+    if (curEl)  curEl.value  = p.currency || 'BDT';
+    if (refEl)  refEl.value  = p.referralCode || '';
+
     const pad = document.getElementById('settingsAvatarPad');
-    pad.innerHTML = AVATARS.map(a =>
-        `<button type="button" class="amountChip ${p.avatar===a?'active':''}" onclick="pickAvatar('${a}')">${a}</button>`
-    ).join('');
+    if (pad) {
+        pad.innerHTML = AVATARS.map(a =>
+            `<button type="button" class="amountChip ${p.avatar === a ? 'active' : ''}" onclick="pickAvatar('${a}')">${a}</button>`
+        ).join('');
+    }
+
     const entryEl = document.getElementById('settingsReferralEntry');
-    if (p.referredBy) entryEl.innerHTML = `<div class="hostNote">You joined using a referral code — you'll get a 50% bonus on your first deposit.</div>`;
-    else entryEl.innerHTML = `<div class="hostRow" style="margin-top:8px;"><input type="text" id="enterReferralCode" class="smallInput" placeholder="Have a friend's code? Enter it" style="flex:1;"><button onclick="applyReferralCodeNow()">Apply</button></div>`;
+    if (entryEl) {
+        entryEl.innerHTML = p.referredBy
+            ? `<div class="hostNote">You joined using a referral code — you'll get a 50% bonus on your first deposit.</div>`
+            : `<div class="hostRow" style="margin-top:8px;"><input type="text" id="enterReferralCode" class="smallInput" placeholder="Have a friend's code? Enter it" style="flex:1;"><button onclick="applyReferralCodeNow()">Apply</button></div>`;
+    }
+
     const resendBtn = document.getElementById('resendVerifyBtn');
-    if (resendBtn) { resendBtn.style.display = p.emailVerified ? 'none' : 'block'; }
+    if (resendBtn) resendBtn.style.display = p.emailVerified ? 'none' : 'block';
+
     const statusEl = document.getElementById('emailVerifyStatusNote');
     if (statusEl) {
         statusEl.textContent = p.emailVerified ? '✅ Your email is verified.' : '⚠️ Your email is not verified yet.';
@@ -659,103 +823,77 @@ function renderSettingsModal() {
     }
 }
 
-let pendingAvatar = null;
-function pickAvatar(a) { pendingAvatar = a; document.querySelectorAll('#settingsAvatarPad .amountChip').forEach(btn => btn.classList.toggle('active', btn.textContent === a)); }
+function pickAvatar(a) {
+    pendingAvatar = a;
+    document.querySelectorAll('#settingsAvatarPad .amountChip')
+        .forEach(btn => btn.classList.toggle('active', btn.textContent === a));
+}
 
 function saveProfileSettings() {
     const p = currentProfile();
     if (!p) return;
-    const name = document.getElementById('settingsName').value.trim();
-    const currency = document.getElementById('settingsCurrency').value;
+
+    const name     = document.getElementById('settingsName')?.value.trim() || '';
+    const currency = document.getElementById('settingsCurrency')?.value || 'BDT';
     if (!name) { showToast('Name cannot be empty', 'error'); return; }
-    p.name = name;
+
+    p.name     = name;
     p.currency = currency;
     if (pendingAvatar) { p.avatar = pendingAvatar; pendingAvatar = null; }
+
     saveState();
     showToast('Profile updated', 'success');
 }
 
 function copyReferralCode() {
     const el = document.getElementById('settingsReferralCode');
+    if (!el) return;
     el.select();
-    try { document.execCommand('copy'); showToast('Copied!', 'success'); } catch (e) { showToast('Copy manually', 'error'); }
+    try { document.execCommand('copy'); showToast('Copied!', 'success'); }
+    catch (e) { showToast('Copy manually', 'error'); }
 }
 
 async function applyReferralCodeNow() {
     const p = currentProfile();
     if (!p || p.referredBy) return;
-    const code = document.getElementById('enterReferralCode').value.trim().toUpperCase();
+
+    const code = document.getElementById('enterReferralCode')?.value.trim().toUpperCase() || '';
     if (!code) return;
     if (code === p.referralCode) { showToast("You can't refer yourself", 'error'); return; }
 
-    try {
-        let affiliateUid = null;
-        let promoDocRef = null;
+    const referral = await resolveReferral(code);
+    if (!referral) { showToast('Referral code not found or affiliate not active.', 'error'); return; }
+    if (referral.affiliateUid === currentUser?.uid) { showToast("You can't refer yourself", 'error'); return; }
 
-        // Check promo codes collection first
-        const promoSnap = await db.collection('promoCodes').doc(code).get();
-        if (promoSnap.exists && promoSnap.data().active !== false) {
-            const affUid = promoSnap.data().affiliateUid;
-            const affSnap = await db.collection('affiliates').doc(affUid).get();
-            if (affSnap.exists && affSnap.data().status === 'active') {
-                affiliateUid = affUid;
-                promoDocRef = promoSnap.ref;
-            }
-        }
+    p.referredBy     = referral.affiliateUid;
+    p.referredByCode = referral.code;
+    saveState();   // ← now persists referredByCode too
 
-        // Fallback to legacy affiliates lookup
-        if (!affiliateUid) {
-            const affSnap = await db.collection('affiliates')
-                .where('referralCode', '==', code)
-                .where('status', '==', 'active')
-                .limit(1)
-                .get();
-            if (!affSnap.empty) {
-                affiliateUid = affSnap.docs[0].id;
-                promoDocRef = db.collection('promoCodes').doc(code);
-            }
-        }
-
-        if (!affiliateUid) {
-            showToast('Referral code not found or affiliate not active.', 'error');
-            return;
-        }
-
-        // Prevent self-referral
-        if (affiliateUid === currentUser.uid) {
-            showToast("You can't refer yourself", 'error');
-            return;
-        }
-
-        p.referredBy = affiliateUid;
-        p.referredByCode = code;
-        saveState();
-
-        // Track signup on promo code
-        if (promoDocRef) {
-            try {
-                await promoDocRef.update({ signups: firebase.firestore.FieldValue.increment(1) });
-            } catch (e) {}
-        }
-
-        showToast('Referral code applied! 50% bonus on first deposit.', 'success');
-        renderSettingsModal();
-    } catch (e) {
-        console.error('applyReferralCodeNow error:', e);
-        showToast('Could not apply code: ' + e.message, 'error');
+    if (referral.promoRef) {
+        try { await referral.promoRef.update({ signups: firebase.firestore.FieldValue.increment(1) }); }
+        catch (e) {}
     }
+
+    showToast('Referral code applied! 50% bonus on first deposit.', 'success');
+    renderSettingsModal();
 }
+
 function changeAccountPassword() {
     if (!checkRateLimit()) return;
-    const pw = document.getElementById('settingsNewPassword').value;
+    const pw = document.getElementById('settingsNewPassword')?.value || '';
     if (!pw || pw.length < 6) { showToast('Password must be 6+ chars', 'error'); return; }
     if (!currentUser) return;
+
     currentUser.updatePassword(pw).then(() => {
         showToast('Password updated', 'success');
-        document.getElementById('settingsNewPassword').value = '';
+        const el = document.getElementById('settingsNewPassword');
+        if (el) el.value = '';
     }).catch(err => {
-        if (err.code === 'auth/requires-recent-login') showToast('Please log out and back in, then try again.', 'error');
-        else showToast(err.message || 'Could not update password', 'error');
+        if (err.code === 'auth/requires-recent-login') {
+            showToast('Please log out and back in, then try again.', 'error');
+        } else {
+            showToast(err.message || 'Could not update password', 'error');
+        }
     });
 }
 
@@ -763,16 +901,16 @@ function changeAccountPassword() {
 function maybeShowVerifyBanner() {
     const slot = document.getElementById('verifyBannerSlot');
     if (!slot) return;
+
     const p = currentProfile();
-    if (p && !p.emailVerified) {
-        slot.innerHTML = `<div class="verifyBanner"><span><i class="fa-solid fa-triangle-exclamation"></i> Please verify your email to unlock deposits and withdrawals.</span><button onclick="resendVerificationEmail()">Resend verification email</button></div>`;
-    } else {
-        slot.innerHTML = '';
-    }
+    slot.innerHTML = (p && !p.emailVerified)
+        ? `<div class="verifyBanner"><span><i class="fa-solid fa-triangle-exclamation"></i> Please verify your email to unlock deposits and withdrawals.</span><button onclick="resendVerificationEmail()">Resend verification email</button></div>`
+        : '';
 }
 
 function openEmailVerifyModal() {
-    document.getElementById('verifyEmailAddr').textContent = currentUser?.email || '';
+    const el = document.getElementById('verifyEmailAddr');
+    if (el) el.textContent = currentUser?.email || '';
     openModal('emailVerifyModal');
 }
 
@@ -782,8 +920,9 @@ function resendVerificationEmail() {
     const p = currentProfile();
     if (!p) return;
     if (p.emailVerified) { showToast('Your email is already verified.', 'info'); return; }
+
     sendVerificationEmail(currentUser.email, p.name, currentUser.uid)
-        .then(() => { showToast('Verification email sent.', 'success'); })
+        .then(() => showToast('Verification email sent.', 'success'))
         .catch(err => showToast(err.message || 'Could not send', 'error'));
 }
 
@@ -791,8 +930,7 @@ function checkEmailVerifiedNow() {
     if (!currentUser) return;
     db.collection('users').doc(currentUser.uid).get().then(snap => {
         if (!snap.exists) return;
-        const data = snap.data();
-        if (data.emailVerified) {
+        if (snap.data().emailVerified) {
             const p = currentProfile();
             if (p) p.emailVerified = true;
             showToast('Email verified ✓', 'success');
@@ -803,7 +941,7 @@ function checkEmailVerifiedNow() {
         } else {
             showToast('Still not verified. Click the link in the email.', 'error');
         }
-    }).catch(err => showToast('Could not check verification status.', 'error'));
+    }).catch(() => showToast('Could not check verification status.', 'error'));
 }
 
 // ===== WITHDRAW OTP =====
@@ -811,18 +949,17 @@ async function sendWithdrawOtp() {
     if (!checkRateLimit()) return;
     const p = currentProfile();
     if (!p || !currentUser) return;
+
     const btn = document.getElementById('withdrawOtpSendBtn');
-    btn.disabled = true;
+    if (btn) btn.disabled = true;
     const ok = await issueOtp(currentUser.uid, 'withdraw', p.email);
-    btn.disabled = false;
-    if (ok) showToast('Verification code emailed.', 'success');
-    else showToast('Failed to send code. Check backend.', 'error');
+    if (btn) btn.disabled = false;
+
+    showToast(ok ? 'Verification code emailed.' : 'Failed to send code. Check backend.',
+              ok ? 'success' : 'error');
 }
 
 // ===== DEPOSIT / WITHDRAW =====
-let depMode = 'deposit', selectedPayment = 'bkash';
-
-// Load payment methods from Firestore (admin-editable) and re-render the UI
 function initPaymentMethods() {
     if (!firebaseReady || !db) { setTimeout(initPaymentMethods, 400); return; }
 
@@ -845,20 +982,19 @@ function initPaymentMethods() {
 function renderPayMethodCards() {
     const grid = document.getElementById('payMethodGrid');
     if (!grid) return;
+
     const methods = Object.entries(paymentMethods).filter(([, v]) => v.enabled !== false);
     if (!methods.length) {
         grid.innerHTML = '<div class="emptyNote">No payment methods available.</div>';
         return;
     }
-    // Ensure selectedPayment points to an enabled method
-    if (!methods.some(([k]) => k === selectedPayment)) {
-        selectedPayment = methods[0][0];
-    }
+
+    if (!methods.some(([k]) => k === selectedPayment)) selectedPayment = methods[0][0];
+
     grid.innerHTML = methods.map(([key, meta]) => `
         <div class="methodCard ${selectedPayment === key ? 'active' : ''}" onclick="selectPaymentMethod('${key}')">
-            <i class="fa-solid fa-money-bill-wave"></i> ${meta.name}
-        </div>
-    `).join('');
+            <i class="fa-solid fa-money-bill-wave"></i> ${esc(meta.name)}
+        </div>`).join('');
 }
 
 function selectPaymentMethod(method) {
@@ -867,10 +1003,7 @@ function selectPaymentMethod(method) {
         return;
     }
     selectedPayment = method;
-    document.querySelectorAll('.methodCard').forEach(card => {
-        const label = paymentMethods[method].name.toLowerCase();
-        card.classList.toggle('active', card.textContent.trim().toLowerCase().includes(label));
-    });
+    renderPayMethodCards();
     renderPaymentGuide();
 }
 
@@ -879,89 +1012,110 @@ function renderPaymentGuide() {
     if (!guide) return;
 
     const stepsByMethod = {
-        bkash:  ['Open bKash app', 'Choose Send Money', 'Send to merchant number', 'Use the exact amount shown', 'Save the transaction ID'],
-        nagad:  ['Open Nagad app', 'Go to Send Money', 'Send to merchant number', 'Confirm the amount', 'Keep the reference number'],
-        rocket: ['Open Rocket app', 'Select Send Money', 'Send to merchant number', 'Enter the exact amount', 'Copy the transaction reference']
+        bkash:  ['Open bKash app','Choose Send Money','Send to merchant number','Use the exact amount shown','Save the transaction ID'],
+        nagad:  ['Open Nagad app','Go to Send Money','Send to merchant number','Confirm the amount','Keep the reference number'],
+        rocket: ['Open Rocket app','Select Send Money','Send to merchant number','Enter the exact amount','Copy the transaction reference']
     };
 
     const meta = paymentMethods[selectedPayment];
-    if (!meta) {
-        guide.innerHTML = '<div class="emptyNote">No payment method selected.</div>';
-        return;
-    }
-    const steps = stepsByMethod[selectedPayment] || stepsByMethod.bkash;
+    if (!meta) { guide.innerHTML = '<div class="emptyNote">No payment method selected.</div>'; return; }
 
-    guide.innerHTML = `<div class="adminBadge">${meta.name} instructions</div>
-        <div class="guideStep"><b>1</b><span>Send to <b>${meta.number}</b> <button type="button" onclick="copyMerchantNumber('${meta.number}')" style="background:#26303c;border:1px solid var(--border);color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;">Copy</button> using the exact amount requested.</span></div>
-        <div class="guideStep"><b>2</b><span>${steps[1]}</span></div>
-        <div class="guideStep"><b>3</b><span>${steps[2]}</span></div>
-        <div class="guideStep"><b>4</b><span>${steps[3]}</span></div>
-        <div class="guideStep"><b>5</b><span>${steps[4]}</span></div>`;
+    const steps = stepsByMethod[selectedPayment] || stepsByMethod.bkash;
+    guide.innerHTML = `
+        <div class="adminBadge">${esc(meta.name)} instructions</div>
+        <div class="guideStep"><b>1</b><span>Send to <b>${esc(meta.number)}</b> <button type="button" onclick="copyMerchantNumber('${esc(meta.number)}')" style="background:#26303c;border:1px solid var(--border);color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;">Copy</button> using the exact amount requested.</span></div>
+        <div class="guideStep"><b>2</b><span>${esc(steps[1])}</span></div>
+        <div class="guideStep"><b>3</b><span>${esc(steps[2])}</span></div>
+        <div class="guideStep"><b>4</b><span>${esc(steps[3])}</span></div>
+        <div class="guideStep"><b>5</b><span>${esc(steps[4])}</span></div>`;
 }
 
-function copyMerchantNumber(number) { navigator.clipboard?.writeText(number).then(() => showToast('Copied!', 'success')).catch(() => showToast('Could not copy', 'error')); }
+function copyMerchantNumber(number) {
+    navigator.clipboard?.writeText(number)
+        .then(() => showToast('Copied!', 'success'))
+        .catch(() => showToast('Could not copy', 'error'));
+}
 
 function switchDepTab(mode) {
     depMode = mode;
-    document.getElementById('depTabD').classList.toggle('active', mode === 'deposit');
-    document.getElementById('depTabW').classList.toggle('active', mode === 'withdraw');
-    document.getElementById('withdrawField').style.display = mode === 'withdraw' ? 'grid' : 'none';
-    document.getElementById('withdrawOtpField').style.display = mode === 'withdraw' ? 'grid' : 'none';
-    document.getElementById('trxField').style.display = mode === 'deposit' ? 'grid' : 'none';
-    document.getElementById('amountLabel').textContent = mode === 'withdraw' ? 'Withdraw amount (৳)' : 'Amount (৳)';
-    document.getElementById('paymentGuide').style.display = mode === 'withdraw' ? 'none' : 'grid';
-    document.getElementById('payMethodGrid').style.display = mode === 'withdraw' ? 'none' : 'grid';
+    document.getElementById('depTabD')?.classList.toggle('active', mode === 'deposit');
+    document.getElementById('depTabW')?.classList.toggle('active', mode === 'withdraw');
+
+    const withdrawField    = document.getElementById('withdrawField');
+    const withdrawOtpField = document.getElementById('withdrawOtpField');
+    const trxField         = document.getElementById('trxField');
+    const amountLabel      = document.getElementById('amountLabel');
+    const guide            = document.getElementById('paymentGuide');
+    const methodGrid       = document.getElementById('payMethodGrid');
+
+    if (withdrawField)    withdrawField.style.display    = mode === 'withdraw' ? 'grid' : 'none';
+    if (withdrawOtpField) withdrawOtpField.style.display = mode === 'withdraw' ? 'grid' : 'none';
+    if (trxField)         trxField.style.display         = mode === 'deposit'  ? 'grid' : 'none';
+    if (amountLabel)      amountLabel.textContent        = mode === 'withdraw' ? 'Withdraw amount (৳)' : 'Amount (৳)';
+    if (guide)            guide.style.display            = mode === 'withdraw' ? 'none' : 'grid';
+    if (methodGrid)       methodGrid.style.display       = mode === 'withdraw' ? 'none' : 'grid';
+
     renderPayMethodCards();
     renderPaymentGuide();
 }
 
 function submitDepositRequest() {
     if (!checkRateLimit()) return;
-    const amt = parseFloat(document.getElementById('depAmt').value);
-    const trx = document.getElementById('trxId').value.trim();
+
+    const amt = parseFloat(document.getElementById('depAmt')?.value);
+    const trx = document.getElementById('trxId')?.value.trim() || '';
     if (!amt || amt <= 0) { showToast('Enter a valid amount', 'error'); return; }
+
     const p = currentProfile();
     if (!p) return;
+
     if (depMode === 'deposit') {
         if (state.adminSettings.allowDeposits === false) { showToast('Deposits are disabled site-wide.', 'error'); return; }
-        if (p.status?.depositFrozen) { showToast('Deposits restricted on your account.', 'error'); return; }
-        if (!p.emailVerified) { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
-        if (amt < 200) { showToast('Minimum deposit is 200 ৳', 'error'); return; }
-        if (!trx) { showToast('Enter a transaction ID', 'error'); return; }
+        if (p.status?.depositFrozen)                     { showToast('Deposits restricted on your account.', 'error'); return; }
+        if (!p.emailVerified)                            { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
+        if (amt < 200)                                   { showToast('Minimum deposit is 200 ৳', 'error'); return; }
+        if (!trx)                                        { showToast('Enter a transaction ID', 'error'); return; }
         finalizeRequestSubmit(amt, trx);
-    } else {
-        if (state.adminSettings.allowWithdraws === false) { showToast('Withdrawals are disabled site-wide.', 'error'); return; }
-        if (p.status?.withdrawFrozen) { showToast('Withdrawals restricted.', 'error'); return; }
-        if (!p.emailVerified) { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
-        if (amt < 1000) { showToast('Minimum withdrawal is 1000 ৳', 'error'); return; }
-        const totalBalance = (p.balance || 0) + (p.bonusBalance || 0);
-        if (totalBalance < amt) { showToast('Insufficient balance', 'error'); return; }
-        const code = document.getElementById('withdrawOtpInput').value.trim();
-        if (!code) { showToast('Enter the email verification code.', 'error'); return; }
-        checkOtp(currentUser.uid, 'withdraw', code).then(res => {
-            if (!res.ok) { showToast(res.reason, 'error'); return; }
-            finalizeRequestSubmit(amt, '');
-        });
+        return;
     }
+
+    if (state.adminSettings.allowWithdraws === false) { showToast('Withdrawals are disabled site-wide.', 'error'); return; }
+    if (p.status?.withdrawFrozen)                     { showToast('Withdrawals restricted.', 'error'); return; }
+    if (!p.emailVerified)                             { showToast('Please verify your email first.', 'error'); openEmailVerifyModal(); return; }
+    if (amt < 1000)                                   { showToast('Minimum withdrawal is 1000 ৳', 'error'); return; }
+
+    const totalBalance = (p.balance || 0) + (p.bonusBalance || 0);
+    if (totalBalance < amt) { showToast('Insufficient balance', 'error'); return; }
+
+    const code = document.getElementById('withdrawOtpInput')?.value.trim() || '';
+    if (!code) { showToast('Enter the email verification code.', 'error'); return; }
+
+    checkOtp(currentUser.uid, 'withdraw', code).then(res => {
+        if (!res.ok) { showToast(res.reason, 'error'); return; }
+        finalizeRequestSubmit(amt, '');
+    });
 }
 
 function finalizeRequestSubmit(amt, trx) {
     const p = currentProfile();
+    if (!p) return;
+
+    // rules: uid == auth.uid, status == 'pending', amount > 0, type in [deposit,withdraw]
     db.collection('requests').add({
-        uid: p.uid,
-        profileName: p.name,
-        type: depMode,
-        amount: amt,
-        method: selectedPayment,
-        trxId: depMode === 'deposit' ? trx : '',
-        withdrawNumber: document.getElementById('withdrawNumber').value.trim(),
-        status: 'pending',
-        createdAt: Date.now()
+        uid:            p.uid,
+        profileName:    p.name,
+        type:           depMode,
+        amount:         amt,
+        method:         selectedPayment,
+        trxId:          depMode === 'deposit' ? trx : '',
+        withdrawNumber: document.getElementById('withdrawNumber')?.value.trim() || '',
+        status:         'pending',
+        createdAt:      Date.now()
     }).then(() => {
-        document.getElementById('depAmt').value = '';
-        document.getElementById('trxId').value = '';
-        document.getElementById('withdrawNumber').value = '';
-        document.getElementById('withdrawOtpInput').value = '';
+        ['depAmt','trxId','withdrawNumber','withdrawOtpInput'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
         showToast(`Request submitted: ${depMode} ${fmt(amt)} ৳`, 'success');
         loadMyRequests();
     }).catch(err => showToast(err.message || 'Could not submit', 'error'));
@@ -970,9 +1124,11 @@ function finalizeRequestSubmit(amt, trx) {
 function loadMyRequests() {
     const p = currentProfile();
     if (!db || !p) return;
+
     db.collection('requests').where('uid', '==', p.uid).get().then(snap => {
-        let docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        docs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const docs = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         state.myRequests = docs;
         renderMyRequestList();
     }).catch(err => {
@@ -985,65 +1141,81 @@ function loadMyRequests() {
 function renderMyRequestList() {
     const el = document.getElementById('myRequestList');
     if (!el) return;
+
     const list = state.myRequests || [];
     if (!list.length) { el.innerHTML = '<div class="emptyNote">No requests yet.</div>'; return; }
+
     const statusColor = { pending: 'var(--gold)', approved: 'var(--green)', denied: 'var(--neon-red)' };
-    el.innerHTML = list.map(r =>
-        `<div class="reqRow">
-            <div class="top"><span>${r.type==='deposit'?'<i class="fa-solid fa-upload"></i> Deposit':'<i class="fa-solid fa-download"></i> Withdraw'} <b>${fmt(r.amount)}</b> ৳</span><span style="color:${statusColor[r.status]||'var(--text-muted)'};font-weight:800;text-transform:capitalize;">${r.status}</span></div>
-            <div class="hostNote">${r.method || ''}${r.trxId ? ` · TX: ${r.trxId}` : ''} · ${new Date(r.createdAt||Date.now()).toLocaleString()}</div>
-        </div>`
-    ).join('');
+
+    el.innerHTML = list.map(r => `
+        <div class="reqRow">
+            <div class="top">
+                <span>${r.type === 'deposit' ? '<i class="fa-solid fa-upload"></i> Deposit' : '<i class="fa-solid fa-download"></i> Withdraw'} <b>${fmt(r.amount)}</b> ৳</span>
+                <span style="color:${statusColor[r.status] || 'var(--text-muted)'};font-weight:800;text-transform:capitalize;">${esc(r.status)}</span>
+            </div>
+            <div class="hostNote">${esc(r.method || '')}${r.trxId ? ' · TX: ' + esc(r.trxId) : ''} · ${new Date(r.createdAt || Date.now()).toLocaleString()}</div>
+        </div>`).join('');
 }
 
 // ===== NOTIFICATIONS =====
-let userNotifications = [];
-
 function renderNotifications() {
     const el = document.getElementById('notifList');
     if (!el) return;
-    if (!userNotifications.length) { el.innerHTML = '<div class="emptyNote">No notifications yet.</div>'; return; }
-    el.innerHTML = userNotifications.map(n =>
-        `<div class="notifItem">
+
+    if (!userNotifications.length) {
+        el.innerHTML = '<div class="emptyNote">No notifications yet.</div>';
+        return;
+    }
+
+    el.innerHTML = userNotifications.map(n => `
+        <div class="notifItem">
             <span class="badge ${n.type === 'admin' ? 'admin' : 'user'}">${n.type === 'admin' ? '<i class="fas fa-bullhorn"></i>' : '<i class="fas fa-info-circle"></i>'}</span>
-            <span class="msg">${n.message}</span>
+            <span class="msg">${esc(n.message)}</span>
             <span class="time">${new Date(n.timestamp).toLocaleString()}</span>
-        </div>`
-    ).join('');
+        </div>`).join('');
 }
 
 function updateNotifBadge() {
     const badge = document.getElementById('notifBadge');
     if (!badge) return;
     const unread = userNotifications.filter(n => !n.read).length;
-    if (unread > 0) { badge.style.display = 'flex'; badge.textContent = unread; } else { badge.style.display = 'none'; }
+    badge.style.display = unread > 0 ? 'flex' : 'none';
+    if (unread > 0) badge.textContent = unread;
 }
 
 function markAllRead() {
     if (!db || !currentUser) return;
     const unread = userNotifications.filter(n => !n.read);
     if (!unread.length) { showToast('Nothing to mark as read', 'info'); return; }
+
     const batch = db.batch();
     unread.forEach(n => batch.update(db.collection('notifications').doc(n.id), { read: true }));
+
     batch.commit().then(() => {
-        userNotifications.forEach(n => n.read = true);
+        userNotifications.forEach(n => { n.read = true; });
         renderNotifications();
         updateNotifBadge();
         showToast('All marked read', 'success');
-    }).catch(err => showToast('Error', 'error'));
+    }).catch(() => showToast('Error', 'error'));
 }
 
 function deleteAllNotifications() {
     if (!db || !currentUser) return;
     if (!userNotifications.length) { showToast('No notifications to delete', 'info'); return; }
     if (!confirm('Delete all notifications?')) return;
+
     const batch = db.batch();
     userNotifications.forEach(n => batch.delete(db.collection('notifications').doc(n.id)));
-    batch.commit().then(() => { userNotifications = []; renderNotifications(); updateNotifBadge(); showToast('All deleted', 'success'); }).catch(err => showToast('Error', 'error'));
+
+    batch.commit().then(() => {
+        userNotifications = [];
+        renderNotifications();
+        updateNotifBadge();
+        showToast('All deleted', 'success');
+    }).catch(() => showToast('Error', 'error'));
 }
 
 // ===== FOOTER PAGES =====
-// ===== FOOTER PAGES — real content =====
 const FOOTER_CONTENT = {
     terms: `
         <p><em>Last updated: January 2026</em></p>
@@ -1057,7 +1229,7 @@ const FOOTER_CONTENT = {
         <h4>3. Your Account</h4>
         <p>You are responsible for maintaining the confidentiality of your login credentials and for all activity that occurs under your account. If you suspect unauthorised access, contact support immediately. BD win777 is not liable for losses caused by your failure to keep your credentials secure.</p>
 
-        <h4>4. Deposits & Withdrawals</h4>
+        <h4>4. Deposits &amp; Withdrawals</h4>
         <p>Deposits are processed manually after our team verifies your transaction reference. Withdrawals require email verification and are subject to our review. We reserve the right to request identity documents (KYC) before any withdrawal is released.</p>
         <p>Minimum deposit: <strong>200 ৳</strong>. Minimum withdrawal: <strong>1,000 ৳</strong>.</p>
 
@@ -1215,52 +1387,60 @@ const FOOTER_CONTENT = {
 
 function openFooterPage(page) {
     const titles = {
-        terms: 'Terms of Service',
-        faq: 'Frequently Asked Questions',
+        terms:       'Terms of Service',
+        faq:         'Frequently Asked Questions',
         responsible: 'Responsible Gaming',
-        licence: 'Licence & Fair Play'
+        licence:     'Licence & Fair Play'
     };
-    document.getElementById('footerPageTitle').textContent = titles[page] || 'Page';
-    document.getElementById('footerPageContent').innerHTML = FOOTER_CONTENT[page] || '<p>Page not found.</p>';
+    const titleEl   = document.getElementById('footerPageTitle');
+    const contentEl = document.getElementById('footerPageContent');
+    if (titleEl)   titleEl.textContent = titles[page] || 'Page';
+    if (contentEl) contentEl.innerHTML = FOOTER_CONTENT[page] || '<p>Page not found.</p>';
     openModal('footerPageModal');
 }
 
 // ===== CHAT =====
 function toggleChat() {
     const box = document.getElementById('chatBox');
+    if (!box) return;
     box.classList.toggle('open');
-    if (box.classList.contains('open')) { document.getElementById('chatInput').focus(); }
+    if (box.classList.contains('open')) document.getElementById('chatInput')?.focus();
 }
 
 async function sendChatMessage() {
     if (!checkRateLimit()) return;
+
     const input = document.getElementById('chatInput');
+    if (!input) return;
+
     const msg = input.value.trim();
     if (!msg) return;
-    const btn = document.getElementById('chatSendBtn');
-    btn.disabled = true;
+
+    const btn      = document.getElementById('chatSendBtn');
     const messages = document.getElementById('chatMessages');
+    if (!messages) return;
+    if (btn) btn.disabled = true;
+
+    const stamp = new Date().toLocaleTimeString();
+    const now   = `<span class="time">${stamp}</span>`;
+
     const userDiv = document.createElement('div');
     userDiv.className = 'chat-msg user';
-    userDiv.innerHTML = msg + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
+    userDiv.innerHTML = esc(msg).replace(/\n/g, '<br>') + now;
     messages.appendChild(userDiv);
     input.value = '';
     messages.scrollTop = messages.scrollHeight;
+
     const typingDiv = document.createElement('div');
     typingDiv.className = 'chat-msg typing';
     typingDiv.textContent = '✍️ typing...';
     messages.appendChild(typingDiv);
     messages.scrollTop = messages.scrollHeight;
+
+    let replyText;
     try {
-        const reply = await callChatApi(msg);
-        typingDiv.remove();
-        const botDiv = document.createElement('div');
-        botDiv.className = 'chat-msg bot';
-        botDiv.innerHTML = reply + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
-        messages.appendChild(botDiv);
-        messages.scrollTop = messages.scrollHeight;
+        replyText = await callChatApi(msg);
     } catch (e) {
-        typingDiv.remove();
         const fallbacks = [
             'Welcome to BD win777! How can I help you today?',
             'You can deposit via Bkash, Nagad, or Rocket. Check the wallet icon.',
@@ -1269,22 +1449,24 @@ async function sendChatMessage() {
             'Referral bonus: get 30% of your friend\'s first deposit!',
             'We\'re here 24/7. Contact us anytime via this chat.'
         ];
-        const fallback = fallbacks[Math.floor(Math.random() * fallbacks.length)];
-        const botDiv = document.createElement('div');
-        botDiv.className = 'chat-msg bot';
-        botDiv.innerHTML = fallback + `<span class="time">${new Date().toLocaleTimeString()}</span>`;
-        messages.appendChild(botDiv);
-        messages.scrollTop = messages.scrollHeight;
+        replyText = fallbacks[Math.floor(Math.random() * fallbacks.length)];
         console.warn('Chat API failed, using fallback:', e);
     }
-    btn.disabled = false;
+
+    typingDiv.remove();
+    const botDiv = document.createElement('div');
+    botDiv.className = 'chat-msg bot';
+    botDiv.innerHTML = esc(replyText).replace(/\n/g, '<br>') + now;
+    messages.appendChild(botDiv);
+    messages.scrollTop = messages.scrollHeight;
+
+    if (btn) btn.disabled = false;
 }
 
-document.getElementById('chatInput').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') sendChatMessage();
-});
-
 // ===== FAIR ENGINE =====
+// Client-side display/verification only. NOTE: these rounds are NOT the
+// source of any real outcome — lottery draws happen in api/lottery-draw.js.
+// Kept because the shield button in index.html opens this modal.
 async function sha256Hex(str) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -1292,8 +1474,8 @@ async function sha256Hex(str) {
 
 async function hmacSha256Hex(keyHex, msg) {
     const keyBytes = new Uint8Array(keyHex.match(/.{1,2}/g).map(b => parseInt(b, 16)));
-    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
+    const key      = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig      = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
     return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -1314,7 +1496,7 @@ function loadOrCreateClientSeed() {
 const FAIR = { clientSeed: loadOrCreateClientSeed(), nonce: 0, serverSeed: null, serverSeedHash: null, log: [] };
 
 async function fairCommitRound() {
-    FAIR.serverSeed = randomHex(32);
+    FAIR.serverSeed     = randomHex(32);
     FAIR.serverSeedHash = await sha256Hex(FAIR.serverSeed);
     FAIR.nonce++;
     return FAIR.serverSeedHash;
@@ -1322,10 +1504,13 @@ async function fairCommitRound() {
 
 async function fairResolveRound(gameName) {
     if (!FAIR.serverSeed) await fairCommitRound();
-    const hex = await hmacSha256Hex(FAIR.serverSeed, `${FAIR.clientSeed}:${FAIR.nonce}`);
+    const hex    = await hmacSha256Hex(FAIR.serverSeed, `${FAIR.clientSeed}:${FAIR.nonce}`);
     const intVal = parseInt(hex.slice(0, 13), 16);
-    const float = intVal / Math.pow(2, 52);
-    const entry = { game: gameName, hash: FAIR.serverSeedHash, seed: FAIR.serverSeed, clientSeed: FAIR.clientSeed, nonce: FAIR.nonce, hex, float };
+    const float  = intVal / Math.pow(2, 52);
+    const entry  = {
+        game: gameName, hash: FAIR.serverSeedHash, seed: FAIR.serverSeed,
+        clientSeed: FAIR.clientSeed, nonce: FAIR.nonce, hex, float
+    };
     FAIR.log.unshift(entry);
     if (FAIR.log.length > 25) FAIR.log.pop();
     FAIR.serverSeed = null;
@@ -1341,13 +1526,14 @@ async function fairRandom01(gameName) {
 }
 
 function openFairnessModal() {
-    document.getElementById('clientSeedInput').value = FAIR.clientSeed;
+    const el = document.getElementById('clientSeedInput');
+    if (el) el.value = FAIR.clientSeed;
     renderFairLog();
     openModal('fairModal');
 }
 
 function updateClientSeed() {
-    const v = document.getElementById('clientSeedInput').value.trim();
+    const v = document.getElementById('clientSeedInput')?.value.trim() || '';
     if (!v) { showToast('Client seed cannot be empty', 'error'); return; }
     FAIR.clientSeed = v;
     try { localStorage.setItem('bdwin_clientSeed', v); } catch (e) {}
@@ -1359,51 +1545,45 @@ async function verifyFairEntry(i) {
     const e = FAIR.log[i];
     if (!e) return;
     const rehash = await sha256Hex(e.seed);
-    const rehex = await hmacSha256Hex(e.seed, `${e.clientSeed}:${e.nonce}`);
-    const ok = rehash === e.hash && rehex === e.hex;
-    showToast(ok ? 'Verified ✓ — hash and HMAC both match' : 'Verification failed — mismatch detected', ok ? 'success' : 'error');
+    const rehex  = await hmacSha256Hex(e.seed, `${e.clientSeed}:${e.nonce}`);
+    const ok     = rehash === e.hash && rehex === e.hex;
+    showToast(ok ? 'Verified ✓ — hash and HMAC both match' : 'Verification failed — mismatch detected',
+              ok ? 'success' : 'error');
 }
 
 function renderFairLog() {
     const el = document.getElementById('fairLog');
     if (!el) return;
     if (!FAIR.log.length) { el.innerHTML = '<div class="emptyNote">No rounds played yet this session.</div>'; return; }
-    el.innerHTML = FAIR.log.map((e, i) =>
-        `
+
+    el.innerHTML = FAIR.log.map((e, i) => `
         <div class="fairLogItem">
-            <div class="row"><span>${e.game}</span><span>nonce ${e.nonce}</span></div>
-            <div class="row"><span>Hash (shown before round):</span></div><div>${e.hash}</div>
-            <div class="row"><span>Revealed seed:</span></div><div>${e.seed}</div>
-            <div class="row"><span>Client seed / HMAC output:</span></div><div>${e.clientSeed} → ${e.hex.slice(0,24)}…</div>
+            <div class="row"><span>${esc(e.game)}</span><span>nonce ${e.nonce}</span></div>
+            <div class="row"><span>Hash (shown before round):</span></div><div>${esc(e.hash)}</div>
+            <div class="row"><span>Revealed seed:</span></div><div>${esc(e.seed)}</div>
+            <div class="row"><span>Client seed / HMAC output:</span></div><div>${esc(e.clientSeed)} → ${esc(e.hex.slice(0, 24))}…</div>
             <button onclick="verifyFairEntry(${i})" style="margin-top:6px;background:#26303c;border:1px solid var(--border);color:#fff;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;">Re-verify this round</button>
-        </div>`
-    ).join('');
+        </div>`).join('');
 }
 
-
 // ===== REFERRAL CLICK TRACKER =====
-// Fires once per session when the user lands on ?ref=CODE
+// rules: promoCodes/{code} allows anyone to increment clicks by exactly 1
 function initReferralClickTracker() {
-    const ref = getUrlParam('ref');
-    if (!ref) return;
+    const ref = getUrlParam('ref').toUpperCase();
+    if (!ref || !db) return;
     try {
-        const key = 'refClick_' + ref.toUpperCase();
+        const key = 'refClick_' + ref;
         if (sessionStorage.getItem(key)) return;
         sessionStorage.setItem(key, '1');
-        db.collection('promoCodes').doc(ref.toUpperCase()).update({
-            clicks: firebase.firestore.FieldValue.increment(1)
-        }).catch(() => {}); // Silent — code might not exist
+        db.collection('promoCodes').doc(ref)
+            .update({ clicks: firebase.firestore.FieldValue.increment(1) })
+            .catch(() => {});
     } catch (e) {}
 }
 
 // ===== ANNOUNCEMENT BAR =====
-// Live banner set by admin (settings/announcement). Shows to guests and players,
-// auto-invalidates dismissal when the admin saves a new version.
 function initAnnouncement() {
-    if (!firebaseReady || !db) {
-        setTimeout(initAnnouncement, 400);
-        return;
-    }
+    if (!firebaseReady || !db) { setTimeout(initAnnouncement, 400); return; }
 
     db.collection('settings').doc('announcement').onSnapshot(snap => {
         const el = document.getElementById('announcementBar');
@@ -1415,16 +1595,13 @@ function initAnnouncement() {
             return;
         }
 
-        const d = snap.data();
+        const d       = snap.data();
         const version = d.updatedAt || 0;
 
         let dismissed = false;
         try { dismissed = sessionStorage.getItem('announceDismissed_' + version) === '1'; } catch (e) {}
 
-        if (dismissed) {
-            el.style.display = 'none';
-            return;
-        }
+        if (dismissed) { el.style.display = 'none'; return; }
 
         el.innerHTML = '';
         const span = document.createElement('span');
@@ -1440,8 +1617,8 @@ function initAnnouncement() {
         el.appendChild(btn);
 
         el.style.background = d.bg || '#f5a623';
-        el.style.color = d.color || '#111';
-        el.style.display = 'flex';
+        el.style.color      = d.color || '#111';
+        el.style.display    = 'flex';
     }, err => console.warn('Announcement listener:', err));
 }
 
@@ -1452,11 +1629,9 @@ function dismissAnnouncement(version) {
 }
 
 // ===== MAINTENANCE MODE =====
-// When settings/maintenance.enabled is true, show a fullscreen overlay to non-admin
-// users. Admins are exempt so they can still preview the player site during downtime.
 function applyMaintenance() {
-    const isAdmin = currentProfile()?.role === 'admin';
-    const show = maintenanceState.enabled && !isAdmin;
+    const isAdmin  = currentProfile()?.role === 'admin';
+    const show     = maintenanceState.enabled && !isAdmin;
     const existing = document.getElementById('maintenanceOverlay');
 
     if (show) {
@@ -1470,14 +1645,13 @@ function applyMaintenance() {
                     <h1 style="font-size:22px;font-weight:800;color:#fff;margin:0 0 10px;">Under maintenance</h1>
                     <p id="maintenanceMessage" style="font-size:14px;color:#7d8794;line-height:1.6;margin:0 0 20px;"></p>
                     <p style="font-size:12px;color:#7d8794;">Please try again in a few minutes.</p>
-                </div>
-            `;
+                </div>`;
             document.body.appendChild(overlay);
         }
         const msgEl = document.getElementById('maintenanceMessage');
         if (msgEl) msgEl.textContent = maintenanceState.message || 'We are performing scheduled maintenance. Please check back shortly.';
-    } else {
-        if (existing) existing.remove();
+    } else if (existing) {
+        existing.remove();
     }
 }
 
@@ -1487,7 +1661,9 @@ function initMaintenanceCheck() {
     db.collection('settings').doc('maintenance').onSnapshot(snap => {
         maintenanceState = {
             enabled: snap.exists && snap.data().enabled === true,
-            message: snap.exists ? (snap.data().message || 'We are performing scheduled maintenance. Please check back shortly.') : ''
+            message: snap.exists
+                ? (snap.data().message || 'We are performing scheduled maintenance. Please check back shortly.')
+                : ''
         };
         applyMaintenance();
     }, err => console.warn('Maintenance listener:', err));
@@ -1506,15 +1682,34 @@ function dismissWelcomeBanner() {
     try { sessionStorage.setItem('welcomeBannerDismissed', '1'); } catch (e) {}
 }
 
-// ===== INIT =====
-renderLobby();
-refreshHeader();
-initFirebase();
-initAnnouncement();
-initMaintenanceCheck();
-initReferralClickTracker();
-initPaymentMethods();
-initWelcomeBanner();
+// ===== BOOT =====
+function bootUserUI() {
+    const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    bind('depBtn',   () => { if (!currentProfile()) { showToast('Log in first', 'error'); return; } loadMyRequests(); openModal('depModal'); });
+    bind('notifBtn', () => openModal('notifModal'));
+    bind('fairBtn',  () => openFairnessModal());
 
-console.log('✅ BD win777 loaded — lottery-ready');
-console.log('🔥 Firebase:', firebaseReady ? '✅ Connected' : '❌ Not connected');
+    document.querySelectorAll('.modalOverlay').forEach(m => {
+        m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+    });
+
+    const chatInput = document.getElementById('chatInput');
+    if (chatInput) chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChatMessage(); });
+
+    renderLobby();
+    refreshHeader();
+    initFirebase();
+    initAnnouncement();
+    initMaintenanceCheck();
+    initReferralClickTracker();
+    initPaymentMethods();
+    initWelcomeBanner();
+
+    console.log('✅ BD win777 loaded');
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootUserUI);
+} else {
+    bootUserUI();
+}
