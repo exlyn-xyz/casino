@@ -226,3 +226,38 @@ td { font-variant-numeric:tabular-nums }
     *,*::before,*::after { transition:none !important }
     .metric:hover { transform:none }
 }
+
+/* Partner login and registration. Scoped to body.partner-auth, so the dashboard is unaffected. */
+.partner-auth .wrap { max-width:960px }
+.partner-auth .topbar { height:auto; min-height:56px; padding:10px 14px; background:var(--panel);
+    border:1px solid var(--line); border-radius:12px }
+.partner-auth .brand { padding:0; gap:10px; cursor:pointer }
+.partner-auth .brandName { font-size:15px; font-weight:650 }
+.partner-auth .brandName span { color:var(--gold); font-weight:500; margin-left:6px;
+    padding-left:10px; border-left:1px solid var(--line) }
+.partner-auth .iconBtn:hover { background:var(--panel2); border-color:#344256 }
+.partner-auth .authCard { max-width:440px; margin:32px auto; padding:0; border-radius:12px; background:var(--panel) }
+.partner-auth .authCard.authCard-wide { max-width:580px }
+.partner-auth .authCard::before,.partner-auth .authHead .logoCircle::after { display:none }
+.partner-auth .authHead { padding:28px 24px 22px }
+.partner-auth .authHead .logoCircle { width:48px; height:48px; margin-bottom:14px; border-radius:12px;
+    font-size:19px; background:var(--gold); box-shadow:none }
+.partner-auth .authHead h2 { font-size:20px; font-weight:650 }
+.partner-auth .authBody { border-top:1px solid var(--line) }
+.partner-auth .authGrid-single { grid-template-columns:1fr }
+.partner-auth .authField label { margin:0; font-size:12px; font-weight:500; text-transform:none; letter-spacing:0 }
+.partner-auth .authField-full { margin-top:0 }
+.partner-auth .authField textarea { padding:11px 14px; background:var(--bg-input); border-radius:9px;
+    font-size:14px; min-height:96px; outline:none }
+.partner-auth .authField textarea:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(240,168,40,.15) }
+.partner-auth #turnstile-container { margin:14px 0 }
+.partner-auth .authSubmitBtn { box-shadow:none; font-weight:650 }
+.partner-auth .authFootNote { margin-top:6px; padding-top:0; border-top:0 }
+.partner-auth .authSubmitBtn + .authFootNote { margin-top:18px }
+.partner-auth .authFootNote a { color:var(--gold); font-weight:600; text-decoration:none }
+.partner-auth .authFootNote a:hover { text-decoration:underline }
+.partner-auth .toast { right:auto; left:50%; bottom:24px; transform:translateX(-50%) }
+.partner-auth .toast.show { transform:translateX(-50%) }
+.partner-auth .toast.success { border-color:var(--green) }
+.partner-auth .toast.error { border-color:var(--red) }
+@media(max-width:520px) { .partner-auth .authCard { margin:16px auto } .partner-auth .authBody { padding:18px 20px 20px } }
