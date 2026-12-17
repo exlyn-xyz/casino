@@ -139,7 +139,7 @@ async function createPlayerProfile(uid, email, username, currency, referralCode)
 
         // No signup bonus. Bonus funds arrive only server-side
         // when a qualifying deposit is approved.
-        balance: 100,
+        balance: 0,
         bonusBalance: 0,
         bonusWagered: 0,
         depositBonusClaimed: false,
