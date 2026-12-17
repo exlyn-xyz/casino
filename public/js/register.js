@@ -165,6 +165,43 @@ async function createPlayerProfile(uid, email, username, currency, referralCode)
 
     await db.collection('users').doc(uid).set(profile);
     await sendVerificationEmail(email, username, uid);
+    const affiliateCode = (
+    sessionStorage.getItem('affiliateReferralCode') || ''
+).trim().toUpperCase();
+
+if (affiliateCode) {
+    try {
+        const signedInUser = firebase.auth().currentUser;
+
+        if (signedInUser) {
+            const token = await signedInUser.getIdToken();
+
+            const response = await fetch('/api/affiliate-portal', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({
+                    action: 'attributeSignup',
+                    code: affiliateCode
+                })
+            });
+
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok || result.success === false) {
+                console.warn(
+                    'Referral attribution was not recorded:',
+                    result.error || response.status
+                );
+            }
+        }
+    } catch (error) {
+        // Referral tracking should not prevent the player from registering.
+        console.error('Could not attribute affiliate signup:', error);
+    }
+}
 }
 
 async function doRegister() {
