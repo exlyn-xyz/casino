@@ -328,6 +328,85 @@ app.post('*', async (req, res) => {
             const code = clean(body.code, 16).toUpperCase();
             const visitorId = clean(body.visitorId, 100);
             const campaignId = clean(body.campaignId, 100);
+            // Attribute a newly registered player to the affiliate code they used.
+        if (action === 'attributeSignup') {
+            const player = await getUser(req);
+
+            if (!player) {
+                return responseError(res, 401, 'Please sign in again.');
+            }
+
+            const code = clean(body.code, 16).toUpperCase();
+            if (!validCode(code)) {
+                return responseError(res, 400, 'Invalid referral code.');
+            }
+
+            const userRef = db.collection('users').doc(player.uid);
+            const userSnap = await userRef.get();
+
+            if (!userSnap.exists) {
+                return responseError(res, 404, 'Player profile was not found.');
+            }
+
+            let affiliateUid = null;
+
+            const promoSnap = await db.collection('promoCodes').doc(code).get();
+
+            if (promoSnap.exists && promoSnap.data().active === true) {
+                affiliateUid = promoSnap.data().affiliateUid || null;
+            } else {
+                const affiliateSnap = await db.collection('affiliates')
+                    .where('referralCode', '==', code)
+                    .where('status', '==', 'active')
+                    .limit(1)
+                    .get();
+
+                if (!affiliateSnap.empty) {
+                    affiliateUid = affiliateSnap.docs[0].id;
+                }
+            }
+
+            if (!affiliateUid) {
+                return responseError(
+                    res,
+                    404,
+                    'Referral code was not found or is inactive.'
+                );
+            }
+
+            const affiliateSnap = await db.collection('affiliates')
+                .doc(affiliateUid)
+                .get();
+
+            if (!affiliateSnap.exists || affiliateSnap.data().status !== 'active') {
+                return responseError(res, 400, 'This affiliate referral is inactive.');
+            }
+
+            await db.runTransaction(async tx => {
+                const freshUserSnap = await tx.get(userRef);
+
+                if (!freshUserSnap.exists) {
+                    throw new Error('Player profile was not found.');
+                }
+
+                const playerData = freshUserSnap.data();
+
+                // Preserve any referral attribution already recorded.
+                if (playerData.referredBy || playerData.affiliateUid) {
+                    return;
+                }
+
+                tx.update(userRef, {
+                    referredBy: affiliateUid,
+                    affiliateUid,
+                    referredByCode: code,
+                    affiliateReferralCode: code,
+                    referredAt: now()
+                });
+            });
+
+            return res.json({ success: true });
+        }
 
             if (!validCode(code)) return responseError(res, 400, 'Invalid referral code.');
 
@@ -360,6 +439,88 @@ app.post('*', async (req, res) => {
                 campaignId: campaignId || null,
                 visitorHash,
                 createdAt: now()
+            });
+
+            return res.json({ success: true });
+        }
+
+
+
+        // Attribute a newly registered player to the affiliate code they used.
+        if (action === 'attributeSignup') {
+            const player = await getUser(req);
+
+            if (!player) {
+                return responseError(res, 401, 'Please sign in again.');
+            }
+
+            const code = clean(body.code, 16).toUpperCase();
+            if (!validCode(code)) {
+                return responseError(res, 400, 'Invalid referral code.');
+            }
+
+            const userRef = db.collection('users').doc(player.uid);
+            const userSnap = await userRef.get();
+
+            if (!userSnap.exists) {
+                return responseError(res, 404, 'Player profile was not found.');
+            }
+
+            let affiliateUid = null;
+
+            const promoSnap = await db.collection('promoCodes').doc(code).get();
+
+            if (promoSnap.exists && promoSnap.data().active === true) {
+                affiliateUid = promoSnap.data().affiliateUid || null;
+            } else {
+                const affiliateSnap = await db.collection('affiliates')
+                    .where('referralCode', '==', code)
+                    .where('status', '==', 'active')
+                    .limit(1)
+                    .get();
+
+                if (!affiliateSnap.empty) {
+                    affiliateUid = affiliateSnap.docs[0].id;
+                }
+            }
+
+            if (!affiliateUid) {
+                return responseError(
+                    res,
+                    404,
+                    'Referral code was not found or is inactive.'
+                );
+            }
+
+            const affiliateSnap = await db.collection('affiliates')
+                .doc(affiliateUid)
+                .get();
+
+            if (!affiliateSnap.exists || affiliateSnap.data().status !== 'active') {
+                return responseError(res, 400, 'This affiliate referral is inactive.');
+            }
+
+            await db.runTransaction(async tx => {
+                const freshUserSnap = await tx.get(userRef);
+
+                if (!freshUserSnap.exists) {
+                    throw new Error('Player profile was not found.');
+                }
+
+                const playerData = freshUserSnap.data();
+
+                // Preserve any referral attribution already recorded.
+                if (playerData.referredBy || playerData.affiliateUid) {
+                    return;
+                }
+
+                tx.update(userRef, {
+                    referredBy: affiliateUid,
+                    affiliateUid,
+                    referredByCode: code,
+                    affiliateReferralCode: code,
+                    referredAt: now()
+                });
             });
 
             return res.json({ success: true });
