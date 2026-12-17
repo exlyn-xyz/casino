@@ -591,59 +591,31 @@ function wirePage() {
 
 async function saveSettings() {
     try {
-        await api('saveSettings', {
-            paymentDetails: {
-                method: document.getElementById('payMethod')?.value || '',
-                accountName: document.getElementById('payName')?.value || '',
-                accountNumber: document.getElementById('payNumber')?.value || '',
-                notes: document.getElementById('payNotes')?.value || ''
-            },
-            notificationPreferences: {
-                commissions: document.getElementById('prefCommissions')?.checked ?? true,
-                withdrawals: document.getElementById('prefWithdrawals')?.checked ?? true,
-                announcements: document.getElementById('prefAnnouncements')?.checked ?? true
-            }
-        });
+        const payload = {};
+
+        // Only send payment details when the payment form is on the page.
+        if (document.getElementById('payMethod')) {
+            payload.paymentDetails = {
+                method: document.getElementById('payMethod').value || '',
+                accountName: document.getElementById('payName').value || '',
+                accountNumber: document.getElementById('payNumber').value || '',
+                notes: document.getElementById('payNotes').value || ''
+            };
+        }
+
+        // Only send notification preferences when that form is on the page.
+        if (document.getElementById('prefCommissions')) {
+            payload.notificationPreferences = {
+                commissions: document.getElementById('prefCommissions').checked,
+                withdrawals: document.getElementById('prefWithdrawals').checked,
+                announcements: document.getElementById('prefAnnouncements').checked
+            };
+        }
+
+        await api('saveSettings', payload);
         toast('Settings saved.');
         await loadDashboard();
-    } catch (e) { toast(e.message); }
+    } catch (error) {
+        toast(error.message);
+    }
 }
-
-document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-item[data-page]').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.page = btn.dataset.page;
-        document.getElementById('sidebar').classList.remove('open');
-        renderPage();
-    });
-});
-
-document.addEventListener('click', e => {
-    const goto = e.target.closest('[data-goto]');
-    if (!goto) return;
-    const btn = document.querySelector(`.nav-item[data-page="${goto.dataset.goto}"]`);
-    btn?.click();
-});
-
-document.getElementById('menuButton').onclick = () =>
-    document.getElementById('sidebar').classList.toggle('open');
-
-document.getElementById('signOutBtn').onclick = async () => {
-    await auth.signOut();
-    location.href = '/partners/login';
-};
-
-auth.onAuthStateChanged(async user => {
-    if (!user) {
-        location.href = '/partners/login';
-        return;
-    }
-
-    state.user = user;
-    try {
-        await loadDashboard();
-    } catch (e) {
-        appRoot.innerHTML = `<section class="card"><h2>Could not load affiliate portal</h2><p>${esc(e.message)}</p></section>`;
-    }
-});
