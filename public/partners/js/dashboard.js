@@ -514,6 +514,8 @@ function wirePage() {
     if (linkCode && builtLink) {
         builtLink.textContent = referralUrl(linkCode.value);
         linkCode.onchange = () => builtLink.textContent = referralUrl(linkCode.value);
+        document.getElementById('refreshLinks')
+    ?.addEventListener('click', loadDashboard);
     }
 
     document.querySelectorAll('[data-copy]').forEach(btn => btn.onclick = () => {
