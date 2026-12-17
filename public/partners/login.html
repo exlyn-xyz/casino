@@ -3,60 +3,60 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>Partner Login · BD win777 Partners</title>
+    <title>Partner login | BD win777</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
     <link rel="stylesheet" href="/css/style.css" />
     <link rel="stylesheet" href="/partners/css/partners.css" />
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
-<body>
+<body class="partner-auth">
     <div class="wrap">
         <div class="topbar">
             <div class="brand" onclick="location.href='/'">
                 <img class="brandLogo" src="/logo.png" alt="BD win777 Partners" />
-                <span style="font-weight:800;font-size:15px;">BD win777 <span style="color:var(--gold);">· Partners</span></span>
+                <span class="brandName">BD win777 <span>Partners</span></span>
             </div>
             <div class="topRight">
-                <button class="iconBtn" title="Home" onclick="location.href='/'"><i class="fa-solid fa-house"></i></button>
-                <button class="iconBtn" title="Register" onclick="location.href='/register'"><i class="fa-solid fa-user-plus"></i></button>
+                <button class="iconBtn" title="Home" aria-label="Home" onclick="location.href='/'"><i class="fa-solid fa-house"></i></button>
+                <button class="iconBtn" title="Register" aria-label="Register" onclick="location.href='/register'"><i class="fa-solid fa-user-plus"></i></button>
             </div>
         </div>
 
-        <div class="lobbyCard authCard" style="max-width:460px;margin:20px auto;padding:0;">
+        <div class="lobbyCard authCard">
             <div class="authHead">
                 <div class="logoCircle"><i class="fa-solid fa-handshake"></i></div>
                 <h2>Partner login</h2>
                 <p>Sign in to your affiliate account.</p>
             </div>
             <div class="authBody">
-                <div class="authGrid" style="grid-template-columns:1fr;">
+                <div class="authGrid authGrid-single">
                     <div class="authField">
-                        <label>Email</label>
+                        <label for="authEmail">Email</label>
                         <div class="inputWrap">
                             <i class="fld-icon fa-solid fa-envelope"></i>
                             <input id="authEmail" type="email" placeholder="Partner email" autofocus />
                         </div>
                     </div>
                     <div class="authField">
-                        <label>Password</label>
+                        <label for="authPassword">Password</label>
                         <div class="inputWrap">
                             <i class="fld-icon fa-solid fa-lock"></i>
                             <input id="authPassword" type="password" placeholder="Password" />
-                            <button type="button" class="togglePw" onclick="togglePw('authPassword', this)">
+                            <button type="button" class="togglePw" aria-label="Show or hide password" onclick="togglePw('authPassword', this)">
                                 <i class="fa-solid fa-eye"></i>
                             </button>
                         </div>
                     </div>
                 </div>
-                <div id="turnstile-container" style="margin:14px 0;display:flex;justify-content:center;min-height:65px;"></div>
+                <div id="turnstile-container"></div>
                 <button class="authSubmitBtn" id="loginBtn" onclick="doLogin()">
-                    <i class="fa-solid fa-right-to-bracket"></i> Login
+                    <i class="fa-solid fa-right-to-bracket"></i> Log in
                 </button>
-                <div class="authFootNote" style="margin-top:14px;">
-                    Don't have a partner account? <a href="/register" style="color:var(--gold);font-weight:700;">Apply now</a>
+                <div class="authFootNote">
+                    Don't have a partner account? <a href="/register">Apply now</a>
                 </div>
-                <div class="authFootNote" style="margin-top:6px;">
-                    Just want to play? <a href="https://example.com/login" style="color:var(--gold);font-weight:700;">Player login →</a>
+                <div class="authFootNote">
+                    Just want to play? <a href="https://example.com/login">Player login</a>
                 </div>
             </div>
         </div>
