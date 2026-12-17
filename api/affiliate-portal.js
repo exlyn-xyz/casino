@@ -461,16 +461,32 @@ app.post('*', async (req, res) => {
         }
 
         if (action === 'saveSettings') {
-            const paymentDetails = body.paymentDetails || {};
-            const notificationPreferences = body.notificationPreferences || {};
+            const updates = { updatedAt: now() };
 
-            await ref.update({
-                paymentDetails: {
+            if (body.paymentDetails) {
+                const paymentDetails = body.paymentDetails;
+
+                updates.paymentDetails = {
                     method: clean(paymentDetails.method, 40),
                     accountName: clean(paymentDetails.accountName, 100),
                     accountNumber: clean(paymentDetails.accountNumber, 120),
                     notes: clean(paymentDetails.notes, 500)
-                },
+                };
+            }
+
+            if (body.notificationPreferences) {
+                const preferences = body.notificationPreferences;
+
+                updates.notificationPreferences = {
+                    commissions: preferences.commissions !== false,
+                    withdrawals: preferences.withdrawals !== false,
+                    announcements: preferences.announcements !== false
+                };
+            }
+
+            await ref.update(updates);
+            return res.json({ success: true });
+        },
                 notificationPreferences: {
                     commissions: notificationPreferences.commissions !== false,
                     withdrawals: notificationPreferences.withdrawals !== false,
