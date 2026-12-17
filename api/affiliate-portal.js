@@ -81,65 +81,197 @@ function safeAffiliate(a) {
 }
 
 async function buildDashboard(uid, affiliate) {
-    const [clicksSnap, codesSnap, campaignsSnap, usersSnap, depositsSnap, betsSnap] =
-        await Promise.all([
-            db.collection('affiliateClicks').where('affiliateUid', '==', uid).get(),
-            db.collection('promoCodes').where('affiliateUid', '==', uid).get(),
-            db.collection('affiliateCampaigns').where('affiliateUid', '==', uid).get(),
-            db.collection('users').where('referredBy', '==', uid).get(),
-            db.collection('requests').where('type', '==', 'deposit').get(),
-            db.collection('bets').get().catch(() => null)
-        ]);
+    const [
+        clicksSnap,
+        codesSnap,
+        campaignsSnap,
+        usersSnap,
+        depositsSnap,
+        betsSnap,
+        withdrawalsSnap
+    ] = await Promise.all([
+        db.collection('affiliateClicks')
+            .where('affiliateUid', '==', uid)
+            .get(),
 
-    const clicks = clicksSnap.docs.map(d => d.data());
-    const users = usersSnap.docs.map(d => ({ uid: d.id, ...d.data() }));
-    const referredUids = new Set(users.map(u => u.uid));
+        db.collection('promoCodes')
+            .where('affiliateUid', '==', uid)
+            .get(),
 
-    const deposits = depositsSnap.docs
-        .map(d => d.data())
-        .filter(r => r.status === 'approved' && referredUids.has(r.uid));
+        db.collection('affiliateCampaigns')
+            .where('affiliateUid', '==', uid)
+            .get(),
 
-    const firstDepositUids = new Set();
-    for (const deposit of deposits) {
-        if (deposit.uid) firstDepositUids.add(deposit.uid);
+        db.collection('users')
+            .where('referredBy', '==', uid)
+            .get(),
+
+        db.collection('requests')
+            .where('type', '==', 'deposit')
+            .get(),
+
+        db.collection('bets').get().catch(() => null),
+
+        db.collection('affiliateWithdrawals')
+            .where('affiliateUid', '==', uid)
+            .get().catch(() => null)
+    ]);
+
+    const clicks = clicksSnap.docs.map(doc => doc.data());
+    const users = usersSnap.docs.map(doc => ({
+        uid: doc.id,
+        ...doc.data()
+    }));
+
+    const codesByName = new Map();
+
+    // Include the affiliate's primary code even if the admin approval flow
+    // did not create a promoCodes document for it.
+    if (affiliate.referralCode) {
+        const primaryCode = String(affiliate.referralCode).toUpperCase();
+        codesByName.set(primaryCode, {
+            code: primaryCode,
+            label: 'Primary',
+            active: true,
+            isPrimary: true
+        });
     }
 
+    // Add custom codes.
+    for (const doc of codesSnap.docs) {
+        const codeData = doc.data();
+        const code = String(codeData.code || doc.id).toUpperCase();
+
+        codesByName.set(code, {
+            id: doc.id,
+            ...codeData,
+            code,
+            isPrimary: codeData.isPrimary === true ||
+                code === String(affiliate.referralCode || '').toUpperCase()
+        });
+    }
+
+    // Count clicks and distinct visitors from actual click event documents.
+    const clickCounts = {};
+    const visitorsByCode = {};
+
+    for (const click of clicks) {
+        const code = String(click.code || '').toUpperCase();
+        if (!code) continue;
+
+        clickCounts[code] = (clickCounts[code] || 0) + 1;
+
+        if (!visitorsByCode[code]) {
+            visitorsByCode[code] = new Set();
+        }
+
+        if (click.visitorHash) {
+            visitorsByCode[code].add(click.visitorHash);
+        }
+    }
+
+    // Signup attribution is stored on users/{uid}. The signup handler should
+    // set referredBy to this affiliate UID and referredByCode to the code used.
+    const signupCounts = {};
+
+    for (const player of users) {
+        const usedCode = String(
+            player.referredByCode ||
+            player.affiliateReferralCode ||
+            player.affiliateCode ||
+            player.promoCode ||
+            ''
+        ).toUpperCase();
+
+        // Older referrals may have the affiliate UID but no recorded code.
+        // Attribute those to the primary link instead of losing the signup.
+        const code = usedCode || String(affiliate.referralCode || '').toUpperCase();
+
+        if (code) {
+            signupCounts[code] = (signupCounts[code] || 0) + 1;
+        }
+    }
+
+    const codeRows = Array.from(codesByName.values()).map(codeData => {
+        const code = codeData.code;
+        const clicks = clickCounts[code] || 0;
+        const signups = signupCounts[code] || 0;
+        const uniqueVisitors = visitorsByCode[code]?.size || 0;
+
+        return {
+            ...codeData,
+            code,
+            clicks,
+            uniqueVisitors,
+            signups,
+            conversionRate: uniqueVisitors
+                ? (signups / uniqueVisitors) * 100
+                : 0
+        };
+    }).sort((a, b) => {
+        if (a.isPrimary !== b.isPrimary) return a.isPrimary ? -1 : 1;
+        return String(a.code).localeCompare(String(b.code));
+    });
+
+    const referredUids = new Set(users.map(player => player.uid));
+
+    const approvedDeposits = depositsSnap.docs
+        .map(doc => doc.data())
+        .filter(deposit =>
+            deposit.status === 'approved' &&
+            referredUids.has(deposit.uid)
+        );
+
+    const depositors = new Set(
+        approvedDeposits.map(deposit => deposit.uid).filter(Boolean)
+    );
+
     const activeCutoff = now() - 30 * 24 * 60 * 60 * 1000;
-    const activePlayers = users.filter(u =>
-        Number(u.lastActive || u.lastSeenAt || 0) >= activeCutoff
+    const activePlayers = users.filter(player =>
+        Number(player.lastActive || player.lastSeenAt || 0) >= activeCutoff
     ).length;
 
+    const totalClicks = clicks.length;
     const uniqueVisitors = new Set(
-        clicks.map(c => c.visitorHash).filter(Boolean)
+        clicks.map(click => click.visitorHash).filter(Boolean)
     ).size;
 
-    const totalClicks = clicks.length;
     const registeredPlayers = users.length;
     const conversionRate = uniqueVisitors
         ? (registeredPlayers / uniqueVisitors) * 100
         : 0;
 
-    // This is an estimate based on the existing user.stats fields.
-    // A complete NGR figure requires consistent wager/payout records.
-    const ngr = users.reduce((sum, u) => {
-        const wagered = Number(u.stats?.wagered) || 0;
-        const won = Number(u.stats?.won) || 0;
+    const ngr = users.reduce((sum, player) => {
+        const wagered = Number(player.stats?.wagered) || 0;
+        const won = Number(player.stats?.won) || 0;
         return sum + wagered - won;
     }, 0);
 
     const commissions = Array.isArray(affiliate.commissions)
         ? affiliate.commissions
         : [];
-    const pendingCommission = commissions.reduce((sum, c) =>
-        c.status === 'pending' ? sum + (Number(c.commission) || 0) : sum, 0);
+
+    const pendingCommission = commissions.reduce((sum, commission) =>
+        commission.status === 'pending'
+            ? sum + (Number(commission.commission) || 0)
+            : sum,
+        0
+    );
 
     const notificationsSnap = await db.collection('notifications')
         .where('uid', '==', uid)
         .limit(100)
         .get();
 
+    const withdrawals = withdrawalsSnap
+        ? withdrawalsSnap.docs
+            .map(doc => ({ id: doc.id, ...doc.data() }))
+            .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
+        : [];
+
     return {
         affiliate: safeAffiliate(affiliate),
+
         metrics: {
             totalEarnings: Number(affiliate.totalEarnings) || 0,
             availableBalance: Number(affiliate.availableBalance) || 0,
@@ -147,20 +279,28 @@ async function buildDashboard(uid, affiliate) {
             totalClicks,
             uniqueVisitors,
             registeredPlayers,
-            firstTimeDepositors: firstDepositUids.size,
+            firstTimeDepositors: depositors.size,
             activePlayers,
             conversionRate,
             ngr
         },
-        codes: codesSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-        campaigns: campaignsSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+
+        codes: codeRows,
+
+        campaigns: campaignsSnap.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        })),
+
         commissions: commissions.slice(-100).reverse(),
+
+        withdrawals,
+
         notifications: notificationsSnap.docs
-            .map(d => ({ id: d.id, ...d.data() }))
+            .map(doc => ({ id: doc.id, ...doc.data() }))
             .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0)),
+
         materials: await loadMaterials(),
-        // Keep this field for future detailed reports; the aggregate metrics
-        // above are what the current dashboard displays.
         hasBetRecords: !!betsSnap
     };
 }
