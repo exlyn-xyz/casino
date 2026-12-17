@@ -108,6 +108,65 @@ td { overflow-wrap:anywhere }
     object-fit: contain;
     background: #080a0d;
     border-radius: 8px;
+}/* Cleaner, more human-friendly affiliate portal updates */
+.card {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+
+.card h2 {
+    margin-bottom: 8px;
+}
+
+.card > .small,
+.card > p.small {
+    line-height: 1.65;
+}
+
+.metric {
+    transition: transform .18s ease, border-color .18s ease;
+}
+
+.metric:hover {
+    transform: translateY(-2px);
+    border-color: #3a4b60;
+}
+
+.metric .value {
+    letter-spacing: -.3px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid rgba(245, 166, 35, .34);
+    border-color: var(--gold);
+}
+
+button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
+.table-wrap table tbody tr:hover {
+    background: rgba(255, 255, 255, .025);
+}
+
+.table-wrap td {
+    vertical-align: middle;
+}
+
+.link-box code {
+    font-size: 12px;
+}
+
+.empty {
+    line-height: 1.7;
+}
+
+@media (max-width: 700px) {
+    .table-wrap table {
+        min-width: 680px;
+    }
 }
 
 .affiliate-portal-video {
