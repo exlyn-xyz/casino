@@ -589,6 +589,71 @@ function wirePage() {
     });
 }
 
+// Start the portal after Firebase determines the signed-in user.
+auth.onAuthStateChanged(async user => {
+    if (!user) {
+        location.href = '/partners/login';
+        return;
+    }
+
+    state.user = user;
+
+    try {
+        await loadDashboard();
+    } catch (error) {
+        console.error('Affiliate portal failed to load:', error);
+
+        appRoot.innerHTML = `
+            <section class="card">
+                <h2>Could not load affiliate portal</h2>
+                <p>${esc(error.message || 'Please try again.')}</p>
+                <button class="secondary" onclick="location.reload()">
+                    Try again
+                </button>
+            </section>
+        `;
+    }
+});
+
+// Sidebar navigation.
+document.querySelectorAll('.nav-item[data-page]').forEach(button => {
+    button.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item[data-page]')
+            .forEach(item => item.classList.remove('active'));
+
+        button.classList.add('active');
+        state.page = button.dataset.page;
+        document.getElementById('sidebar')?.classList.remove('open');
+        renderPage();
+    });
+});
+
+// Buttons that navigate to a portal section.
+document.addEventListener('click', event => {
+    const gotoButton = event.target.closest('[data-goto]');
+    if (!gotoButton) return;
+
+    document.querySelector(
+        `.nav-item[data-page="${gotoButton.dataset.goto}"]`
+    )?.click();
+});
+
+// Mobile menu.
+document.getElementById('menuButton')?.addEventListener('click', () => {
+    document.getElementById('sidebar')?.classList.toggle('open');
+});
+
+// Sign out.
+document.getElementById('signOutBtn')?.addEventListener('click', async () => {
+    try {
+        await auth.signOut();
+        location.href = '/partners/login';
+    } catch (error) {
+        toast(error.message || 'Could not sign out.');
+    }
+});
+
+
 async function saveSettings() {
     try {
         const payload = {};
