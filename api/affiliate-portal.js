@@ -23,7 +23,7 @@ app.use(express.json({ limit: '1mb' }));
 
 const now = () => Date.now();
 const clean = (v, max = 200) => String(v ?? '').trim().slice(0, max);
-const validCode = v => /^[A-Z0-9]{4,16}$/.test(v);
+const validCode = v => /^[A-Z0-9_-]{4,16}$/.test(v);
 
 function responseError(res, status, message) {
     return res.status(status).json({ success: false, error: message });
