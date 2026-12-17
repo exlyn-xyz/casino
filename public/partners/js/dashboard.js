@@ -97,32 +97,108 @@ function dashboardPage() {
 
 function linksPage() {
     const codes = state.data.codes || [];
-    const primary = state.data.affiliate.referralCode;
-    const rows = codes.map(c => {
-        const url = referralUrl(c.code);
-        return `<tr><td><strong>${esc(c.code)}</strong> ${c.isPrimary ? '<span class="badge good">Primary</span>' : ''}</td>
-            <td>${esc(c.label || '')}</td><td>${Number(c.clicks) || 0}</td><td>${Number(c.signups) || 0}</td>
-            <td><button class="secondary" data-copy-url="${esc(url)}">Copy link</button></td></tr>`;
+
+    const rows = codes.map(codeData => {
+        const url = referralUrl(codeData.code);
+        const clicks = Number(codeData.clicks) || 0;
+        const uniqueVisitors = Number(codeData.uniqueVisitors) || 0;
+        const signups = Number(codeData.signups) || 0;
+        const conversion = Number(codeData.conversionRate) || 0;
+
+        return `
+            <tr>
+                <td>
+                    <strong>${esc(codeData.code)}</strong>
+                    ${codeData.isPrimary
+                        ? '<span class="badge good">Primary</span>'
+                        : ''}
+                </td>
+                <td>${esc(codeData.label || 'Custom link')}</td>
+                <td>${clicks.toLocaleString()}</td>
+                <td>${uniqueVisitors.toLocaleString()}</td>
+                <td>${signups.toLocaleString()}</td>
+                <td>${conversion.toFixed(2)}%</td>
+                <td>
+                    <button class="secondary" data-copy-url="${esc(url)}">
+                        Copy link
+                    </button>
+                </td>
+            </tr>
+        `;
     }).join('');
 
-    return `${pageHeader('My Referral Links', 'Create and track multiple promotion codes.')}
+    const primary = state.data.affiliate.referralCode;
+
+    return `${pageHeader(
+        'My Referral Links',
+        'Create campaign links and see how many people visit and register.'
+    )}
         <div class="grid two-col">
-            <section class="card"><h2>Create a custom code</h2>
-                <label>Code (4–16 letters or numbers)</label><input id="newCode" maxlength="16" placeholder="EXAMPLE25">
-                <label>Label</label><input id="newCodeLabel" maxlength="60" placeholder="Summer campaign">
-                <div class="actions"><button class="primary" id="createCodeBtn">Create code</button></div>
+            <section class="card">
+                <h2>Create a custom code</h2>
+                <p class="small">Use 4–16 letters, numbers, underscores, or hyphens.</p>
+
+                <label for="newCode">Code</label>
+                <input id="newCode" maxlength="16" placeholder="EXAMPLE25">
+
+                <label for="newCodeLabel">Label</label>
+                <input id="newCodeLabel" maxlength="60" placeholder="Summer campaign">
+
+                <div class="actions">
+                    <button class="primary" id="createCodeBtn">Create code</button>
+                </div>
             </section>
-            <section class="card"><h2>Referral link builder</h2>
-                <label>Use a code</label><select id="linkCode">
-                    ${[primary, ...codes.map(c => c.code)].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i)
-                        .map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+
+            <section class="card">
+                <h2>Referral link builder</h2>
+
+                <label for="linkCode">Choose a referral code</label>
+                <select id="linkCode">
+                    ${codes.map(codeData => `
+                        <option value="${esc(codeData.code)}">
+                            ${esc(codeData.code)}${codeData.isPrimary ? ' — Primary' : ''}
+                        </option>
+                    `).join('')}
                 </select>
-                <div class="link-box"><code id="builtLink"></code><button class="secondary" data-copy="builtLink">Copy</button></div>
+
+                <div class="link-box">
+                    <code id="builtLink"></code>
+                    <button class="secondary" data-copy="builtLink">Copy</button>
+                </div>
             </section>
         </div>
-        <section class="card" style="margin-top:14px"><h2>Your codes</h2>
-            <div class="table-wrap"><table><thead><tr><th>Code</th><th>Label</th><th>Clicks</th><th>Signups</th><th>Link</th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="5">No custom codes yet.</td></tr>'}</tbody></table></div>
+
+        <section class="card" style="margin-top:14px">
+            <div class="row">
+                <div>
+                    <h2>Your referral performance</h2>
+                    <p class="small">Metrics update when visits and referred player registrations are recorded.</p>
+                </div>
+                <button class="secondary" id="refreshLinks">Refresh</button>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Label</th>
+                            <th>Clicks</th>
+                            <th>Unique visitors</th>
+                            <th>Signups</th>
+                            <th>Conversion</th>
+                            <th>Link</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows || '<tr><td colspan="7">No referral links are available yet.</td></tr>'}
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="small">
+                Primary link: ${esc(primary || 'Not assigned yet')}
+            </p>
         </section>`;
 }
 
