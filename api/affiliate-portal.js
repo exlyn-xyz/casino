@@ -102,50 +102,67 @@ async function buildDashboard(uid, affiliate) {
         codesSnap,
         campaignsSnap,
         usersSnap,
-        depositsSnap,
-        betsSnap,
         withdrawalsSnap
     ] = await Promise.all([
         db.collection('affiliateClicks')
             .where('affiliateUid', '==', uid)
+            .limit(500)
             .get(),
 
         db.collection('promoCodes')
             .where('affiliateUid', '==', uid)
+            .limit(50)
             .get(),
 
         db.collection('affiliateCampaigns')
             .where('affiliateUid', '==', uid)
+            .limit(100)
             .get(),
 
         db.collection('users')
             .where('referredBy', '==', uid)
+            .limit(500)
             .get(),
-
-        db.collection('requests')
-            .where('type', '==', 'deposit')
-            .get(),
-
-        db.collection('bets')
-            .get()
-            .catch(() => null),
 
         db.collection('affiliateWithdrawals')
             .where('affiliateUid', '==', uid)
+            .limit(100)
             .get()
             .catch(() => null)
     ]);
 
     const clicks = clicksSnap.docs.map(doc => doc.data());
-
     const users = usersSnap.docs.map(doc => ({
         uid: doc.id,
         ...doc.data()
     }));
 
+    // Find approved deposits only for this affiliate's referred players.
+    const approvedDeposits = [];
+
+    for (let i = 0; i < users.length; i += 30) {
+        const batch = users.slice(i, i + 30);
+        const playerUids = batch.map(player => player.uid);
+
+        const depositSnap = await db.collection('requests')
+            .where('uid', 'in', playerUids)
+            .limit(500)
+            .get();
+
+        for (const doc of depositSnap.docs) {
+            const deposit = doc.data();
+
+            if (
+                deposit.type === 'deposit' &&
+                deposit.status === 'approved'
+            ) {
+                approvedDeposits.push(deposit);
+            }
+        }
+    }
+
     const codesByName = new Map();
 
-    // Include the primary code even if it has no promoCodes document.
     if (affiliate.referralCode) {
         const primaryCode = String(affiliate.referralCode).toUpperCase();
 
@@ -157,7 +174,6 @@ async function buildDashboard(uid, affiliate) {
         });
     }
 
-    // Include custom promo codes.
     for (const doc of codesSnap.docs) {
         const codeData = doc.data();
         const code = String(codeData.code || doc.id).toUpperCase();
@@ -172,7 +188,6 @@ async function buildDashboard(uid, affiliate) {
         });
     }
 
-    // Count click events and distinct visitors for each code.
     const clickCounts = {};
     const visitorsByCode = {};
 
@@ -191,7 +206,6 @@ async function buildDashboard(uid, affiliate) {
         }
     }
 
-    // Signup attribution is recorded on users/{uid}.
     const signupCounts = {};
 
     for (const player of users) {
@@ -203,7 +217,6 @@ async function buildDashboard(uid, affiliate) {
             ''
         ).toUpperCase();
 
-        // Older referrals without a saved code count against the primary code.
         const code = usedCode ||
             String(affiliate.referralCode || '').toUpperCase();
 
@@ -212,7 +225,7 @@ async function buildDashboard(uid, affiliate) {
         }
     }
 
-    const codeRows = Array.from(codesByName.values())
+    const codes = Array.from(codesByName.values())
         .map(codeData => {
             const code = codeData.code;
             const codeClicks = clickCounts[code] || 0;
@@ -221,7 +234,6 @@ async function buildDashboard(uid, affiliate) {
 
             return {
                 ...codeData,
-                code,
                 clicks: codeClicks,
                 uniqueVisitors,
                 signups,
@@ -234,18 +246,8 @@ async function buildDashboard(uid, affiliate) {
             if (a.isPrimary !== b.isPrimary) {
                 return a.isPrimary ? -1 : 1;
             }
-
             return String(a.code).localeCompare(String(b.code));
         });
-
-    const referredUids = new Set(users.map(player => player.uid));
-
-    const approvedDeposits = depositsSnap.docs
-        .map(doc => doc.data())
-        .filter(deposit =>
-            deposit.status === 'approved' &&
-            referredUids.has(deposit.uid)
-        );
 
     const depositors = new Set(
         approvedDeposits
@@ -259,48 +261,30 @@ async function buildDashboard(uid, affiliate) {
         Number(player.lastActive || player.lastSeenAt || 0) >= activeCutoff
     ).length;
 
-    const totalClicks = clicks.length;
-
     const uniqueVisitors = new Set(
-        clicks
-            .map(click => click.visitorHash)
-            .filter(Boolean)
+        clicks.map(click => click.visitorHash).filter(Boolean)
     ).size;
-
-    const registeredPlayers = users.length;
-
-    const conversionRate = uniqueVisitors
-        ? (registeredPlayers / uniqueVisitors) * 100
-        : 0;
-
-    const ngr = users.reduce((sum, player) => {
-        const wagered = Number(player.stats?.wagered) || 0;
-        const won = Number(player.stats?.won) || 0;
-        return sum + wagered - won;
-    }, 0);
 
     const commissions = Array.isArray(affiliate.commissions)
         ? affiliate.commissions
         : [];
 
     const pendingCommission = commissions.reduce((sum, commission) => {
-        if (commission.status === 'pending') {
-            return sum + (Number(commission.commission) || 0);
-        }
-        return sum;
+        return commission.status === 'pending'
+            ? sum + (Number(commission.commission) || 0)
+            : sum;
     }, 0);
 
     const notificationsSnap = await db.collection('notifications')
         .where('uid', '==', uid)
-        .limit(100)
+        .limit(50)
         .get();
 
     const withdrawals = withdrawalsSnap
-        ? withdrawalsSnap.docs
-            .map(doc => ({ id: doc.id, ...doc.data() }))
-            .sort((a, b) =>
-                Number(b.createdAt || 0) - Number(a.createdAt || 0)
-            )
+        ? withdrawalsSnap.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }))
         : [];
 
     return {
@@ -310,16 +294,22 @@ async function buildDashboard(uid, affiliate) {
             totalEarnings: Number(affiliate.totalEarnings) || 0,
             availableBalance: Number(affiliate.availableBalance) || 0,
             pendingCommission,
-            totalClicks,
+            totalClicks: clicks.length,
             uniqueVisitors,
-            registeredPlayers,
+            registeredPlayers: users.length,
             firstTimeDepositors: depositors.size,
             activePlayers,
-            conversionRate,
-            ngr
+            conversionRate: uniqueVisitors
+                ? (users.length / uniqueVisitors) * 100
+                : 0,
+            ngr: users.reduce((sum, player) => {
+                const wagered = Number(player.stats?.wagered) || 0;
+                const won = Number(player.stats?.won) || 0;
+                return sum + wagered - won;
+            }, 0)
         },
 
-        codes: codeRows,
+        codes,
 
         campaigns: campaignsSnap.docs.map(doc => ({
             id: doc.id,
@@ -336,7 +326,7 @@ async function buildDashboard(uid, affiliate) {
             ),
 
         materials: await loadMaterials(),
-        hasBetRecords: !!betsSnap
+        hasBetRecords: false
     };
 }
 
