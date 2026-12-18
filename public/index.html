@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
     <link rel="stylesheet" href="/css/style.css" />
     <title>BD win777</title>
     <meta property="og:type" content="website" />
     <meta property="og:title" content="BD win777" />
-    <meta property="og:description" content="Play exciting games and enjoy the best experience." />
+    <meta property="og:description" content="Games, account balances and payment requests for BD win777 members." />
     <meta property="og:image" content="/generated-1797480279014.jpg" />
     <meta property="og:url" content="https://bdwin777.site" />
     <meta property="og:site_name" content="BD win777" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="BD win777" />
-    <meta name="twitter:description" content="Play exciting games and enjoy the best experience." />
+    <meta name="twitter:description" content="Games, account balances and payment requests for BD win777 members." />
     <meta name="twitter:image" content="/logo.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/logo.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/logo.png" />
@@ -40,14 +40,14 @@
                     <span id="whoName">Guest</span>
                 </div>
                 <div class="balance-switch" id="balanceSwitch">
-                    <button class="active" id="mainBalBtn" onclick="setActiveBalance('main')">Main</button>
-                    <button id="bonusBalBtn" onclick="setActiveBalance('bonus')">Bonus</button>
+                    <button type="button" class="active" id="mainBalBtn" onclick="setActiveBalance('main')">Main</button>
+                    <button type="button" id="bonusBalBtn" onclick="setActiveBalance('bonus')">Bonus</button>
                 </div>
                 <div class="bdtBadge" id="balance">0.00 ৳</div>
                 <div id="bonusIndicator" class="bonus-indicator" style="display:none;" onclick="openModal('depModal')"><i class="fa-solid fa-gift"></i> <span id="bonusAmount">0</span> ৳</div>
-                <button class="iconBtn" id="fairBtn" title="Provably fair"><i class="fa-solid fa-shield-halved"></i></button>
-                <button class="iconBtn" id="depBtn" title="Deposit / Withdraw"><i class="fa-solid fa-wallet"></i></button>
-                <button class="iconBtn" id="notifBtn" title="Notifications"><i class="fa-solid fa-bell"></i><span class="notificationBadge" id="notifBadge" style="display:none;">0</span></button>
+                <button type="button" class="iconBtn" id="fairBtn" title="Provably fair" aria-label="Provably fair"><i class="fa-solid fa-shield-halved"></i></button>
+                <button type="button" class="iconBtn" id="depBtn" title="Deposit / Withdraw" aria-label="Deposit or withdraw"><i class="fa-solid fa-wallet"></i></button>
+                <button type="button" class="iconBtn" id="notifBtn" title="Notifications" aria-label="Notifications"><i class="fa-solid fa-bell"></i><span class="notificationBadge" id="notifBadge" style="display:none;">0</span></button>
             </div>
         </div>
 
@@ -58,37 +58,24 @@
             <div class="lobbyCard hero">
                 <div class="heroBody">
                     <div class="heroMain">
-                        <h1>Welcome to <span>BD win777</span></h1>
-                        <p>Sign up, deposit with bKash, Nagad or Rocket, and get support 24/7.</p>
-                        <div class="heroActions">
-                            <button class="heroBtn primary" onclick="document.getElementById('depBtn').click()">
-                                <i class="fa-solid fa-wallet"></i> Deposit
-                            </button>
-                            <button class="heroBtn" onclick="toggleChat()">
-                                <i class="fa-solid fa-comment-dots"></i> Get help
-                            </button>
-                        </div>
+                        <h1>Games, balance and <span>account activity</span></h1>
+                        <p>View available games, manage your BDT balance and track payment requests from one place.</p>
                     </div>
-                    <div class="heroTiles">
+                    <div class="heroTiles" aria-label="Lobby features">
+                        <div class="heroTile">
+                            <i class="fa-solid fa-user"></i>
+                            <b>Account</b>
+                            <span>Profile and history</span>
+                        </div>
+                        <div class="heroTile">
+                            <i class="fa-solid fa-money-bill-transfer"></i>
+                            <b>Mobile money</b>
+                            <span>bKash, Nagad and Rocket</span>
+                        </div>
                         <div class="heroTile">
                             <i class="fa-solid fa-shield-halved"></i>
-                            <b>Provably fair</b>
-                            <span>Verify each round</span>
-                        </div>
-                        <div class="heroTile">
-                            <i class="fa-solid fa-lock"></i>
-                            <b>SSL</b>
-                            <span>Encrypted connection</span>
-                        </div>
-                        <div class="heroTile">
-                            <i class="fa-solid fa-bolt"></i>
-                            <b>Payouts</b>
-                            <span>Instant</span>
-                        </div>
-                        <div class="heroTile">
-                            <i class="fa-solid fa-headset"></i>
-                            <b>Support</b>
-                            <span>24/7</span>
+                            <b>Round checks</b>
+                            <span>Review game results</span>
                         </div>
                     </div>
                 </div>
@@ -98,24 +85,17 @@
             </div>
 
            <!-- ===== WELCOME CARD (guest only) ===== -->
-<div class="lobbyCard authCard" id="onboardCard" style="padding:0;">
+<div class="lobbyCard authCard" id="onboardCard">
     <div class="authHead">
         <div class="logoCircle"><i class="fa-solid fa-dice"></i></div>
-        <h2>Welcome to BD win777</h2>
-        <p>Log in or create an account to start playing the lottery.</p>
+        <h2>Access your account</h2>
+        <p>Log in or create an account to continue.</p>
     </div>
     <div class="authBody">
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="betBtn" onclick="location.href='/login'" style="flex:1;min-width:120px;">
-                <i class="fa-solid fa-right-to-bracket"></i> Login
-            </button>
-            <button class="betBtn cancel" onclick="location.href='/register'" style="flex:1;min-width:120px;">
-                <i class="fa-solid fa-user-plus"></i> Register
-            </button>
-        </div>
-        <div class="authFootNote">
-            Registering takes less than a minute.
-        </div>
+        <nav class="authLinks" aria-label="Account access">
+            <a class="betBtn" href="/login">Log in</a>
+            <a class="betBtn cancel" href="/register">Create account</a>
+        </nav>
     </div>
 </div>
 
@@ -127,7 +107,7 @@
                         <h3>Your account</h3>
                         <div>Profile, balance and history</div>
                     </div>
-                    <button class="accountGear" onclick="openModal('settingsModal');renderSettingsModal();">
+                    <button type="button" class="accountGear" onclick="openModal('settingsModal');renderSettingsModal();">
                         <i class="fa-solid fa-gear"></i>
                     </button>
                 </div>
@@ -135,35 +115,13 @@
                 <div id="verifyBannerSlot"></div>
                 <div class="userPanel" id="userPanel"></div>
                 <div class="profileRow" id="profileRow"></div>
-
-                <div class="quickActions">
-                    <div class="quickLabel">Quick actions</div>
-                    <div class="quickGrid">
-                        <button onclick="openModal('depModal');switchDepTab('deposit');">
-                            <i class="fa-solid fa-wallet"></i>
-                            <span>Deposit</span>
-                        </button>
-                        <button onclick="openModal('depModal');switchDepTab('withdraw');">
-                            <i class="fa-solid fa-download"></i>
-                            <span>Withdraw</span>
-                        </button>
-                        <button onclick="openModal('settingsModal');renderSettingsModal();">
-                            <i class="fa-solid fa-user-gear"></i>
-                            <span>Settings</span>
-                        </button>
-                        <button onclick="toggleChat()">
-                            <i class="fa-solid fa-headset"></i>
-                            <span>Support</span>
-                        </button>
-                    </div>
-                </div>
             </div>
 
             <!-- ===== GAMES CARD (hidden by JS when empty) ===== -->
             <div class="lobbyCard" id="gamesCard" style="display:none;">
                 <h3>Choose a game</h3>
                 <div class="gameGrid" id="gameGrid"></div>
-                <div class="adminHint" style="font-size:12px;color:var(--text-muted);margin-top:12px;">All games use the same provably fair RNG. Tap the shield icon to verify.</div>
+                <div class="adminHint" style="font-size:12px;color:var(--text-muted);margin-top:12px;">Round verification details are available from the shield icon.</div>
             </div>
         </div>
 
@@ -171,7 +129,7 @@
         <div class="footer">
             <div class="footer-grid">
                 <div class="footer-col">
-                    <h4>Quick Links</h4>
+                    <h4>Quick links</h4>
                     <a onclick="openFooterPage('terms')">Terms of Service</a>
                     <a onclick="openFooterPage('faq')">FAQ</a>
                     <a onclick="openFooterPage('responsible')">Responsible Gaming</a>
@@ -190,16 +148,9 @@
                     <a href="mailto:support@bdwin777.site">support@bdwin777.site</a>
                     <a onclick="openFooterPage('faq')">Help Center</a>
                 </div>
-                <div class="footer-col">
-                    <h4>Follow Us</h4>
-                    <a href="#"><i class="fab fa-facebook"></i> Facebook</a>
-                    <a href="#"><i class="fab fa-twitter"></i> Twitter</a>
-                    <a href="#"><i class="fab fa-instagram"></i> Instagram</a>
-                    <a href="#"><i class="fab fa-telegram"></i> Telegram</a>
-                </div>
             </div>
             <div class="footer-bottom">
-                <div class="badge-row"><span>SSL</span><span>18+ only</span><span>Provably fair</span><span>Licensed</span></div>
+                <div class="badge-row"><span>18+ only</span><span>Provably fair</span></div>
                 <p>&copy; 2026 BD win777. All rights reserved. Play responsibly.</p>
             </div>
         </div>
@@ -215,29 +166,28 @@
                         <p style="font-size:12px;color:var(--text-muted);">Please check back later.</p>
                     </div>
                 </div>
-                <button class="closeModal" onclick="closeModal('footerPageModal')">Close</button>
+                <button type="button" class="closeModal" onclick="closeModal('footerPageModal')">Close</button>
             </div>
         </div>
 
         <!-- ===== CHAT WIDGET ===== -->
         <div class="chat-widget">
             <div class="chat-box" id="chatBox">
-                <div class="chat-header"><h4><i class="fa-solid fa-robot" style="color:var(--gold);"></i> BD win777 Support</h4><button class="close-chat" onclick="toggleChat()">✕</button></div>
-                <div class="chat-messages" id="chatMessages"><div class="chat-msg bot">Hi, I'm the BD win777 AI assistant. Ask me about deposits, withdrawals or support.</div></div>
+                <div class="chat-header"><h4><i class="fa-solid fa-headset" aria-hidden="true"></i> BD win777 support</h4><button class="close-chat" type="button" aria-label="Close chat" onclick="toggleChat()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+                <div class="chat-messages" id="chatMessages"><div class="chat-msg bot">For help with deposits, withdrawals or account access, send a message here.</div></div>
                 <div class="chat-input-row">
                     <input type="text" id="chatInput" placeholder="Type your message..." />
-                    <button id="chatSendBtn" onclick="sendChatMessage()"><i class="fas fa-paper-plane"></i></button>
+                    <button type="button" id="chatSendBtn" onclick="sendChatMessage()"><i class="fas fa-paper-plane"></i></button>
                 </div>
             </div>
-            <button class="chat-toggle" id="chatToggle" onclick="toggleChat()">
-                <i class="fa-solid fa-comment-dots"></i>
-                <span class="badge-dot"></span>
+            <button class="chat-toggle" id="chatToggle" type="button" aria-label="Open support chat" title="Support chat" onclick="toggleChat()">
+                <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
             </button>
         </div>
 
         <!-- ===== MODALS ===== -->
         <div class="modalOverlay" id="switchModal">
-            <div class="modalBox"><h3>Account</h3><div class="profileRow" id="switchProfileRow" style="margin-bottom:10px;"></div><button class="closeModal settingsLink" onclick="closeModal('switchModal');openModal('settingsModal');renderSettingsModal();">Profile &amp; security settings</button><button class="closeModal" onclick="closeModal('switchModal')">Close</button></div>
+            <div class="modalBox"><h3>Account</h3><div class="profileRow" id="switchProfileRow" style="margin-bottom:10px;"></div><button type="button" class="closeModal settingsLink" onclick="closeModal('switchModal');openModal('settingsModal');renderSettingsModal();">Profile &amp; security settings</button><button type="button" class="closeModal" onclick="closeModal('switchModal')">Close</button></div>
         </div>
 
         <div class="modalOverlay" id="settingsModal">
@@ -247,19 +197,19 @@
                     <div class="field"><label>Display name</label><input type="text" id="settingsName" /></div>
                     <div class="field"><label>Avatar</label><div class="amountPad" id="settingsAvatarPad"></div></div>
                     <div class="field"><label>Currency</label><select id="settingsCurrency"><option value="BDT">BDT</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div>
-                    <button class="betBtn" style="padding:10px 0;" onclick="saveProfileSettings()">Save profile</button>
+                    <button type="button" class="betBtn" style="padding:10px 0;" onclick="saveProfileSettings()">Save profile</button>
                 </div>
                 <div class="hostSection" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
                     <h4>Email verification</h4><div class="hostNote" id="emailVerifyStatusNote">Checking status…</div>
-                    <button class="betBtn cancel" style="padding:9px 0;margin-top:8px;" id="resendVerifyBtn" onclick="resendVerificationEmail()">Resend verification email</button>
+                    <button type="button" class="betBtn cancel" style="padding:9px 0;margin-top:8px;" id="resendVerifyBtn" onclick="resendVerificationEmail()">Resend verification email</button>
                 </div>
                 
                 <div class="hostSection" style="border-bottom:none;padding-top:14px;border-top:1px solid var(--border);">
                     <h4>Password</h4>
-                    <div class="hostRow"><input type="password" id="settingsNewPassword" class="smallInput" placeholder="New password (6+ characters)" style="flex:1;" /><button onclick="changeAccountPassword()">Update</button></div>
+                    <div class="hostRow"><input type="password" id="settingsNewPassword" class="smallInput" placeholder="New password (6+ characters)" style="flex:1;" /><button type="button" onclick="changeAccountPassword()">Update</button></div>
                     <div class="hostNote">You may be asked to log in again after changing your password.</div>
                 </div>
-                <button class="closeModal" onclick="closeModal('settingsModal')">Close</button>
+                <button type="button" class="closeModal" onclick="closeModal('settingsModal')">Close</button>
             </div>
         </div>
 
@@ -267,34 +217,34 @@
             <div class="modalBox">
                 <h3><i class="fa-solid fa-envelope-circle-check"></i> Verify your email</h3>
                 <div class="hostNote" style="margin-bottom:10px;">We sent a verification link to <b id="verifyEmailAddr" style="color:#fff;"></b>. Click the link in that email, then tap "I've verified" below.</div>
-                <button class="betBtn" style="padding:10px 0;margin-bottom:8px;" onclick="checkEmailVerifiedNow()">I've verified — check now</button>
-                <button class="betBtn cancel" style="padding:10px 0;" onclick="resendVerificationEmail()">Resend verification email</button>
-                <button class="closeModal" onclick="closeModal('emailVerifyModal')">Close for now</button>
+                <button type="button" class="betBtn" style="padding:10px 0;margin-bottom:8px;" onclick="checkEmailVerifiedNow()">I've verified — check now</button>
+                <button type="button" class="betBtn cancel" style="padding:10px 0;" onclick="resendVerificationEmail()">Resend verification email</button>
+                <button type="button" class="closeModal" onclick="closeModal('emailVerifyModal')">Close for now</button>
             </div>
         </div>
 
         <div class="modalOverlay" id="fairModal">
             <div class="modalBox">
-                <h3><i class="fa-solid fa-shield-halved"></i> Provably Fair Engine</h3>
+                <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Round verification</h3>
                 <div class="hostNote" style="margin-bottom:10px;line-height:1.6;color:var(--text);">
                     Before each round, we create a secret server seed and show you its SHA-256 hash. The result is generated with HMAC-SHA256 from that seed, your client seed and the round nonce. Afterwards we reveal the server seed, so you can hash it yourself and check that it matches.
                 </div>
                 <div class="field" style="margin-bottom:10px;">
                     <label>Your client seed (change any time)</label>
-                    <div class="hostRow"><input type="text" id="clientSeedInput" class="smallInput" style="flex:1;" /><button onclick="updateClientSeed()">Save</button></div>
+                    <div class="hostRow"><input type="text" id="clientSeedInput" class="smallInput" style="flex:1;" /><button type="button" onclick="updateClientSeed()">Save</button></div>
                 </div>
                 <h4 style="font-size:13px;color:var(--gold);margin:12px 0 6px;">Recent rounds</h4>
                 <div id="fairLog"><div class="emptyNote">No rounds played yet this session.</div></div>
-                <button class="closeModal" onclick="closeModal('fairModal')">Close</button>
+                <button type="button" class="closeModal" onclick="closeModal('fairModal')">Close</button>
             </div>
         </div>
 
         <div class="modalOverlay" id="depModal">
             <div class="modalBox">
-                <h3><i class="fa-solid fa-wallet"></i> Deposit / Withdraw <span class="rigTag">Secure</span></h3>
+                <h3><i class="fa-solid fa-wallet"></i> Deposit / Withdraw</h3>
                 <div class="depTabs">
-                    <button class="active" id="depTabD" onclick="switchDepTab('deposit')">Deposit</button>
-                    <button id="depTabW" onclick="switchDepTab('withdraw')">Withdraw</button>
+                    <button type="button" class="active" id="depTabD" onclick="switchDepTab('deposit')">Deposit</button>
+                    <button type="button" id="depTabW" onclick="switchDepTab('withdraw')">Withdraw</button>
                 </div>
                 <div class="payMethodGrid" id="payMethodGrid">
                     <div class="methodCard active" onclick="selectPaymentMethod('bkash')"><i class="fa-solid fa-money-bill-wave"></i> Bkash</div>
@@ -307,18 +257,18 @@
                     <div class="field" id="withdrawField" style="display:none;"><label>Withdraw number</label><input type="text" id="withdrawNumber" placeholder="Bkash/Nagad/Rocket number" /></div>
                     <div class="field" id="withdrawOtpField" style="display:none;">
                         <label>Email verification code</label>
-                        <div class="hostRow"><input type="text" id="withdrawOtpInput" class="smallInput" maxlength="6" placeholder="6-digit code" style="flex:1;" /><button onclick="sendWithdrawOtp()" id="withdrawOtpSendBtn">Send code</button></div>
+                        <div class="hostRow"><input type="text" id="withdrawOtpInput" class="smallInput" maxlength="6" placeholder="6-digit code" style="flex:1;" /><button type="button" onclick="sendWithdrawOtp()" id="withdrawOtpSendBtn">Send code</button></div>
                         <div class="hostNote">Every withdrawal needs a 6-digit code, which we'll email to your account address.</div>
                     </div>
                     <div class="field" id="trxField"><label>Transaction ID / Reference</label><input type="text" id="trxId" placeholder="Enter transaction ID" /></div>
-                    <button onclick="submitDepositRequest()" class="betBtn" style="padding:10px 0;">Submit request</button>
+                    <button type="button" onclick="submitDepositRequest()" class="betBtn" style="padding:10px 0;">Submit request</button>
                 </div>
                 <div class="hostSection" style="border-bottom:none;margin-top:16px;padding-bottom:0;">
                     <h4><i class="fa-solid fa-file-invoice"></i> Your recent requests</h4>
                     <div id="myRequestList"></div>
-                    <button onclick="loadMyRequests()" class="refreshBtn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                    <button type="button" onclick="loadMyRequests()" class="refreshBtn"><i class="fa-solid fa-rotate"></i> Refresh</button>
                 </div>
-                <button class="closeModal" onclick="closeModal('depModal')">Close</button>
+                <button type="button" class="closeModal" onclick="closeModal('depModal')">Close</button>
             </div>
         </div>
 
@@ -326,11 +276,11 @@
             <div class="modalBox">
                 <h3><i class="fa-solid fa-bell"></i> Notifications</h3>
                 <div class="notifActions">
-                    <button class="markAllRead" onclick="markAllRead()"><i class="fas fa-check-double"></i> Mark all read</button>
-                    <button class="deleteAll" onclick="deleteAllNotifications()"><i class="fas fa-trash"></i> Delete all</button>
+                    <button type="button" class="markAllRead" onclick="markAllRead()"><i class="fas fa-check-double"></i> Mark all read</button>
+                    <button type="button" class="deleteAll" onclick="deleteAllNotifications()"><i class="fas fa-trash"></i> Delete all</button>
                 </div>
                 <div id="notifList"><div class="emptyNote">No notifications yet.</div></div>
-                <button class="closeModal" onclick="closeModal('notifModal')">Close</button>
+                <button type="button" class="closeModal" onclick="closeModal('notifModal')">Close</button>
             </div>
         </div>
 
@@ -339,8 +289,8 @@
         <!-- ===== WELCOME BANNER ===== -->
         <div id="welcomeBanner" style="display:none;">
             <div class="wbTitle">Welcome to BD win777</div>
-            <div class="wbText">Play responsibly. All outcomes come from one provably fair RNG.</div>
-            <button onclick="dismissWelcomeBanner()" title="Close">✕</button>
+            <div class="wbText">Play responsibly. Review each round using the verification details available on this page.</div>
+            <button type="button" onclick="dismissWelcomeBanner()" title="Close">✕</button>
         </div>
 
     </div>
