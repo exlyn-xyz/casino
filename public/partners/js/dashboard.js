@@ -64,8 +64,8 @@ function pageHeader(title, subtitle = '') {
 
 function dashboardPage() {
     const m = state.data.metrics;
-    return `${pageHeader('Dashboard', 'Your affiliate performance at a glance.')}
-        <div class="grid metrics">
+    return `${pageHeader('Dashboard', 'Your earnings, traffic and referred players.')}
+        <div class="grid metrics overview">
             ${metric('Total earnings', money(m.totalEarnings))}
             ${metric('Available balance', money(m.availableBalance))}
             ${metric('Pending commission', money(m.pendingCommission))}
@@ -75,7 +75,7 @@ function dashboardPage() {
             ${metric('First-time depositors', m.firstTimeDepositors)}
             ${metric('Active players', m.activePlayers, 'Active in the last 30 days')}
             ${metric('Conversion rate', Number(m.conversionRate).toFixed(2) + '%')}
-            ${metric('Estimated NGR', money(m.ngr), 'Based on referred players’ wagered − won stats')}
+            ${metric('Estimated NGR', money(m.ngr), 'Referred players’ wagers minus their winnings')}
         </div>
         <div class="grid two-col">
             <section class="card">
@@ -90,7 +90,7 @@ function dashboardPage() {
                     <button class="secondary" data-goto="campaigns">Create campaign</button>
                     <button class="secondary" data-goto="withdrawals">Request withdrawal</button>
                 </div>
-                <p class="small">Referral signup attribution is applied when a player registers through your active code.</p>
+                <p class="small">A player counts as your referral when they register with one of your active codes.</p>
             </section>
         </div>`;
 }
@@ -130,7 +130,7 @@ function linksPage() {
     const primary = state.data.affiliate.referralCode;
 
     return `${pageHeader(
-        'My Referral Links',
+        'Referral links',
         'Create campaign links and see how many people visit and register.'
     )}
         <div class="grid two-col">
@@ -156,7 +156,7 @@ function linksPage() {
                 <select id="linkCode">
                     ${codes.map(codeData => `
                         <option value="${esc(codeData.code)}">
-                            ${esc(codeData.code)}${codeData.isPrimary ? ' — Primary' : ''}
+                            ${esc(codeData.code)}${codeData.isPrimary ? ' (Primary)' : ''}
                         </option>
                     `).join('')}
                 </select>
@@ -172,7 +172,7 @@ function linksPage() {
             <div class="row">
                 <div>
                     <h2>Your referral performance</h2>
-                    <p class="small">Metrics update when visits and referred player registrations are recorded.</p>
+                    <p class="small">Updates as people visit your links and register.</p>
                 </div>
                 <button class="secondary" id="refreshLinks">Refresh</button>
             </div>
@@ -191,7 +191,7 @@ function linksPage() {
                         </tr>
                     </thead>
                     <tbody>
-                        ${rows || '<tr><td colspan="7">No referral links are available yet.</td></tr>'}
+                        ${rows || '<tr><td colspan="7">No referral links yet. Create a code to get one.</td></tr>'}
                     </tbody>
                 </table>
             </div>
@@ -208,7 +208,7 @@ function campaignsPage() {
         .filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
     const campaigns = state.data.campaigns || [];
 
-    return `${pageHeader('Campaigns', 'Organize links by promotion, channel, or audience.')}
+    return `${pageHeader('Campaigns', 'Make a separate link for each promotion, channel or audience.')}
         <section class="card"><h2>Create a campaign</h2>
             <div class="grid two-col">
                 <div><label>Campaign name</label><input id="campaignName" maxlength="80" placeholder="Facebook winter promo"></div>
@@ -228,7 +228,7 @@ function campaignsPage() {
 
 function analyticsPage() {
     const m = state.data.metrics;
-    return `${pageHeader('Analytics', 'Click, visitor, registration, and player performance.')}
+    return `${pageHeader('Analytics', 'How your traffic turns into players.')}
         <div class="grid metrics">
             ${metric('Clicks', m.totalClicks)}
             ${metric('Unique visitors', m.uniqueVisitors)}
@@ -239,22 +239,22 @@ function analyticsPage() {
             ${metric('Estimated NGR', money(m.ngr))}
         </div>
         <section class="card"><h2>Metric notes</h2>
-            <p class="small">Unique visitors are deduplicated using a hashed browser identifier. Active players are referred players with activity recorded within 30 days. NGR is an estimate from user wagered/won totals; use verified bet and payout ledgers for financial reporting.</p>
+            <p class="small">Unique visitors are counted once per browser. Active players have played or deposited in the last 30 days. NGR (net gaming revenue) is an estimate based on wagers and winnings, so it can differ from final figures.</p>
         </section>`;
 }
 
 function playersPage() {
-    return `${pageHeader('Referred Players', 'Player-level personal information is not exposed in the affiliate portal.')}
-        <section class="card"><h2>Privacy-protected player reporting</h2>
-            <p>Your dashboard shows aggregate registered players, first-time depositors, and active players. The current data model does not provide an affiliate-safe player list or player-level consent controls, so individual player identities are intentionally not displayed.</p>
-            <p class="small">Registered players: ${state.data.metrics.registeredPlayers} · FTDs: ${state.data.metrics.firstTimeDepositors}</p>
+    return `${pageHeader('Referred players', 'Totals for the players who joined through your links.')}
+        <section class="card"><h2>Player privacy</h2>
+            <p>To protect players' privacy, we show how many registered, deposited and stayed active. We don't show who they are.</p>
+            <p class="small">Registered players: ${state.data.metrics.registeredPlayers} · First-time depositors: ${state.data.metrics.firstTimeDepositors}</p>
         </section>`;
 }
 
 function reportsPage() {
     return `${pageHeader('Reports', 'Download a summary of your current performance.')}
         <section class="card"><h2>Performance summary</h2>
-            <p class="small">Export includes aggregate totals, not personally identifiable player information.</p>
+            <p class="small">The file contains your totals. It doesn't include any player's personal details.</p>
             <button class="primary" id="downloadReport">Download CSV</button>
         </section>`;
 }
@@ -266,14 +266,14 @@ function earningsPage() {
         <td><span class="badge ${c.status === 'pending' ? 'Pending' : 'good'}">${esc(c.status || 'Credited')}</span></td>
     </tr>`).join('');
 
-    return `${pageHeader('Earnings & Commission History', 'Review recorded affiliate commissions.')}
+    return `${pageHeader('Earnings & history', 'Every commission recorded on your account.')}
         <div class="grid metrics">
             ${metric('Total earnings', money(state.data.metrics.totalEarnings))}
             ${metric('Available balance', money(state.data.metrics.availableBalance))}
             ${metric('Pending commission', money(state.data.metrics.pendingCommission))}
         </div>
         <section class="card"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Deposit</th><th>Commission</th><th>Type</th><th>Status</th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="5">No commission records yet.</td></tr>'}</tbody></table></div></section>`;
+            <tbody>${rows || '<tr><td colspan="5">No commissions yet. They’ll appear here when a referred player deposits.</td></tr>'}</tbody></table></div></section>`;
 }
 
 function withdrawalsPage() {
@@ -281,18 +281,18 @@ function withdrawalsPage() {
         <section class="card">
             <p>Available balance: <strong>${money(state.data.metrics.availableBalance)}</strong></p>
             <label>Amount (minimum 100 ৳)</label><input type="number" id="withdrawAmount" min="100" step="1">
-            <p class="small">Payment details are taken from your Payment Methods settings.</p>
+            <p class="small">We'll pay to the account saved under Payment methods.</p>
             <button class="primary" id="withdrawBtn">Request withdrawal</button>
         </section>
         <section class="card" style="margin-top:14px"><h2>Withdrawal requests</h2>
-            <p class="small">The request history is shown in the notifications/financial records once loaded by your existing withdrawal-history endpoint.</p>
-            <button class="secondary" id="reloadData">Refresh portal data</button>
+            <p class="small">Updates about your requests appear in Notifications.</p>
+            <button class="secondary" id="reloadData">Refresh</button>
         </section>`;
 }
 
 function paymentsPage() {
     const p = state.data.affiliate.paymentDetails || {};
-    return `${pageHeader('Payment Methods', 'Save the payout details used for affiliate withdrawals.')}
+    return `${pageHeader('Payment methods', 'Save the payout details used for affiliate withdrawals.')}
         <section class="card">
             <label>Payment method</label><input id="payMethod" value="${esc(p.method || '')}" placeholder="Bank, bKash, Nagad, etc.">
             <label>Account name</label><input id="payName" value="${esc(p.accountName || '')}">
@@ -304,7 +304,7 @@ function paymentsPage() {
 
 function notificationsPage() {
     const list = state.data.notifications || [];
-    return `${pageHeader('Notifications', 'Affiliate account and platform updates.')}
+    return `${pageHeader('Notifications', 'Updates about your account and the program.')}
         <section class="card">${list.length ? list.map(n => `<div class="material">
             <div><strong>${esc(n.message || n.title || 'Notification')}</strong>
             <div class="small">${date(n.timestamp)} · ${esc(n.type || 'system')}</div></div>
@@ -392,8 +392,8 @@ function materialsPage() {
     const materials = state.data.materials || [];
 
     return `${pageHeader(
-        'Marketing Materials',
-        'Approved promotional tools and creative assets.'
+        'Marketing materials',
+        'Banners, images and videos approved for your promotions.'
     )}
     <section class="card">
         ${
@@ -409,7 +409,7 @@ function materialsPage() {
                         ${affiliateMaterialEmbed(material)}
                     </article>
                 `).join('')
-                : '<div class="empty">No approved materials have been published yet.</div>'
+                : '<div class="empty">No materials yet. New banners and videos will appear here.</div>'
         }
     </section>`;
 }
@@ -423,16 +423,15 @@ function supportPage() {
                 <button class="primary" id="submitTicket">Submit ticket</button>
             </section>
             <section class="card"><h2>Help &amp; policies</h2>
-                <p>For urgent account or payout questions, submit a ticket with relevant details. Do not include passwords or verification codes.</p>
+                <p>For account or payout questions, send us a ticket with the details. Never include passwords or verification codes.</p>
                 <p><a href="/partners/terms" target="_blank">Affiliate terms and agreement</a></p>
-                <p class="small">Live chat, a knowledge base, and FAQ content require support tooling/content to be configured separately.</p>
             </section>
         </div>`;
 }
 
 function settingsPage() {
     const prefs = state.data.affiliate.notificationPreferences || {};
-    return `${pageHeader('Account Settings', 'Manage portal preferences and account security.')}
+    return `${pageHeader('Settings', 'Manage portal preferences and account security.')}
         <div class="grid two-col">
             <section class="card"><h2>Notification preferences</h2>
                 <label><input type="checkbox" id="prefCommissions" ${prefs.commissions !== false ? 'checked' : ''}> Commission updates</label>
@@ -443,7 +442,6 @@ function settingsPage() {
             <section class="card"><h2>Account security</h2>
                 <p>Signed in as <strong>${esc(auth.currentUser.email || '')}</strong></p>
                 <button class="secondary" id="passwordReset">Email password reset link</button>
-                <p class="small">Two-factor authentication and login-history tracking are not enabled by this portal. Configure them in Firebase Authentication before presenting them as available security features.</p>
             </section>
         </div>`;
 }
@@ -459,10 +457,10 @@ const renderers = {
 function renderPage() {
     if (!state.data) return;
     const titles = {
-        dashboard:'Dashboard', links:'My Referral Links', campaigns:'Campaigns',
-        materials:'Marketing Materials', analytics:'Analytics', players:'Referred Players',
-        reports:'Reports', earnings:'Earnings & Commission History',
-        withdrawals:'Withdrawals', payments:'Payment Methods',
+        dashboard:'Dashboard', links:'Referral links', campaigns:'Campaigns',
+        materials:'Marketing materials', analytics:'Analytics', players:'Referred players',
+        reports:'Reports', earnings:'Earnings & history',
+        withdrawals:'Withdrawals', payments:'Payment methods',
         notifications:'Notifications', support:'Support', settings:'Settings'
     };
     document.getElementById('pageTitle').textContent = titles[state.page] || 'Dashboard';
