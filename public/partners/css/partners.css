@@ -302,3 +302,86 @@ td { font-variant-numeric:tabular-nums }
     .partner-home .partners-hero { padding:48px 4px 36px }
     .partner-home .hero-actions button { width:100% }
 }
+
+/* Partner panel. Scoped to body.partner-panel. */
+.partner-panel {
+    --bg:#0c1116; --panel:#131a21; --panel2:#1b242e; --line:#25303b;
+    --text:#e8edf2; --muted:#93a1af; --rail:#090d11;
+    color-scheme:dark; font:15px/1.55 "Hind Siliguri",system-ui,sans-serif;
+}
+.partner-panel .sidebar { width:244px; flex-basis:244px; background:var(--rail); padding:16px 12px }
+.partner-panel .brand { font-weight:600; line-height:1.25; padding:6px 8px 12px }
+.partner-panel .brand-mark { width:36px; height:36px; border-radius:9px; font-weight:600 }
+.partner-panel .nav-label { font-size:12px; font-weight:500; letter-spacing:0; color:#71808f; margin:16px 10px 4px }
+.partner-panel .nav-item { min-height:38px; padding:7px 10px; border-radius:7px; font-size:14px; font-weight:400; color:#b3bfcb }
+.partner-panel .nav-item:hover { color:var(--text); background:var(--panel) }
+.partner-panel .nav-item.active { color:var(--text); font-weight:500; background:var(--panel2); box-shadow:none }
+.partner-panel .nav-item.signout { color:#f0a0aa }
+.partner-panel .topbar { height:60px; padding:0 32px; background:var(--bg) }
+.partner-panel .topbar strong { font-weight:500 }
+.partner-panel .content { max-width:1240px; margin:0 auto; padding:32px }
+.partner-panel h1 { font-size:26px; font-weight:600; letter-spacing:-.2px; line-height:1.25; margin:0 0 4px }
+.partner-panel h2 { font-size:16px; font-weight:600; margin:0 0 10px }
+.partner-panel h3 { font-size:15px; font-weight:500 }
+.partner-panel .subtitle { margin:0 0 26px; max-width:65ch }
+.partner-panel .card p { max-width:72ch }
+.partner-panel .small { font-size:13px }
+.partner-panel .grid { gap:16px }
+.partner-panel .card { padding:22px; border-radius:12px; box-shadow:none }
+.partner-panel .metrics { margin:0 0 20px }
+.partner-panel .metric { padding:16px 18px; border-radius:12px; transition:none }
+.partner-panel .metric:hover { transform:none; border-color:var(--line) }
+.partner-panel .metric .label { font-size:13px }
+.partner-panel .metric .value { font-size:25px; font-weight:600; line-height:1.3; margin-top:4px; overflow-wrap:anywhere }
+.partner-panel .metric .hint { font-size:12px; line-height:1.4 }
+.partner-panel .metric .hint:empty { display:none }
+.partner-panel .overview { grid-template-columns:repeat(12,minmax(0,1fr)) }
+.partner-panel .overview .metric { grid-column:span 4 }
+.partner-panel .overview .metric:nth-child(n+4):nth-child(-n+7) { grid-column:span 3 }
+.partner-panel .overview .metric:nth-child(2) { order:-1; background:var(--gold); border-color:var(--gold); color:#1b1406 }
+.partner-panel .overview .metric:nth-child(2) .label { color:#4d3a10; font-weight:500 }
+.partner-panel .overview .metric:nth-child(-n+3) .value { font-size:32px }
+.partner-panel label { font-size:13px; margin:14px 0 6px }
+.partner-panel input,.partner-panel select,.partner-panel textarea {
+    background:var(--bg); border-color:#303d4a; border-radius:8px; padding:10px 12px; min-height:44px; font-size:16px }
+.partner-panel textarea { min-height:120px }
+.partner-panel input:hover,.partner-panel select:hover,.partner-panel textarea:hover { border-color:#435363 }
+.partner-panel input:focus,.partner-panel select:focus,.partner-panel textarea:focus { border-color:var(--gold); outline:1px solid var(--gold); outline-offset:0 }
+.partner-panel input[type=checkbox] { width:18px; height:18px; min-height:0; margin:0; padding:0; accent-color:var(--gold); flex:none }
+.partner-panel label:has(input[type=checkbox]) { display:flex; align-items:center; gap:10px; min-height:44px; margin:0;
+    color:var(--text); font-size:15px; border-bottom:1px solid var(--line); cursor:pointer }
+.partner-panel .card textarea + button,.partner-panel .card input + button,.partner-panel .card .small + button,
+.partner-panel .card label + button,.partner-panel .card p + button { margin-top:16px }
+.partner-panel .actions { margin-top:16px }
+.partner-panel .primary,.partner-panel .secondary,.partner-panel .danger,.partner-panel .outline-button {
+    min-height:40px; padding:8px 16px; border-radius:8px; font-size:14px; font-weight:500 }
+.partner-panel .secondary,.partner-panel .outline-button { border:1px solid #303d4a }
+.partner-panel .secondary:hover,.partner-panel .outline-button:hover { background:#24303d; border-color:#435363 }
+.partner-panel .link-box { background:var(--bg); padding:6px 6px 6px 12px; margin-top:14px; border-radius:9px }
+.partner-panel .link-box code { min-width:0; font-size:13px; color:var(--text) }
+.partner-panel th { text-transform:none; letter-spacing:0; font-size:13px; font-weight:500; background:none }
+.partner-panel th,.partner-panel td { padding:12px 10px }
+.partner-panel td { font-size:14px }
+.partner-panel tbody tr:last-child td { border-bottom:0 }
+.partner-panel td .badge { margin-left:6px }
+.partner-panel .badge { font-size:12px; font-weight:500; text-transform:capitalize }
+.partner-panel .badge.Pending { background:#493719; color:#ffd77d }
+.partner-panel .material:last-child { border-bottom:0 }
+.partner-panel .material > div { min-width:0; overflow-wrap:anywhere }
+.partner-panel .empty { padding:32px 16px }
+.partner-panel .menu-button { min-width:40px; min-height:40px }
+.partner-panel .toast { background:var(--panel2); border-color:#435363; border-radius:9px; max-width:calc(100vw - 32px) }
+@media(max-width:1000px) {
+    .partner-panel .overview .metric,.partner-panel .overview .metric:nth-child(n+4):nth-child(-n+7) { grid-column:span 6 }
+    .partner-panel .overview .metric:nth-child(2) { grid-column:span 12 }
+}
+@media(max-width:700px) {
+    .partner-panel .sidebar.open { box-shadow:0 0 0 100vmax rgba(0,0,0,.6) }
+    .partner-panel .topbar { padding:0 12px; gap:8px }
+    .partner-panel .topbar > div { min-width:0 }
+    .partner-panel .topbar small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+    .partner-panel .content { padding:22px 14px }
+    .partner-panel .card { padding:18px }
+    .partner-panel .metric { padding:14px }
+    .partner-panel .metric .value { font-size:21px }
+}
