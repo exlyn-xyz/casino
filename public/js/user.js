@@ -956,6 +956,9 @@ const FOOTER_CONTENT = {
         <p>We may update these Terms from time to time.</p>
         <h4>10. Contact</h4>
         <p>Questions? Email <a href="mailto:support@bdwin777.site" style="color:var(--gold);">support@bdwin777.site</a>.</p>
+        <p>Questions? Email <a href="mailto:payments@bdwin777.site" style="color:var(--gold);">payments@bdwin777.site</a>.</p>
+        <p>Questions? Email <a href="mailto:security@bdwin777.site" style="color:var(--gold);">security@bdwin777.site</a>.</p>
+        <p>Questions? Email <a href="mailto:partners@bdwin777.site" style="color:var(--gold);">partners@bdwin777.site</a>.</p>
     `,
     faq: `
         <p>Quick answers to the most common questions.</p>
