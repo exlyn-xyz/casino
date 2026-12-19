@@ -51,6 +51,19 @@
             </div>
         </div>
 
+        <!-- ===== LOBBY NAVIGATION (uses existing routes and handlers) ===== -->
+        <nav class="lobbyNav" aria-label="Main navigation">
+            <a class="nav-current" href="/" onclick="goHome(); return false;"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a>
+            <a href="#gamesCard"><i class="fa-solid fa-gamepad" aria-hidden="true"></i><span>Games</span></a>
+            <a class="member-only" href="#profilesCard"><i class="fa-solid fa-user" aria-hidden="true"></i><span>Account</span></a>
+            <a href="#faq" onclick="openFooterPage('faq'); return false;"><i class="fa-solid fa-circle-question" aria-hidden="true"></i><span>Help center</span></a>
+            <a href="#chatBox" onclick="toggleChat(); return false;"><i class="fa-solid fa-headset" aria-hidden="true"></i><span>Live chat</span></a>
+            <span class="navSpacer" aria-hidden="true"></span>
+            <a class="guest-only" href="/login">Log in</a>
+            <a class="guest-only nav-join" href="/register">Create account</a>
+            <a class="member-only nav-join" href="#deposit" onclick="openModal('depModal');switchDepTab('deposit'); return false;">Deposit</a>
+        </nav>
+
         <!-- ===== LOBBY ===== -->
         <div class="screen active" id="screen-lobby">
 
@@ -82,6 +95,14 @@
                 <div id="lobbyBonusInfo" class="member-only" style="display:none;">
                     <i class="fa-solid fa-gift"></i> You have a <b><span id="lobbyBonusAmount">0</span> ৳</b> welcome bonus. Make your first deposit to claim it.
                 </div>
+            </div>
+
+            <!-- Payment methods are already configured in the deposit flow below. -->
+            <div class="paymentRail" aria-label="Available payment methods">
+                <span class="paymentRailLabel">Local payment methods</span>
+                <strong>bKash</strong>
+                <strong>Nagad</strong>
+                <strong>Rocket</strong>
             </div>
 
            <!-- ===== WELCOME CARD (guest only) ===== -->
