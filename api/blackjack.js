@@ -31,13 +31,24 @@ async function auth(req,res,next) {
 app.post('*', auth, async (req,res) => {
   try {
     const {action} = req.body || {};
-    if (!ENABLE_WAGERS && action !== 'balance') throw err(503,'Blackjack real-wallet play is disabled by the operator.');
+    if (!ENABLE_WAGERS && !['balance','resume'].includes(action)) throw err(503,'Blackjack real-wallet play is disabled by the operator.');
+    if (action === 'resume') return await resumeGame(req.uid, res);
     if (action === 'start') return res.json(await startGame(req.uid, req.body));
     if (action === 'hit' || action === 'stand' || action === 'double') return res.json(await act(req.uid, req.body, action));
     if (action === 'balance') { const u = await db.collection('users').doc(req.uid).get(); if (!u.exists) throw err(404,'User profile not found'); return res.json({success:true,balance:Number(u.data().balance || 0)}); }
     return res.status(400).json({success:false,error:'Unknown action'});
   } catch(e) { console.error('[blackjack]',e); return res.status(e.statusCode || 500).json({success:false,error:e.statusCode ? e.message : 'Blackjack request failed'}); }
 });
+
+async function resumeGame(uid, res) {
+  const snap = await db.collection('blackjackGames').where('uid', '==', uid).where('status', '==', 'playing').limit(1).get();
+  if (snap.empty) return res.json({ success: true, game: null });
+  const game = snap.docs[0].data();
+  const user = await db.collection('users').doc(uid).get();
+  if (!user.exists) throw err(404, 'User profile not found');
+  return res.json({ success: true, game: publicGame(game), balance: Number(user.data().balance || 0) });
+}
+
 function makeDeck() { const d=[]; for(let deck=0;deck<6;deck++) for(const suit of SUITS) for(const rank of RANKS) d.push({rank,suit}); for(let i=d.length-1;i>0;i--){const j=crypto.randomInt(i+1); [d[i],d[j]]=[d[j],d[i]];} return d; }
 function value(card) { if(card.rank==='A') return 11; if(['K','Q','J'].includes(card.rank)) return 10; return Number(card.rank); }
 function score(hand) { let total=hand.reduce((s,c)=>s+value(c),0), aces=hand.filter(c=>c.rank==='A').length; while(total>21 && aces){total-=10;aces--;} return {total,soft:hand.some(c=>c.rank==='A') && total<=21 && hand.reduce((s,c)=>s+value(c),0)===total}; }
@@ -54,6 +65,8 @@ async function startGame(uid, body) {
   const result=await db.runTransaction(async tx=>{
     const [uSnap,rSnap]=await Promise.all([tx.get(userRef),tx.get(requestRef)]);
     if(rSnap.exists) { const old=await tx.get(db.collection('blackjackGames').doc(rSnap.data().gameId)); if(!old.exists) throw err(409,'Previous game could not be recovered'); return {game:old.data(),balance:Number(uSnap.data()?.balance||0),reused:true}; }
+    const activeSnap = await tx.get(db.collection('blackjackGames').where('uid','==',uid).where('status','==','playing').limit(1));
+    if (!activeSnap.empty) throw err(409,'Finish your current hand before starting another.');
     if(!uSnap.exists) throw err(404,'User profile not found'); const u=uSnap.data();
     if(u.status?.banned||u.status?.frozen) throw err(403,'Account unavailable');
     const before=cents(u.balance||0); if(!Number.isSafeInteger(before)||before<bet) throw err(400,'Insufficient balance');
