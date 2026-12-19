@@ -449,6 +449,13 @@ function renderGameGrid() {
     let html = '';
     if (hasLottery) {
         html += `
+
+        <div class="gameCard" onclick="plinko()">
+                <div class="icon">⏬</div>
+                <div class="title">Plinko</div>
+                <div class="desc">Chase the Big win</div>
+                <span class="pill">Big wins</span>
+            </div>,
             <div class="gameCard" onclick="enterLottery()">
                 <div class="icon">🎰</div>
                 <div class="title">Lottery</div>
@@ -488,6 +495,11 @@ function enterLottery() {
     if (checkFrozen()) return;
     window.location.href = '/lottery/';
 }
+
+function plinko() {
+    if (!currentProfile()) { showToast('Log in first', 'error'); return; }
+    if (checkFrozen()) return;
+    window.location.href = '/plinko/';
 
 // ===== SETTINGS MODAL =====
 function renderSettingsModal() {
