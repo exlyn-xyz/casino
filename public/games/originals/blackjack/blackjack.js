@@ -1,28 +1,198 @@
-/* BD win777 Blackjack client. Requires Firebase compat SDK and an initialized firebase app. */
+/* BD win777 Blackjack — Firebase Compat client + server-authoritative gameplay.
+ * The browser only renders cards and sends player actions. The API owns the shoe,
+ * rules, wallet debits, payouts and game state.
+ */
 (() => {
   'use strict';
-  const API = '/.netlify/functions/blackjack';
-  const $ = (id) => document.getElementById(id);
-  const state = { user:null, balance:0, gameId:null, status:'idle', busy:false, lastResult:null };
-  const els = {};
-  const ids = ['bjBalance','bjBet','bjDeal','bjHit','bjStand','bjDouble','bjNew','bjPlayerCards','bjDealerCards','bjPlayerTotal','bjDealerTotal','bjStatus','bjResult','bjHistory','bjMessage'];
-  function cache(){ ids.forEach(id=>els[id]=$(id)); }
-  function money(n){ return `৳${Number(n||0).toFixed(2)}`; }
-  function uuid(){ return crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);}); }
-  function setMessage(msg,type=''){ if(els.bjMessage){els.bjMessage.textContent=msg;els.bjMessage.dataset.type=type;} }
-  function setBusy(v){state.busy=v;['bjDeal','bjHit','bjStand','bjDouble','bjNew'].forEach(id=>{if(els[id])els[id].disabled=v;});syncControls();}
-  function syncControls(){const playing=state.status==='playing'&&!state.busy;if(els.bjDeal)els.bjDeal.hidden=state.status!=='idle';if(els.bjHit)els.bjHit.disabled=!playing;if(els.bjStand)els.bjStand.disabled=!playing;if(els.bjDouble)els.bjDouble.disabled=!playing||!state.canDouble;if(els.bjNew)els.bjNew.hidden=state.status!=='settled';}
-  async function api(action,payload={}){if(!state.user)throw new Error('Please log in to play.');const token=await state.user.getIdToken();const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({action,...payload})});const data=await res.json().catch(()=>({}));if(!res.ok||!data.success)throw new Error(data.error||'Request failed');return data;}
-  function cardNode(card){const el=document.createElement('div');el.className='bj-card'+(card.hidden?' bj-card-hidden':'');if(card.hidden){el.innerHTML='<span>✦</span>';return el;}const red=card.suit==='♥'||card.suit==='♦';el.classList.toggle('red',red);el.innerHTML=`<span class="bj-corner">${esc(card.rank)}<br>${esc(card.suit)}</span><strong>${esc(card.suit)}</strong><span class="bj-corner bottom">${esc(card.rank)}<br>${esc(card.suit)}</span>`;return el;}
-  function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  function render(g){state.gameId=g.gameId;state.status=g.status;state.canDouble=g.status==='playing'&&g.player?.length===2&&state.balance>=g.bet; if(els.bjPlayerCards){els.bjPlayerCards.replaceChildren(...(g.player||[]).map(cardNode));}if(els.bjDealerCards){els.bjDealerCards.replaceChildren(...(g.dealer||[]).map(cardNode));}if(els.bjPlayerTotal)els.bjPlayerTotal.textContent=g.playerTotal??'—';if(els.bjDealerTotal)els.bjDealerTotal.textContent=g.dealerTotal??'—';if(els.bjBalance)els.bjBalance.textContent=money(state.balance);if(els.bjStatus)els.bjStatus.textContent=g.status==='playing'?'Your turn':(g.status==='settled'?'Round complete':'Ready');if(els.bjResult)els.bjResult.textContent=g.result?`${resultLabel(g.result)} · ${money(g.payout||0)} returned`:'';syncControls();}
-  function resultLabel(r){return ({blackjack:'Blackjack!',win:'You win',lose:'Dealer wins',bust:'Bust',push:'Push',dealer_blackjack:'Dealer blackjack'}[r]||r);}
-  async function refreshBalance(){const d=await api('balance');state.balance=Number(d.balance||0);if(els.bjBalance)els.bjBalance.textContent=money(state.balance);}
-  async function deal(){if(state.busy)return;const bet=Number(els.bjBet?.value);if(!Number.isFinite(bet)||bet<=0){setMessage('Enter a valid bet.','error');return;}setBusy(true);setMessage('Dealing…');try{const g=await api('start',{bet,requestId:uuid()});state.balance=Number(g.balance);render(g);setMessage(g.status==='playing'?'Cards dealt. Choose an action.':resultLabel(g.result),g.result==='win'||g.result==='blackjack'?'win':'');addHistory(g);}catch(e){setMessage(e.message,'error');}finally{setBusy(false);}}
-  async function action(name){if(state.busy||!state.gameId)return;setBusy(true);setMessage(name==='hit'?'Drawing card…':name==='stand'?'Dealer playing…':'Doubling bet…');try{const g=await api(name,{gameId:state.gameId});state.balance=Number(g.balance);render(g);if(g.status==='settled'){setMessage(`${resultLabel(g.result)} — ${money(g.payout)} returned`,g.result==='win'||g.result==='blackjack'?'win':'');addHistory(g);}else setMessage('Your turn');}catch(e){setMessage(e.message,'error');}finally{setBusy(false);}}
-  function addHistory(g){if(!els.bjHistory)return;const row=document.createElement('div');row.className='bj-history-row';row.innerHTML=`<span>${esc(resultLabel(g.result))}</span><span>${money(g.bet)}</span><strong>${money(g.payout||0)}</strong>`;els.bjHistory.prepend(row);while(els.bjHistory.children.length>8)els.bjHistory.lastElementChild.remove();}
-  function bind(){els.bjDeal?.addEventListener('click',deal);els.bjHit?.addEventListener('click',()=>action('hit'));els.bjStand?.addEventListener('click',()=>action('stand'));els.bjDouble?.addEventListener('click',()=>action('double'));els.bjNew?.addEventListener('click',()=>{state.status='idle';state.gameId=null;state.lastResult=null;els.bjPlayerCards?.replaceChildren();els.bjDealerCards?.replaceChildren();if(els.bjPlayerTotal)els.bjPlayerTotal.textContent='—';if(els.bjDealerTotal)els.bjDealerTotal.textContent='—';if(els.bjResult)els.bjResult.textContent='';setMessage('Ready for the next hand.');syncControls();});}
-  function init(){cache();bind();if(!window.firebase?.auth){setMessage('Firebase Auth SDK is not loaded.','error');return;}firebase.auth().onAuthStateChanged(async user=>{state.user=user||null;if(!user){state.status='idle';state.balance=0;if(els.bjBalance)els.bjBalance.textContent='Log in';setMessage('Log in to play Blackjack.');setBusy(true);return;}try{await refreshBalance();setMessage('Wallet connected. Set your bet and deal.');setBusy(false);}catch(e){setMessage(e.message,'error');}});}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-  window.BDWin777Blackjack={refreshBalance,deal,action};
+
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
+    authDomain: 'kmhiu-2693c.firebaseapp.com',
+    projectId: 'kmhiu-2693c',
+    storageBucket: 'kmhiu-2693c.firebasestorage.app',
+    messagingSenderId: '642375941060',
+    appId: '1:642375941060:web:214540d0a9c1e25bbcc291'
+  };
+  const API = '/api/blackjack';
+  const $ = id => document.getElementById(id);
+  const money = n => '৳' + Number(n || 0).toLocaleString('en-BD', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const state = { user:null, db:null, profileUnsub:null, game:null, busy:false, balance:0, history:[] };
+
+  const ui = {
+    balance:$('bjBalance'), bet:$('bjBet'), deal:$('bjDeal'), hit:$('bjHit'), stand:$('bjStand'),
+    double:$('bjDouble'), newHand:$('bjNew'), message:$('bjMessage'), status:$('bjStatus'),
+    result:$('bjResult'), dealerCards:$('bjDealerCards'), playerCards:$('bjPlayerCards'), playingActions:$('bjPlayingActions'),
+    dealerTotal:$('bjDealerTotal'), playerTotal:$('bjPlayerTotal'), history:$('bjHistory'),
+    max:$('bjMax'), half:$('bjHalf'), twice:$('bjTwice')
+  };
+
+  function say(message, kind='info') {
+    ui.message.textContent = message;
+    ui.message.dataset.kind = kind;
+    ui.status.textContent = message;
+  }
+
+  async function api(action, payload={}) {
+    if (!state.user) throw new Error('Sign in to play.');
+    const token = await state.user.getIdToken();
+    const response = await fetch(API, {
+      method:'POST',
+      headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+      body:JSON.stringify({action, ...payload})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) throw new Error(data.error || 'Blackjack request failed.');
+    return data;
+  }
+
+  function handValue(cards=[]) {
+    let total=0, aces=0;
+    for (const card of cards) {
+      if (card.rank === 'A') { total += 11; aces++; }
+      else if (['K','Q','J'].includes(card.rank)) total += 10;
+      else total += Number(card.rank);
+    }
+    while (total > 21 && aces > 0) { total -= 10; aces--; }
+    return total;
+  }
+
+  function makeCard(card, hidden=false) {
+    const el=document.createElement('div');
+    if (hidden || card.hidden) { el.className='bj-card bj-card-back'; el.setAttribute('aria-label','Face-down card'); return el; }
+    const red = card.suit === '♥' || card.suit === '♦';
+    el.className='bj-card' + (red?' is-red':'');
+    const top=document.createElement('span'); top.className='rank'; top.textContent=card.rank;
+    const suit=document.createElement('span'); suit.className='suit'; suit.textContent=card.suit;
+    const bottom=document.createElement('span'); bottom.className='rank rank-bottom'; bottom.textContent=card.rank;
+    el.append(top,suit,bottom);
+    return el;
+  }
+
+  function renderHand(target, cards, hideHole=false) {
+    target.replaceChildren();
+    (cards || []).forEach((card,index)=>target.appendChild(makeCard(card, hideHole && index===1)));
+    if (!cards || !cards.length) {
+      const empty=document.createElement('span'); empty.className='bj-empty'; empty.textContent='Waiting for cards'; target.appendChild(empty);
+    }
+  }
+
+  function render() {
+    const g=state.game;
+    const active=!!g && g.status==='playing';
+    renderHand(ui.dealerCards,g?.dealer||[],active);
+    renderHand(ui.playerCards,g?.player||[],false);
+    ui.dealerTotal.textContent=!g?'—':active?'?':String(g.dealerTotal ?? handValue(g.dealer));
+    ui.playerTotal.textContent=g?String(g.playerTotal ?? handValue(g.player)):'—';
+    ui.result.textContent=g?.result ? resultLabel(g.result) : '';
+    ui.deal.hidden=!!g;
+    ui.playingActions.hidden=!active;
+    ui.newHand.hidden=!g || active;
+    ui.hit.disabled=state.busy || !active;
+    ui.stand.disabled=state.busy || !active;
+    ui.double.disabled=state.busy || !active || (g.player?.length!==2);
+    ui.deal.disabled=state.busy || !state.user || active;
+    ui.bet.disabled=state.busy || active;
+    for (const b of document.querySelectorAll('[data-bet]')) b.disabled=state.busy || active;
+    ui.max.disabled=state.busy || active || !state.user;
+  }
+
+  function resultLabel(result) {
+    return ({blackjack:'BLACKJACK · YOU WIN',win:'YOU WIN',push:'PUSH · BET RETURNED',bust:'BUST · DEALER WINS',dealer_blackjack:'DEALER BLACKJACK',lose:'DEALER WINS'})[result] || String(result).toUpperCase();
+  }
+
+  function setBusy(value) { state.busy=value; render(); }
+
+  async function startHand() {
+    if (state.busy || !state.user) return;
+    const bet=Number(ui.bet.value);
+    if (!Number.isFinite(bet) || Math.round(bet*100)!==bet*100 || bet<10 || bet>1000) {
+      say('Enter a valid bet between ৳10 and ৳1,000.','error'); return;
+    }
+    setBusy(true); say('Shuffling and dealing securely…');
+    try {
+      const data=await api('start',{bet,requestId:crypto.randomUUID()});
+      acceptGame(data);
+      say(data.status==='playing'?'Your move.':resultLabel(data.result),data.status==='settled'?'success':'info');
+    } catch(error) { say(error.message,'error'); }
+    finally { setBusy(false); }
+  }
+
+  async function playerAction(action) {
+    if (state.busy || !state.game || state.game.status!=='playing') return;
+    setBusy(true); say('Updating hand securely…');
+    try {
+      const data=await api(action,{gameId:state.game.gameId,requestId:crypto.randomUUID()});
+      acceptGame(data);
+      say(data.status==='playing'?'Your move.':resultLabel(data.result),data.status==='settled'?'success':'info');
+    } catch(error) { say(error.message,'error'); }
+    finally { setBusy(false); }
+  }
+
+  function acceptGame(data) {
+    state.game=data;
+    if (Number.isFinite(Number(data.balance))) state.balance=Number(data.balance);
+    ui.balance.textContent=money(state.balance);
+    if (data.status==='settled' && !state.history.some(x=>x.gameId===data.gameId)) {
+      state.history.unshift({gameId:data.gameId,result:data.result,bet:data.bet,payout:data.payout,playerTotal:data.playerTotal,dealerTotal:data.dealerTotal});
+      state.history=state.history.slice(0,10);
+      renderHistory();
+    }
+    render();
+  }
+
+  function renderHistory() {
+    ui.history.replaceChildren();
+    if (!state.history.length) { ui.history.textContent='Your completed hands will appear here.'; return; }
+    for (const item of state.history) {
+      const row=document.createElement('div'); row.className='history-row';
+      const left=document.createElement('span'); left.textContent=`${resultLabel(item.result)} · ${item.playerTotal} vs ${item.dealerTotal}`;
+      const right=document.createElement('b'); right.textContent=money(item.payout-item.bet);
+      right.className=item.payout>=item.bet?'positive':'negative';
+      row.append(left,right); ui.history.appendChild(row);
+    }
+  }
+
+  function resetHand() {
+    state.game=null; ui.result.textContent=''; ui.dealerTotal.textContent='—'; ui.playerTotal.textContent='—';
+    renderHand(ui.dealerCards,[]); renderHand(ui.playerCards,[]); say('Set your bet and deal a new hand.'); render();
+  }
+
+  function bind() {
+    ui.deal.addEventListener('click',startHand);
+    ui.hit.addEventListener('click',()=>playerAction('hit'));
+    ui.stand.addEventListener('click',()=>playerAction('stand'));
+    ui.double.addEventListener('click',()=>playerAction('double'));
+    ui.newHand.addEventListener('click',resetHand);
+    document.querySelectorAll('[data-bet]').forEach(button=>button.addEventListener('click',()=>{ui.bet.value=button.dataset.bet;}));
+    ui.half.addEventListener('click',()=>{ui.bet.value=Math.max(10,Math.floor(Number(ui.bet.value)/2));});
+    ui.twice.addEventListener('click',()=>{ui.bet.value=Math.min(1000,Number(ui.bet.value)*2);});
+    ui.max.addEventListener('click',()=>{ui.bet.value=Math.min(1000,Math.floor(state.balance/10)*10);});
+  }
+
+  function initFirebase() {
+    if (!window.firebase) { say('Firebase SDK did not load.'); ui.deal.disabled=true; return; }
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    const auth=firebase.auth(); state.db=firebase.firestore();
+    auth.onAuthStateChanged(async user=>{
+      state.user=user; state.game=null;
+      if (state.profileUnsub) { state.profileUnsub(); state.profileUnsub=null; }
+      if (!user) {
+        state.balance=0; ui.balance.textContent='Sign in'; say('Sign in to your BD win777 account to play.'); render(); return;
+      }
+      say('Loading your wallet…');
+      state.profileUnsub=state.db.collection('users').doc(user.uid).onSnapshot(snapshot=>{
+        if (!snapshot.exists) { say('Wallet profile not found.'); return; }
+        const profile=snapshot.data(); state.balance=Number(profile.balance||0); ui.balance.textContent=money(state.balance);
+        if (profile.status?.banned || profile.status?.frozen) { say('This account cannot play.','error'); ui.deal.disabled=true; }
+      },error=>say('Wallet listener error: '+error.message,'error'));
+      try {
+        const resumed=await api('resume');
+        if (resumed.game) { state.game=resumed.game; ui.balance.textContent=money(state.balance); say(state.game.status==='playing'?'Your active hand was restored.':resultLabel(state.game.result)); render(); }
+        else { resetHand(); }
+      } catch(error) { say(error.message,'error'); }
+      render();
+    });
+  }
+
+  bind(); render(); initFirebase();
 })();
