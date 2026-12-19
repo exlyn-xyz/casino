@@ -771,7 +771,7 @@
     currentSeed = null;
     walletReady = false;
     walletBlocked = false;
-    wagersEnabled = false;
+    wagersEnabled = true;
     seedLoading = false;
     seedCheckComplete = false;
     balance = 0;
