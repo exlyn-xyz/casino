@@ -456,6 +456,12 @@ function renderGameGrid() {
                 <div class="desc">Chase the Big win</div>
                 <span class="pill">Big wins</span>
             </div>
+            <div class="gameCard" onclick="blackjack()">
+                <div class="icon">🃏</div>
+                <div class="title">BlackJack</div>
+                <div class="desc">Crush the Dealer</div>
+                <span class="pill">Big wins</span>
+            </div>
             <div class="gameCard" onclick="enterLottery()">
                 <div class="icon">🎰</div>
                 <div class="title">Lottery</div>
@@ -500,6 +506,12 @@ function plinko() {
     if (!currentProfile()) { showToast('Log in first', 'error'); return; }
     if (checkFrozen()) return;
     window.location.href = 'games/originals/plinko/';
+}
+
+function blackjack() {
+    if (!currentProfile()) { showToast('Log in first', 'error'); return; }
+    if (checkFrozen()) return;
+    window.location.href = 'games/originals/blackjack/';
 }
 
 // ===== SETTINGS MODAL =====
