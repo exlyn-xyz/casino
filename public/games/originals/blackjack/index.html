@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blackjack • BD win777</title><link rel="stylesheet" href="blackjack.css">
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div class="app">
+<header class="top"><a class="brand" href="/">BD <b>win777</b></a><div class="topright"><span class="live">● LIVE TABLE</span><span class="balance">BALANCE <b id="balance">৳—</b></span></div></header>
+<main>
+<div class="heading"><div><div class="eyebrow">BLACKJACK • CLASSIC TABLE</div><h1>Blackjack</h1><p>Beat the dealer. Get as close to 21 as you can without going over.</p></div><div class="rtp"><strong>96%</strong><span>Target RTP*</span></div></div>
+<section class="table">
+<div class="tabletop"><div class="tablelabel">DEALER <span id="dealerValue">—</span></div><div id="dealerCards" class="cards"></div></div>
+<div class="tablemid"><span class="tablelogo">BD <b>WIN777</b></span><div id="status" class="status">Sign in to join the table</div><div class="shoe">6 DECKS · SHUFFLED PER HAND <i>•</i> DEALER STANDS ON SOFT 17</div></div>
+<div class="playerarea"><div class="tablelabel">YOUR HAND <span id="playerValue">—</span></div><div id="playerCards" class="cards"></div></div>
+<div class="tablefoot"><div class="wagerline"><span>BET</span><b id="betValue">৳0</b><span class="fee" id="feeValue">Fee: ৳0</span></div><div id="result" class="result"></div></div>
+</section>
+<section class="controls">
+<div class="betbox"><label for="bet">BET AMOUNT (৳)</label><input id="bet" type="number" min="10" max="5000" step="1" value="100"><div class="quick"><button data-bet="100">100</button><button data-bet="250">250</button><button data-bet="500">500</button><button data-bet="1000">1K</button></div></div>
+<div class="actions"><button id="deal" class="primary">DEAL</button><button id="hit" disabled>HIT</button><button id="stand" disabled>STAND</button><button id="double" disabled>DOUBLE</button></div>
+</section>
+<section class="info"><div><span class="infoicon">♠</span><b>Table rules</b><p>Blackjack pays 3:2 · Dealer stands on soft 17 · Double on any first two cards · No insurance or splitting.</p></div><div><span class="infoicon">◎</span><b>Fair play</b><p>Cards are generated and actions settled on the server. Refreshing the page does not change an active hand.</p></div></section>
+<p class="disclaimer">*96% is a modeled target, not a guaranteed return. Actual results depend on player decisions and the implemented fee/rules. The 3.6% table fee is charged on each wager, including doubles. Real-money play must remain disabled until independently tested and legally approved. Play responsibly.</p>
+</main>
+</div><script src="blackjack.js"></script></body></html>
