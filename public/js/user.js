@@ -456,6 +456,12 @@ function renderGameGrid() {
                 <div class="desc">Chase the Big win</div>
                 <span class="pill">Big wins</span>
             </div>
+            <div class="gameCard" onclick="aviator()">
+                <div class="icon">🚀</div>
+                <div class="title">Aviator</div>
+                <div class="desc">Reach the sky</div>
+                <span class="pill">Big wins</span>
+            </div>
             <div class="gameCard" onclick="blackjack()">
                 <div class="icon">🃏</div>
                 <div class="title">BlackJack</div>
@@ -506,6 +512,12 @@ function plinko() {
     if (!currentProfile()) { showToast('Log in first', 'error'); return; }
     if (checkFrozen()) return;
     window.location.href = 'games/originals/plinko/';
+}
+
+function aviator() {
+    if (!currentProfile()) { showToast('Log in first', 'error'); return; }
+    if (checkFrozen()) return;
+    window.location.href = 'games/originals/aviator/';
 }
 
 function blackjack() {
