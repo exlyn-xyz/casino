@@ -1,9 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101511">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0F1F2A">
   <title>Blackjack · BD win777</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="blackjack.css">
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
@@ -11,25 +15,98 @@
 </head>
 <body>
 <div class="bj-app">
-  <header class="bj-topbar"><a class="bj-brand" href="/">BD <b>win777</b></a><div class="bj-top-meta"><span class="bj-live"><i></i> CLASSIC TABLE</span><div class="bj-wallet"><span>WALLET BALANCE</span><strong id="bjBalance">Connecting…</strong></div></div></header>
+  <header class="bj-topbar">
+    <a class="bj-brand" href="/">BD <b>win777</b></a>
+    <div class="bj-top-meta">
+      <span class="bj-live"><i></i> Classic table</span>
+      <div class="bj-wallet">
+        <span>Wallet balance</span>
+        <strong id="bjBalance">Connecting…</strong>
+      </div>
+    </div>
+  </header>
+
   <main class="bj-main">
-    <section class="bj-heading"><div><p class="bj-eyebrow">TABLE GAMES / 01</p><h1>Blackjack</h1><p class="bj-subtitle">Beat the dealer. Get as close to 21 as you can without going over.</p></div><div class="bj-chip">6 DECK SHOE <span>·</span> SOFT 17</div></section>
+    <section class="bj-heading">
+      <div>
+        <p class="bj-eyebrow">Casino / Blackjack</p>
+        <h1>Blackjack</h1>
+        <p class="bj-subtitle">Beat the dealer. Get as close to 21 as you can without going over.</p>
+      </div>
+      <div class="bj-chip">6 decks <span>·</span> Soft 17</div>
+    </section>
+
     <section class="bj-table" aria-label="Blackjack table">
-      <div class="bj-felt-ring"></div>
-      <div class="bj-hand bj-dealer"><div class="bj-hand-title">DEALER <b id="bjDealerTotal">—</b></div><div id="bjDealerCards" class="bj-cards"></div></div>
-      <div class="bj-table-center"><div class="bj-table-logo">BD <b>WIN777</b></div><div id="bjStatus" class="bj-status">Sign in to join the table</div><div class="bj-table-note">SHUFFLED SIX-DECK SHOE <span>•</span> DEALER STANDS ON SOFT 17</div></div>
-      <div class="bj-hand bj-player"><div class="bj-hand-title">YOUR HAND <b id="bjPlayerTotal">—</b></div><div id="bjPlayerCards" class="bj-cards"></div></div>
+      <div class="bj-hand bj-dealer">
+        <div class="bj-hand-title">Dealer <b id="bjDealerTotal">—</b></div>
+        <div id="bjDealerCards" class="bj-cards"></div>
+      </div>
+
+      <div class="bj-table-center">
+        <div class="bj-table-logo">BD <b>win777</b></div>
+        <div id="bjStatus" class="bj-status">Sign in to play</div>
+        <div class="bj-table-note">Shuffled six-deck shoe <span>•</span> Dealer stands on soft 17</div>
+      </div>
+
+      <div class="bj-hand bj-player">
+        <div class="bj-hand-title">Your hand <b id="bjPlayerTotal">—</b></div>
+        <div id="bjPlayerCards" class="bj-cards"></div>
+      </div>
+
       <div class="bj-result" id="bjResult" aria-live="polite"></div>
     </section>
+
     <section class="bj-controls">
-      <div class="bj-bet-panel"><label for="bjBet">BET AMOUNT <span>BDT</span></label><div class="bj-bet-input"><span>৳</span><input id="bjBet" type="number" min="10" max="1000" step="1" value="50" inputmode="decimal"></div><div class="bj-quick"><button type="button" id="bjHalf">½</button><button type="button" id="bjTwice">2×</button><button type="button" data-bet="100">100</button><button type="button" data-bet="500">500</button><button type="button" id="bjMax">MAX</button></div></div>
-      <div class="bj-action-panel"><button type="button" id="bjDeal" class="bj-btn bj-primary">DEAL</button><div id="bjPlayingActions" class="bj-playing-actions" hidden><button type="button" id="bjHit" class="bj-btn" disabled>HIT</button><button type="button" id="bjStand" class="bj-btn" disabled>STAND</button><button type="button" id="bjDouble" class="bj-btn bj-double" disabled>DOUBLE</button></div><button type="button" id="bjNew" class="bj-btn bj-secondary" hidden>NEW HAND</button></div>
+      <div class="bj-bet-panel">
+        <label for="bjBet">Bet amount <span>BDT</span></label>
+        <div class="bj-bet-input">
+          <span>৳</span>
+          <input id="bjBet" type="number" min="10" max="1000" step="1" value="50" inputmode="decimal">
+        </div>
+        <div class="bj-quick">
+          <button type="button" id="bjHalf">½</button>
+          <button type="button" id="bjTwice">2×</button>
+          <button type="button" data-bet="100">100</button>
+          <button type="button" data-bet="500">500</button>
+          <button type="button" id="bjMax">Max</button>
+        </div>
+      </div>
+
+      <div class="bj-action-panel">
+        <button type="button" id="bjDeal" class="bj-btn bj-primary">Deal</button>
+        <div id="bjPlayingActions" class="bj-playing-actions" hidden>
+          <button type="button" id="bjHit" class="bj-btn bj-primary" disabled>Hit</button>
+          <button type="button" id="bjStand" class="bj-btn bj-secondary" disabled>Stand</button>
+          <button type="button" id="bjDouble" class="bj-btn bj-double" disabled>Double</button>
+        </div>
+        <button type="button" id="bjNew" class="bj-btn bj-secondary" hidden>New hand</button>
+      </div>
+
       <p id="bjMessage" class="bj-message" aria-live="polite">Sign in to play.</p>
     </section>
-    <section class="bj-lower"><div class="bj-info"><h2>TABLE RULES</h2><p>Blackjack pays 3:2 · Dealer stands on soft 17 · Double on first two cards · No split, insurance or surrender.</p></div><div class="bj-info"><h2>SERVER-SETTLED PLAY</h2><p>Cards, game state and wallet settlement are controlled by the server. Refreshing restores your active hand.</p></div></section>
-    <section class="bj-history"><div class="bj-history-heading"><h2>RECENT HANDS</h2><span>LAST 10 ON THIS SESSION</span></div><div id="bjHistory" class="bj-history-list">Your completed hands will appear here.</div></section>
-    <footer>18+ only. Play responsibly. Real-wallet play remains disabled until the operator enables it after testing and legal review.</footer>
+
+    <section class="bj-lower">
+      <div class="bj-info">
+        <h2>Table rules</h2>
+        <p>Blackjack pays 3:2 · Dealer stands on soft 17 · Double on first two cards · No split, insurance or surrender.</p>
+      </div>
+      <div class="bj-info">
+        <h2>Server-settled play</h2>
+        <p>Cards, game state and wallet settlement are controlled by the server. Refreshing restores your active hand.</p>
+      </div>
+    </section>
+
+    <section class="bj-history">
+      <div class="bj-history-heading">
+        <h2>Recent hands</h2>
+        <span>Last 10 on this session</span>
+      </div>
+      <div id="bjHistory" class="bj-history-list">Your completed hands will appear here.</div>
+    </section>
+
+    <footer>18+ only. Play responsibly. Real-wallet play is disabled until the operator enables it after testing and legal review.</footer>
   </main>
 </div>
 <script src="blackjack.js"></script>
-</body></html>
+</body>
+</html>
