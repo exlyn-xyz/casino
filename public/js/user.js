@@ -500,6 +500,7 @@ function plinko() {
     if (!currentProfile()) { showToast('Log in first', 'error'); return; }
     if (checkFrozen()) return;
     window.location.href = '/plinko/';
+}
 
 // ===== SETTINGS MODAL =====
 function renderSettingsModal() {
