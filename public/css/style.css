@@ -2127,3 +2127,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     .iconBtn { width: 32px; height: 32px; }
     .balance-switch button { padding: 4px 8px; font-size: 11px; }
 }
+
+
+/* Authentication visibility
+   Member controls are hidden by default and revealed only after Firebase confirms a user. */
+body:not(.is-authenticated) .member-only {
+    display: none !important;
+}
+
+body.is-authenticated .guest-only {
+    display: none !important;
+}
+
+body.is-guest #onboardCard {
+    display: block;
+}
+
+@media (max-width: 600px) {
+    body.is-guest .heroMain {
+        max-width: 42rem;
+    }
+}
