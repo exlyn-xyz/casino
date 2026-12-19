@@ -35,19 +35,19 @@
                 <span>BD win777</span>
             </div>
             <div class="topRight">
-                <div class="whoami" id="whoamiBox" onclick="openModal('switchModal')">
+                <div class="whoami member-only" id="whoamiBox" onclick="openModal('switchModal')">
                     <div class="av" id="whoAv"><i class="fa-solid fa-user"></i></div>
                     <span id="whoName">Guest</span>
                 </div>
-                <div class="balance-switch" id="balanceSwitch">
+                <div class="balance-switch member-only" id="balanceSwitch">
                     <button type="button" class="active" id="mainBalBtn" onclick="setActiveBalance('main')">Main</button>
                     <button type="button" id="bonusBalBtn" onclick="setActiveBalance('bonus')">Bonus</button>
                 </div>
-                <div class="bdtBadge" id="balance">0.00 ৳</div>
-                <div id="bonusIndicator" class="bonus-indicator" style="display:none;" onclick="openModal('depModal')"><i class="fa-solid fa-gift"></i> <span id="bonusAmount">0</span> ৳</div>
-                <button type="button" class="iconBtn" id="fairBtn" title="Provably fair" aria-label="Provably fair"><i class="fa-solid fa-shield-halved"></i></button>
-                <button type="button" class="iconBtn" id="depBtn" title="Deposit / Withdraw" aria-label="Deposit or withdraw"><i class="fa-solid fa-wallet"></i></button>
-                <button type="button" class="iconBtn" id="notifBtn" title="Notifications" aria-label="Notifications"><i class="fa-solid fa-bell"></i><span class="notificationBadge" id="notifBadge" style="display:none;">0</span></button>
+                <div class="bdtBadge member-only" id="balance">0.00 ৳</div>
+                <div id="bonusIndicator" class="bonus-indicator member-only" style="display:none;" onclick="openModal('depModal')"><i class="fa-solid fa-gift"></i> <span id="bonusAmount">0</span> ৳</div>
+                <button type="button" class="iconBtn member-only" id="fairBtn" title="Provably fair" aria-label="Provably fair"><i class="fa-solid fa-shield-halved"></i></button>
+                <button type="button" class="iconBtn member-only" id="depBtn" title="Deposit / Withdraw" aria-label="Deposit or withdraw"><i class="fa-solid fa-wallet"></i></button>
+                <button type="button" class="iconBtn member-only" id="notifBtn" title="Notifications" aria-label="Notifications"><i class="fa-solid fa-bell"></i><span class="notificationBadge" id="notifBadge" style="display:none;">0</span></button>
             </div>
         </div>
 
@@ -58,10 +58,10 @@
             <div class="lobbyCard hero">
                 <div class="heroBody">
                     <div class="heroMain">
-                        <h1>Games, balance and <span>account activity</span></h1>
-                        <p>View available games, manage your BDT balance and track payment requests from one place.</p>
+                        <h1>Games and account access</h1>
+                        <p>Sign in or create an account to access your balance, payments and game history.</p>
                     </div>
-                    <div class="heroTiles" aria-label="Lobby features">
+                    <div class="heroTiles member-only" aria-label="Member features">
                         <div class="heroTile">
                             <i class="fa-solid fa-user"></i>
                             <b>Account</b>
@@ -79,13 +79,13 @@
                         </div>
                     </div>
                 </div>
-                <div id="lobbyBonusInfo" style="display:none;">
+                <div id="lobbyBonusInfo" class="member-only" style="display:none;">
                     <i class="fa-solid fa-gift"></i> You have a <b><span id="lobbyBonusAmount">0</span> ৳</b> welcome bonus. Make your first deposit to claim it.
                 </div>
             </div>
 
            <!-- ===== WELCOME CARD (guest only) ===== -->
-<div class="lobbyCard authCard" id="onboardCard">
+<div class="lobbyCard authCard guest-only" id="onboardCard">
     <div class="authHead">
         <div class="logoCircle"><i class="fa-solid fa-dice"></i></div>
         <h2>Access your account</h2>
@@ -100,7 +100,7 @@
 </div>
 
             <!-- ===== PROFILE CARD (logged in only) ===== -->
-            <div class="lobbyCard" id="profilesCard" style="display:none;">
+            <div class="lobbyCard member-only" id="profilesCard" style="display:none;">
                 <div class="accountHead">
                     <div class="accountIcon"><i class="fa-solid fa-user"></i></div>
                     <div class="accountTitle">
@@ -121,7 +121,7 @@
             <div class="lobbyCard" id="gamesCard" style="display:none;">
                 <h3>Choose a game</h3>
                 <div class="gameGrid" id="gameGrid"></div>
-                <div class="adminHint" style="font-size:12px;color:var(--text-muted);margin-top:12px;">Round verification details are available from the shield icon.</div>
+                <div class="adminHint member-only" style="font-size:12px;color:var(--text-muted);margin-top:12px;">Round verification details are available from the shield icon.</div>
             </div>
         </div>
 
@@ -135,7 +135,7 @@
                     <a onclick="openFooterPage('responsible')">Responsible Gaming</a>
                     <a onclick="openFooterPage('licence')">Licence</a>
                 </div>
-                <div class="footer-col">
+                <div class="footer-col member-only">
                     <h4>Account</h4>
                     <a onclick="openModal('depModal');switchDepTab('deposit');">Deposit</a>
                     <a onclick="openModal('depModal');switchDepTab('withdraw');">Withdraw</a>
@@ -150,7 +150,7 @@
                 </div>
             </div>
             <div class="footer-bottom">
-                <div class="badge-row"><span>18+ only</span><span>Provably fair</span></div>
+                <div class="badge-row"><span>18+ only</span><span class="member-only">Provably fair</span></div>
                 <p>&copy; 2026 BD win777. All rights reserved. Play responsibly.</p>
             </div>
         </div>
@@ -186,11 +186,11 @@
         </div>
 
         <!-- ===== MODALS ===== -->
-        <div class="modalOverlay" id="switchModal">
+        <div class="modalOverlay member-only" id="switchModal">
             <div class="modalBox"><h3>Account</h3><div class="profileRow" id="switchProfileRow" style="margin-bottom:10px;"></div><button type="button" class="closeModal settingsLink" onclick="closeModal('switchModal');openModal('settingsModal');renderSettingsModal();">Profile &amp; security settings</button><button type="button" class="closeModal" onclick="closeModal('switchModal')">Close</button></div>
         </div>
 
-        <div class="modalOverlay" id="settingsModal">
+        <div class="modalOverlay member-only" id="settingsModal">
             <div class="modalBox">
                 <h3>Profile &amp; settings</h3>
                 <div class="splitStack">
@@ -213,7 +213,7 @@
             </div>
         </div>
 
-        <div class="modalOverlay" id="emailVerifyModal">
+        <div class="modalOverlay member-only" id="emailVerifyModal">
             <div class="modalBox">
                 <h3><i class="fa-solid fa-envelope-circle-check"></i> Verify your email</h3>
                 <div class="hostNote" style="margin-bottom:10px;">We sent a verification link to <b id="verifyEmailAddr" style="color:#fff;"></b>. Click the link in that email, then tap "I've verified" below.</div>
@@ -223,7 +223,7 @@
             </div>
         </div>
 
-        <div class="modalOverlay" id="fairModal">
+        <div class="modalOverlay member-only" id="fairModal">
             <div class="modalBox">
                 <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Round verification</h3>
                 <div class="hostNote" style="margin-bottom:10px;line-height:1.6;color:var(--text);">
@@ -239,7 +239,7 @@
             </div>
         </div>
 
-        <div class="modalOverlay" id="depModal">
+        <div class="modalOverlay member-only" id="depModal">
             <div class="modalBox">
                 <h3><i class="fa-solid fa-wallet"></i> Deposit / Withdraw</h3>
                 <div class="depTabs">
@@ -272,7 +272,7 @@
             </div>
         </div>
 
-        <div class="modalOverlay" id="notifModal">
+        <div class="modalOverlay member-only" id="notifModal">
             <div class="modalBox">
                 <h3><i class="fa-solid fa-bell"></i> Notifications</h3>
                 <div class="notifActions">
@@ -287,7 +287,7 @@
         <div class="toast" id="toast"></div>
 
         <!-- ===== WELCOME BANNER ===== -->
-        <div id="welcomeBanner" style="display:none;">
+        <div id="welcomeBanner" class="member-only" style="display:none;">
             <div class="wbTitle">Welcome to BD win777</div>
             <div class="wbText">Play responsibly. Review each round using the verification details available on this page.</div>
             <button type="button" onclick="dismissWelcomeBanner()" title="Close">✕</button>
@@ -300,5 +300,47 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
     <script src="/js/user.js"></script>
+
+    <script>
+    (() => {
+        const body = document.body;
+        const profileCard = document.getElementById('profilesCard');
+
+        const setAuthenticated = (authenticated) => {
+            body.classList.toggle('is-authenticated', authenticated);
+            body.classList.toggle('is-guest', !authenticated);
+        };
+
+        // Start in guest mode so member-only controls never flash before auth resolves.
+        setAuthenticated(false);
+
+        let firebaseListenerReady = false;
+        try {
+            if (window.firebase && Array.isArray(firebase.apps) && firebase.apps.length && typeof firebase.auth === 'function') {
+                const auth = firebase.auth();
+                if (auth && typeof auth.onAuthStateChanged === 'function') {
+                    firebaseListenerReady = true;
+                    auth.onAuthStateChanged((user) => setAuthenticated(Boolean(user)));
+                }
+            }
+        } catch (error) {
+            // Keep the guest view locked down if Firebase is not ready.
+        }
+
+        // Fallback for deployments where the existing user script drives the profile card.
+        if (!firebaseListenerReady && profileCard) {
+            const syncFromProfile = () => {
+                const display = profileCard.style.display;
+                const authenticated = display !== 'none' && !profileCard.hidden;
+                setAuthenticated(authenticated);
+            };
+            new MutationObserver(syncFromProfile).observe(profileCard, {
+                attributes: true,
+                attributeFilter: ['style', 'class', 'hidden']
+            });
+            syncFromProfile();
+        }
+    })();
+    </script>
 </body>
 </html>
