@@ -65,7 +65,7 @@
   let currentSeed = null;
   let walletReady = false;
   let walletBlocked = false;
-  let wagersEnabled = false;
+  let wagersEnabled = true;
   let seedLoading = false;
   let seedCheckComplete = false;
   let processing = false;
