@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1110">
+  <title>Plinko — BD win777</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="plinko.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="BD win777 home">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span>BD <strong>win777</strong></span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="game-name">PLINKO</span>
+      </a>
+      <div class="topbar-right">
+        <div class="balance-panel" aria-live="polite">
+          <span class="balance-label">Wallet balance</span>
+          <strong id="balanceValue">Connecting…</strong>
+          <span class="status-tag live-tag">LIVE</span>
+        </div>
+        <a class="reset-button" id="depositLink" href="/" title="Return to BD win777 lobby">Lobby</a>
+      </div>
+    </header>
+
+    <main id="top" class="main-layout">
+      <aside class="control-column" aria-label="Plinko controls">
+        <section class="control-card">
+          <div class="control-heading">
+            <div><p class="eyebrow">BET CONTROLS</p><h1>Plinko</h1><p class="control-subtitle">Use your BD win777 wallet and drop multiple balls</p></div>
+            <span class="control-index">01</span>
+          </div>
+
+          <div class="control-section">
+            <div class="field-row"><label class="field-label" for="stakeAmount">Stake per ball</label><span class="field-hint">৳ BDT</span></div>
+            <div class="amount-input-wrap">
+              <span class="currency">৳</span>
+              <input id="stakeAmount" type="number" inputmode="decimal" min="1" step="1" value="10" autocomplete="off">
+            </div>
+            <div class="amount-actions" aria-label="Adjust stake amount">
+              <button type="button" data-adjust="half">½</button>
+              <button type="button" data-adjust="double">2×</button>
+              <button type="button" data-adjust="max">MAX</button>
+            </div>
+          </div>
+
+          <div class="control-section">
+            <div class="field-row"><span class="field-label">Balls per drop</span><span class="field-value" id="ballCountValue">1 ball</span></div>
+            <div class="segmented-control ball-count-control" role="group" aria-label="Number of balls">
+              <button type="button" data-balls="1" class="selected" aria-pressed="true">1</button>
+              <button type="button" data-balls="3" aria-pressed="false">3</button>
+              <button type="button" data-balls="5" aria-pressed="false">5</button>
+              <button type="button" data-balls="10" aria-pressed="false">10</button>
+            </div>
+            <p class="field-help">Balls launch in sequence and bounce independently</p>
+          </div>
+
+          <div class="control-section">
+            <div class="field-row"><span class="field-label">Risk</span><span class="field-value" id="riskValue">Medium</span></div>
+            <div class="segmented-control" role="group" aria-label="Risk level">
+              <button type="button" data-risk="low" aria-pressed="false">Low</button>
+              <button type="button" data-risk="medium" class="selected" aria-pressed="true">Medium</button>
+              <button type="button" data-risk="high" aria-pressed="false">High</button>
+            </div>
+            <p class="field-help">Higher risk has wider multiplier swings</p>
+          </div>
+
+          <div class="control-section rows-block">
+            <div class="field-row"><span class="field-label">Rows</span><span class="field-value" id="rowsValue">12</span></div>
+            <div class="rows-control">
+              <input id="rowsRange" type="range" min="8" max="16" step="4" value="12">
+              <div class="range-labels"><span>8</span><span>12</span><span>16</span></div>
+            </div>
+          </div>
+
+          <div class="stake-summary">
+            <div><span>Top multiplier</span><strong id="topMultiplier">33.00×</strong></div>
+            <div><span>Stake per ball</span><strong id="summaryStake">৳10.00</strong></div>
+            <div class="summary-total"><span>Total stake</span><strong id="summaryTotal">৳10.00</strong></div>
+          </div>
+
+          <button class="stake-button" id="stakeButton" type="button">
+            <span>Stake</span><span class="stake-arrow" aria-hidden="true">↗</span>
+          </button>
+          <p class="control-note" id="controlNote" role="status">Wagers and payouts are processed by the BD win777 server.</p>
+        </section>
+
+        <section class="fairness-card">
+          <div class="fairness-mark" aria-hidden="true">i</div>
+          <div>
+            <h3>Server fairness</h3>
+            <p>The server commits to a seed before your wager. After settlement, the seed is revealed so the landing slots can be independently checked.</p>
+            <div class="seed-proof"><span>Next round seed hash</span><code id="seedCommitment">Connecting…</code></div>
+            <p id="fairnessStatus" class="fairness-status" aria-live="polite">Waiting for wallet connection</p>
+          </div>
+        </section>
+      </aside>
+
+      <section class="game-column" aria-labelledby="gameTitle">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow"><span class="status-dot"></span> ARCADE / 01</p>
+            <h2 id="gameTitle">Plinko</h2>
+            <p class="heading-copy">Watch each ball bounce through the pins and land in a multiplier slot</p>
+          </div>
+          <div class="round-counter"><span>ROUNDS</span><strong id="roundCount">0</strong></div>
+        </div>
+
+        <div class="board-frame">
+          <div class="board-meta">
+            <span><i class="live-dot"></i> LIVE PHYSICS</span>
+            <span id="boardStatus" aria-live="polite">READY FOR DROP</span>
+            <span class="balls-live" id="ballsInPlay">0 balls in play</span>
+          </div>
+          <div class="board-wrap" id="boardWrap">
+            <canvas id="plinkoBoard" aria-label="Plinko game board with moving balls and pegs. Use the Stake button to drop balls."></canvas>
+          </div>
+          <div class="bucket-row" id="bucketRow" aria-label="Plinko multipliers"></div>
+          <div class="board-legend"><span><i class="legend-pin"></i> Pins</span><span><i class="legend-ball"></i> Ball</span><span><i class="legend-slot"></i> Multiplier slot</span><span>Multiplier × stake = payout</span></div>
+        </div>
+
+        <div class="session-strip" aria-label="Session totals">
+          <div><span>Total wagered</span><strong id="totalWagered">৳0.00</strong></div>
+          <div><span>Total paid</span><strong id="totalPaid">৳0.00</strong></div>
+          <div><span>Net result</span><strong id="netResult">৳0.00</strong></div>
+        </div>
+
+        <section class="history-panel" aria-labelledby="historyTitle">
+          <div class="panel-heading">
+            <div><p class="eyebrow">RECENT ACTIVITY</p><h3 id="historyTitle">Your rounds</h3></div>
+            <span class="history-count" id="historyCount">0 / 15</span>
+          </div>
+          <div class="history-list" id="historyList">
+            <div class="empty-history">No rounds yet. Place a stake to start.</div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer"><span>BD win777 / PLINKO</span><span>REAL WALLET · SERVER-SETTLED</span></footer>
+  </div>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+  <script src="plinko.js" defer></script>
+</body>
+</html>
