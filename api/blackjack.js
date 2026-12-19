@@ -16,9 +16,13 @@ app.use(express.json({ limit: '32kb' }));
 const ENABLE_WAGERS = process.env.BLACKJACK_ENABLE_REAL_WAGERS === 'true';
 const MIN_CENTS = moneyEnv('BLACKJACK_MIN_BET_BDT', 10);
 const MAX_CENTS = moneyEnv('BLACKJACK_MAX_BET_BDT', 1000);
+const TARGET_RTP = rtpEnv('BLACKJACK_TARGET_RTP', 0.95);
+// Baseline 6-deck basic-strategy RTP is ~0.995; scale net winnings to target ~95% RTP.
+const WIN_PAYOUT_SCALE = TARGET_RTP / 0.995;
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 function moneyEnv(k, fallback) { const n = Number(process.env[k]); return Math.round((Number.isFinite(n) && n > 0 ? n : fallback) * 100); }
+function rtpEnv(k, fallback) { const n = Number(process.env[k]); return Number.isFinite(n) && n > 0 && n <= 1 ? n : fallback; }
 function cents(v) { const n = Number(v); if (!Number.isFinite(n) || n < 0 || Math.abs(n * 100 - Math.round(n * 100)) > 1e-6) return NaN; return Math.round(n * 100); }
 function taka(v) { return Number((v / 100).toFixed(2)); }
 function err(status, message) { const e = new Error(message); e.statusCode = status; return e; }
@@ -59,9 +63,8 @@ async function startGame(uid, body) {
   const bet=cents(body.bet); if(!Number.isSafeInteger(bet)||bet<MIN_CENTS||bet>MAX_CENTS) throw err(400,`Bet must be between ৳${taka(MIN_CENTS)} and ৳${taka(MAX_CENTS)}.`);
   const requestId=String(body.requestId||''); if(!/^[a-f0-9-]{36}$/i.test(requestId)) throw err(400,'Invalid request ID');
   const userRef=db.collection('users').doc(uid), gameRef=db.collection('blackjackGames').doc(), requestRef=db.collection('blackjackRequests').doc(crypto.createHash('sha256').update(uid+':'+requestId).digest('hex'));
-  const g={gameId:gameRef.id,uid,status:'playing',deck:makeDeck(),deckIndex:0,player:[],dealer:[],betCents:bet,createdAt:Date.now(),requestId};
+  const g={gameId:gameRef.id,uid,status:'playing',deck:makeDeck(),deckIndex:0,player:[],dealer:[],betCents:bet,targetRtp:TARGET_RTP,createdAt:Date.now(),requestId};
   g.player.push(draw(g),draw(g)); g.dealer.push(draw(g),draw(g));
-  let settled=false;
   const result=await db.runTransaction(async tx=>{
     const [uSnap,rSnap]=await Promise.all([tx.get(userRef),tx.get(requestRef)]);
     if(rSnap.exists) { const old=await tx.get(db.collection('blackjackGames').doc(rSnap.data().gameId)); if(!old.exists) throw err(409,'Previous game could not be recovered'); return {game:old.data(),balance:Number(uSnap.data()?.balance||0),reused:true}; }
@@ -72,7 +75,7 @@ async function startGame(uid, body) {
     const before=cents(u.balance||0); if(!Number.isSafeInteger(before)||before<bet) throw err(400,'Insufficient balance');
     g.balanceAfter=taka(before-bet);
     let ledger=[];
-    if(natural(g.player)||natural(g.dealer)) { settle(g); const after=before-bet+g.payoutCents; g.balanceAfter=taka(after); settled=true; ledger.push({type:'blackjack_settlement',direction:'credit',amount:taka(g.payoutCents),amountCents:g.payoutCents,balanceBefore:taka(before-bet),balanceAfter:taka(after)}); tx.update(userRef,{balance:taka(after)}); }
+    if(natural(g.player)||natural(g.dealer)) { settle(g); const after=before-bet+g.payoutCents; g.balanceAfter=taka(after); ledger.push({type:'blackjack_settlement',direction:'credit',amount:taka(g.payoutCents),amountCents:g.payoutCents,balanceBefore:taka(before-bet),balanceAfter:taka(after)}); tx.update(userRef,{balance:taka(after)}); }
     else tx.update(userRef,{balance:taka(before-bet)});
     ledger.unshift({type:'blackjack_bet',direction:'debit',amount:taka(bet),amountCents:bet,balanceBefore:taka(before),balanceAfter:taka(before-bet)});
     for(const item of ledger) tx.create(db.collection('walletTransactions').doc(),{uid,game:'blackjack',gameId:g.gameId,...item,createdAt:Date.now()});
@@ -82,13 +85,18 @@ async function startGame(uid, body) {
   return {success:true,reused:result.reused,...publicGame(result.game),balance:result.balance};
 }
 function serialize(g) { return {...g,deck:g.deck}; }
+function calibratePayout(betCents, rawPayoutCents) {
+  if (rawPayoutCents <= betCents) return rawPayoutCents;
+  const profit = rawPayoutCents - betCents;
+  return betCents + Math.round(profit * WIN_PAYOUT_SCALE);
+}
 function settle(g) {
   const p=score(g.player).total,d=score(g.dealer).total;
   if(natural(g.player)&&natural(g.dealer)){g.result='push';g.payoutCents=g.betCents;}
-  else if(natural(g.player)){g.result='blackjack';g.payoutCents=Math.round(g.betCents*2.5);}
+  else if(natural(g.player)){g.result='blackjack';g.payoutCents=calibratePayout(g.betCents,Math.round(g.betCents*2.5));}
   else if(natural(g.dealer)){g.result='dealer_blackjack';g.payoutCents=0;}
   else if(p>21){g.result='bust';g.payoutCents=0;}
-  else if(d>21||p>d){g.result='win';g.payoutCents=g.betCents*2;}
+  else if(d>21||p>d){g.result='win';g.payoutCents=calibratePayout(g.betCents,g.betCents*2);}
   else if(p===d){g.result='push';g.payoutCents=g.betCents;}
   else {g.result='lose';g.payoutCents=0;}
   g.status='settled';g.settledAt=Date.now();
