@@ -1,31 +1,26 @@
 :root {
   color-scheme: dark;
 
-  /* Surfaces — deep purple/navy Aviator palette */
-  --bg: #0F0820;
-  --bg-2: #1A0F2E;
-  --surface: #1A1435;
-  --surface-2: #221A44;
-  --surface-3: #2C2354;
+  /* Surfaces — Spribe Aviator purple palette */
+  --bg: #1A1330;
+  --bg-2: #0F0A1E;
+  --surface: #231B3E;
+  --surface-2: #2D2450;
+  --surface-3: #3A2E60;
 
-  /* Text */
   --text: #FFFFFF;
   --text-2: #C7BEDD;
-  --text-3: #8A7FA8;
+  --text-3: #7D74A0;
 
-  /* Lines */
-  --border: #2E2452;
-  --border-2: #221A44;
+  --border: #3A2E60;
+  --border-2: #2A2045;
 
-  /* Accents */
-  --red: #FF4D4D;
-  --red-2: #E63946;
-  --orange: #FFA500;
-  --green: #00C853;
-  --green-2: #00A344;
-  --purple: #7D5FFF;
+  --red: #E53935;         /* plane body */
+  --red-bright: #FF3B3B;  /* crash red */
+  --orange: #FF9800;      /* cashout button */
+  --green: #00C853;       /* bet button */
+  --green-2: #00E05C;
 
-  /* Radii */
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
@@ -74,7 +69,7 @@ a { color: inherit; }
   text-decoration: none;
   white-space: nowrap;
 }
-.av-brand b { color: var(--red); }
+.av-brand b { color: var(--red-bright); }
 
 .av-wallet {
   display: grid;
@@ -102,7 +97,7 @@ a { color: inherit; }
   white-space: nowrap;
 }
 
-/* Main */
+/* Heading */
 .av-main { max-width: 1200px; margin: 32px auto 0; }
 
 .av-heading {
@@ -143,16 +138,15 @@ a { color: inherit; }
   color: var(--text-2);
   white-space: nowrap;
 }
-.av-chip span { padding: 0 6px; color: var(--red); }
+.av-chip span { padding: 0 6px; color: var(--red-bright); }
 
 /* Game canvas */
 .av-game {
   position: relative;
-  height: 440px;
+  height: 480px;
   border: 1px solid var(--border);
   border-radius: 20px;
-  background:
-    radial-gradient(ellipse 70% 80% at 30% 20%, #3A1E6B 0%, #1A0F2E 50%, #0A0512 100%);
+  background: radial-gradient(ellipse 70% 80% at 30% 20%, #2A1A55 0%, #1A1330 45%, #0A0512 100%);
   overflow: hidden;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
@@ -180,25 +174,26 @@ a { color: inherit; }
 }
 
 .av-status {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.55);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
 }
 
 .av-multiplier {
-  font-size: 64px;
-  font-weight: 800;
+  font-size: 72px;
+  font-weight: 900;
   line-height: 1;
   color: var(--text);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.7);
   transition: color 0.2s ease, transform 0.2s ease;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 .av-multiplier.av-crashed {
-  color: var(--red);
+  color: var(--red-bright);
+  text-shadow: 0 0 40px rgba(255, 59, 59, 0.55);
   animation: crashPulse 0.4s ease-out;
 }
 
@@ -206,12 +201,13 @@ a { color: inherit; }
   margin-top: 8px;
   padding: 8px 20px;
   border-radius: var(--r-full);
-  background: rgba(255, 77, 77, 0.15);
-  border: 1px solid rgba(255, 77, 77, 0.4);
+  background: rgba(255, 59, 59, 0.15);
+  border: 1px solid rgba(255, 59, 59, 0.5);
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--red);
+  letter-spacing: 0.1em;
+  color: var(--red-bright);
+  text-transform: uppercase;
 }
 
 .av-bet-outcome {
@@ -220,8 +216,62 @@ a { color: inherit; }
   font-weight: 500;
   color: var(--text-2);
 }
-.av-bet-outcome.lost { color: var(--red); }
+.av-bet-outcome.lost { color: var(--red-bright); }
 .av-bet-outcome.won { color: var(--green); }
+.av-bet-outcome.processing { color: var(--orange); }
+
+/* History */
+.av-history { margin-top: 16px; }
+.av-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.av-history-heading h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.av-history-heading span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.av-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--text-3);
+}
+.av-history-item {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.av-history-item.high {
+  background: rgba(0, 200, 83, 0.15);
+  color: var(--green);
+  border: 1px solid rgba(0, 200, 83, 0.4);
+}
+.av-history-item.low {
+  background: rgba(255, 59, 59, 0.15);
+  color: var(--red-bright);
+  border: 1px solid rgba(255, 59, 59, 0.4);
+}
 
 /* Controls */
 .av-controls {
@@ -260,8 +310,8 @@ a { color: inherit; }
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .av-bet-input:focus-within {
-  border-color: var(--red);
-  box-shadow: 0 0 0 3px rgba(255, 77, 77, 0.18);
+  border-color: var(--red-bright);
+  box-shadow: 0 0 0 3px rgba(255, 59, 59, 0.18);
 }
 .av-bet-input > span {
   font-size: 14px;
@@ -286,11 +336,7 @@ input[type=number]::-webkit-outer-spin-button {
 }
 input[type=number] { -moz-appearance: textfield; }
 
-.av-quick {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
+.av-quick { display: flex; gap: 8px; margin-top: 8px; }
 .av-quick button {
   flex: 1;
   min-height: 36px;
@@ -317,14 +363,15 @@ input[type=number] { -moz-appearance: textfield; }
   border: 1px solid transparent;
   border-radius: var(--r-lg);
   font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
     color 0.2s ease,
     transform 0.15s ease;
   font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
 }
 .av-btn:active:not(:disabled) { transform: scale(0.98); }
 
@@ -332,7 +379,7 @@ input[type=number] { -moz-appearance: textfield; }
   background: var(--green);
   color: #041A0D;
 }
-.av-primary:hover:not(:disabled) { background: #00E05C; }
+.av-primary:hover:not(:disabled) { background: var(--green-2); }
 
 .av-cashout {
   background: var(--orange);
@@ -356,7 +403,7 @@ input[type=number] { -moz-appearance: textfield; }
   line-height: 1.5;
   color: var(--text-3);
 }
-.av-message[data-kind="error"] { color: var(--red); }
+.av-message[data-kind="error"] { color: var(--red-bright); }
 .av-message[data-kind="success"] { color: var(--green); }
 
 /* Info */
@@ -380,59 +427,6 @@ input[type=number] { -moz-appearance: textfield; }
   color: var(--text-2);
 }
 
-/* History */
-.av-history { margin-top: 24px; }
-.av-history-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.av-history-heading h2 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-}
-.av-history-heading span {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-3);
-}
-.av-history-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  font-size: 13px;
-  color: var(--text-3);
-}
-.av-history-item {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 12px;
-  border-radius: var(--r-full);
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.av-history-item.high {
-  background: rgba(0, 200, 83, 0.15);
-  color: var(--green);
-  border: 1px solid rgba(0, 200, 83, 0.35);
-}
-.av-history-item.low {
-  background: rgba(255, 77, 77, 0.15);
-  color: var(--red);
-  border: 1px solid rgba(255, 77, 77, 0.35);
-}
-
 footer {
   max-width: 80ch;
   margin: 32px auto 0;
@@ -443,20 +437,20 @@ footer {
 }
 
 :where(a, button, input):focus-visible {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--red-bright);
   outline-offset: 2px;
 }
 
 [hidden] { display: none !important; }
 
 @keyframes crashPulse {
-  0% { transform: scale(1.15); }
+  0% { transform: scale(1.2); }
   100% { transform: scale(1); }
 }
 
 @keyframes cashoutPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 165, 0, 0.5); }
-  50% { box-shadow: 0 0 0 8px rgba(255, 165, 0, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.6); }
+  50% { box-shadow: 0 0 0 10px rgba(255, 152, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -484,9 +478,9 @@ footer {
   .av-subtitle { font-size: 14px; }
   .av-chip { white-space: normal; }
 
-  .av-game { height: 340px; border-radius: 16px; }
-  .av-multiplier { font-size: 48px; }
-  .av-status { font-size: 11px; }
+  .av-game { height: 360px; border-radius: 16px; }
+  .av-multiplier { font-size: 52px; }
+  .av-status { font-size: 10px; }
   .av-crash { font-size: 12px; padding: 6px 14px; }
 
   .av-controls {
