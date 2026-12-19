@@ -6,27 +6,30 @@ const serverless = require('serverless-http');
 const admin = require('firebase-admin');
 
 // ============================================================================
-// HOUSE RTP — change this one number to tune payouts.
-// 0.95 = 95% RTP (5% house edge). 0.97 = 97% RTP. 0.99 = 99% RTP.
+// HOUSE RTP — single variable to tune payouts. 0.95 = 95% RTP.
 // ============================================================================
 const RTP = 0.95;
 const HOUSE_EDGE = 1 - RTP;
 
 // ============================================================================
-// Timing (milliseconds)
+// Timing (ms)
 // ============================================================================
 const BETTING_DURATION = 6000;
 const CRASH_DURATION = 3000;
-const MIN_BET_CENTS = 1000;       // ৳10
-const MAX_BET_CENTS = 100000;     // ৳1,000
-const MAX_FLIGHT_MS = 60000;      // 60s cap → max crash ≈ 403×
+const MIN_BET_CENTS = 1000;      // ৳10
+const MAX_BET_CENTS = 100000;    // ৳1,000
+const MAX_FLIGHT_MS = 60000;
 
-// Multiplier curve: multiplier(t) = exp(RATE * t_seconds).
-// 0.10 gives 2× at ~6.9s, 5× at ~16.1s, 10× at ~23.0s.
+// Grace windows — how long after a phase boundary the server still accepts
+// late requests that were clicked before the boundary.
+const BET_GRACE_MS = 500;
+const CASHOUT_GRACE_MS = 700;
+
+// Multiplier curve: mult(t) = exp(MULTIPLIER_RATE * t_seconds).
 const MULTIPLIER_RATE = 0.10;
 
 // ============================================================================
-// Firebase init
+// Firebase
 // ============================================================================
 if (!admin.apps.length) {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -54,6 +57,9 @@ function cents(v) {
   if (!Number.isFinite(n) || n < 0 || Math.abs(n * 100 - Math.round(n * 100)) > 1e-6) return NaN;
   return Math.round(n * 100);
 }
+function betIdFor(uid, roundId) {
+  return crypto.createHash('sha256').update(uid + ':' + roundId).digest('hex').slice(0, 32);
+}
 
 async function auth(req, res, next) {
   const h = req.headers.authorization || '';
@@ -69,10 +75,7 @@ async function auth(req, res, next) {
 }
 
 // ============================================================================
-// Provably fair crash point
-// P(crash >= m) = (1 - houseEdge) / m
-// Using uniform u ∈ [0, 1): crash = (1 - houseEdge) / (1 - u)
-// Integer form: h ∈ [0, 2^48), crash = (1 - houseEdge) * E / (E - h)
+// Provably fair crash
 // ============================================================================
 function calculateCrash(serverSeed, roundId) {
   const hash = crypto.createHmac('sha256', serverSeed).update(String(roundId)).digest();
@@ -81,19 +84,72 @@ function calculateCrash(serverSeed, roundId) {
   const crash = (1 - HOUSE_EDGE) * E / (E - h);
   return Math.max(1.00, Math.floor(crash * 100) / 100);
 }
-
 function flightDurationFor(crashPoint) {
-  // Solve exp(RATE * t) = crashPoint  →  t = ln(crashPoint) / RATE
   const seconds = Math.log(crashPoint) / MULTIPLIER_RATE;
   return Math.min(Math.round(seconds * 1000), MAX_FLIGHT_MS);
 }
-
 function multiplierAt(elapsedMs) {
   return Math.exp(MULTIPLIER_RATE * (elapsedMs / 1000));
 }
 
 // ============================================================================
-// Round management
+// Round lifecycle
+// ----------------------------------------------------------------------------
+// FAST PATH: single read of the current round doc. Only hits a transaction when
+// a new round must be created (once every ~10s), so 99% of calls are O(1).
+// ============================================================================
+async function getCurrentRound(now) {
+  const snap = await db.collection('aviatorState').doc('current').get();
+  if (snap.exists) {
+    const r = snap.data();
+    if (now < r.roundEndsAt) return r;
+  }
+  return createNewRound(now);
+}
+
+async function createNewRound(now) {
+  return db.runTransaction(async tx => {
+    const ref = db.collection('aviatorState').doc('current');
+    const snap = await tx.get(ref);
+
+    if (snap.exists) {
+      const r = snap.data();
+      if (now < r.roundEndsAt) return r;
+      // Archive the finished round (include bettingEndsAt so cashout can use it)
+      tx.set(db.collection('aviatorRounds').doc(r.roundId), {
+        roundId: r.roundId,
+        crashPoint: r.crashPoint,
+        serverSeed: r.serverSeed,
+        serverSeedHash: r.serverSeedHash,
+        startedAt: r.startTime,
+        bettingEndsAt: r.bettingEndsAt,
+        crashAt: r.crashAt,
+        endedAt: r.crashAt,
+        roundEndsAt: r.roundEndsAt
+      });
+    }
+
+    const roundId = crypto.randomUUID();
+    const serverSeed = crypto.randomBytes(32).toString('hex');
+    const serverSeedHash = crypto.createHash('sha256').update(serverSeed).digest('hex');
+    const crashPoint = calculateCrash(serverSeed, roundId);
+    const flightMs = flightDurationFor(crashPoint);
+    const startTime = now;
+    const bettingEndsAt = startTime + BETTING_DURATION;
+    const crashAt = bettingEndsAt + flightMs;
+    const roundEndsAt = crashAt + CRASH_DURATION;
+
+    const newRound = {
+      roundId, serverSeed, serverSeedHash, crashPoint,
+      startTime, bettingEndsAt, crashAt, roundEndsAt
+    };
+    tx.set(ref, newRound);
+    return newRound;
+  });
+}
+
+// ============================================================================
+// Public state projection
 // ============================================================================
 function publicState(round, now) {
   const status = now < round.bettingEndsAt
@@ -122,88 +178,45 @@ function publicState(round, now) {
   return base;
 }
 
-async function getCurrentRound(now) {
-  return db.runTransaction(async tx => {
-    const ref = db.collection('aviatorState').doc('current');
-    const snap = await tx.get(ref);
-
-    if (snap.exists) {
-      const r = snap.data();
-      if (now < r.roundEndsAt) return r;
-      // Archive the finished round
-      tx.set(db.collection('aviatorRounds').doc(r.roundId), {
-        roundId: r.roundId,
-        crashPoint: r.crashPoint,
-        serverSeed: r.serverSeed,
-        serverSeedHash: r.serverSeedHash,
-        startedAt: r.startTime,
-        endedAt: r.crashAt,
-        roundEndsAt: r.roundEndsAt
-      });
-    }
-
-    const roundId = crypto.randomUUID();
-    const serverSeed = crypto.randomBytes(32).toString('hex');
-    const serverSeedHash = crypto.createHash('sha256').update(serverSeed).digest('hex');
-    const crashPoint = calculateCrash(serverSeed, roundId);
-    const flightMs = flightDurationFor(crashPoint);
-    const startTime = now;
-    const bettingEndsAt = startTime + BETTING_DURATION;
-    const crashAt = bettingEndsAt + flightMs;
-    const roundEndsAt = crashAt + CRASH_DURATION;
-
-    const newRound = {
-      roundId, serverSeed, serverSeedHash, crashPoint,
-      startTime, bettingEndsAt, crashAt, roundEndsAt
-    };
-    tx.set(ref, newRound);
-    return newRound;
-  });
-}
-
 // ============================================================================
-// Actions
+// STATE
 // ============================================================================
 async function handleState(uid, req, res) {
   const now = Date.now();
   const round = await getCurrentRound(now);
   const state = publicState(round, now);
+  const betId = betIdFor(uid, round.roundId);
 
-  // My active bet for this round
-  const betSnap = await db.collection('aviatorBets')
-    .where('uid', '==', uid)
-    .where('roundId', '==', round.roundId)
-    .limit(1)
-    .get();
+  const [betSnap, userSnap, historySnap] = await Promise.all([
+    db.collection('aviatorBets').doc(betId).get(),
+    db.collection('users').doc(uid).get(),
+    db.collection('aviatorRounds').orderBy('endedAt', 'desc').limit(20).get()
+  ]);
 
-  const bet = betSnap.empty ? null : (() => {
-    const d = betSnap.docs[0];
-    const b = d.data();
-    return {
-      betId: d.id,
+  let bet = null;
+  if (betSnap.exists) {
+    const b = betSnap.data();
+    bet = {
+      betId: betSnap.id,
       amount: taka(b.amountCents),
       amountCents: b.amountCents,
       cashedOut: !!b.cashedOut,
       cashoutMultiplier: b.cashoutMultiplier ?? null,
       payout: b.payoutCents == null ? null : taka(b.payoutCents)
     };
-  })();
+  }
 
-  // Recent history
-  const historySnap = await db.collection('aviatorRounds')
-    .orderBy('endedAt', 'desc')
-    .limit(20)
-    .get();
   const history = historySnap.docs.map(d => d.data().crashPoint);
   if (state.status === 'crashed') history.unshift(state.crashPoint);
 
-  // Balance
-  const userSnap = await db.collection('users').doc(uid).get();
   const balance = userSnap.exists ? Number(userSnap.data().balance || 0) : 0;
 
   return res.json({ success: true, state, bet, balance, history });
 }
 
+// ============================================================================
+// BET
+// ============================================================================
 async function handleBet(uid, body, res) {
   const amount = cents(body.amount);
   if (!Number.isSafeInteger(amount) || amount < MIN_BET_CENTS || amount > MAX_BET_CENTS) {
@@ -211,35 +224,58 @@ async function handleBet(uid, body, res) {
   }
 
   const now = Date.now();
-  const round = await getCurrentRound(now);
-  if (now >= round.bettingEndsAt) throw err(409, 'Betting is closed for this round.');
+  const rawClientTime = Number(body.clientTime);
+  const clientTime = Number.isFinite(rawClientTime)
+    ? Math.min(now, rawClientTime)
+    : now;
 
-  const betId = crypto.randomUUID();
+  const round = await getCurrentRound(now);
+
+  // Reject if the client was aiming at a previous round
+  if (body.roundId && body.roundId !== round.roundId) {
+    throw err(409, 'Round has already changed. Please retry.');
+  }
+
+  // Server-side gate — must be inside the grace window
+  if (now >= round.bettingEndsAt + BET_GRACE_MS) {
+    throw err(409, 'Betting is closed for this round.');
+  }
+  // Past the natural close: only accept if the client clicked before close
+  // AND the flight hasn't already crashed.
+  if (now >= round.bettingEndsAt) {
+    if (clientTime >= round.bettingEndsAt) {
+      throw err(409, 'Betting is closed for this round.');
+    }
+    if (now >= round.crashAt) {
+      throw err(409, 'Round already crashed. Wait for the next one.');
+    }
+  }
+
+  const betId = betIdFor(uid, round.roundId);
+  const userRef = db.collection('users').doc(uid);
+  const betRef = db.collection('aviatorBets').doc(betId);
 
   const result = await db.runTransaction(async tx => {
-    // Verify round hasn't changed
     const stateSnap = await tx.get(db.collection('aviatorState').doc('current'));
     if (!stateSnap.exists || stateSnap.data().roundId !== round.roundId) {
       throw err(409, 'Round changed, please try again.');
     }
-    if (Date.now() >= stateSnap.data().bettingEndsAt) {
+    const s = stateSnap.data();
+    const txNow = Date.now();
+    if (txNow >= s.bettingEndsAt + BET_GRACE_MS) {
       throw err(409, 'Betting is closed for this round.');
     }
+    if (txNow >= s.bettingEndsAt) {
+      if (clientTime >= s.bettingEndsAt) throw err(409, 'Betting is closed for this round.');
+      if (txNow >= s.crashAt) throw err(409, 'Round already crashed. Wait for the next one.');
+    }
 
-    const userRef = db.collection('users').doc(uid);
-    const userSnap = await tx.get(userRef);
+    const [userSnap, existingBet] = await Promise.all([tx.get(userRef), tx.get(betRef)]);
+    if (existingBet.exists) throw err(409, 'You already have a bet in this round.');
     if (!userSnap.exists) throw err(404, 'User profile not found');
 
     const profile = userSnap.data();
     if (profile.status?.banned || profile.status?.frozen) throw err(403, 'Account unavailable');
-
-    const existing = await tx.get(
-      db.collection('aviatorBets')
-        .where('uid', '==', uid)
-        .where('roundId', '==', round.roundId)
-        .limit(1)
-    );
-    if (!existing.empty) throw err(409, 'You already have a bet in this round.');
 
     const balanceCents = cents(profile.balance || 0);
     if (balanceCents < amount) throw err(400, 'Insufficient balance.');
@@ -252,12 +288,12 @@ async function handleBet(uid, body, res) {
       type: 'aviator_bet', direction: 'debit',
       amount: taka(amount), amountCents: amount,
       balanceBefore: taka(balanceCents), balanceAfter: taka(newBalance),
-      createdAt: now
+      createdAt: txNow
     });
-    tx.set(db.collection('aviatorBets').doc(betId), {
+    tx.set(betRef, {
       betId, roundId: round.roundId, uid,
       amountCents: amount,
-      placedAt: now,
+      placedAt: txNow,
       cashedOut: false,
       cashoutMultiplier: null,
       cashoutAt: null,
@@ -270,43 +306,66 @@ async function handleBet(uid, body, res) {
   return res.json({
     success: true,
     betId,
+    roundId: round.roundId,
     amount: taka(amount),
     balance: taka(result.newBalance)
   });
 }
 
-async function handleCashout(uid, req, res) {
+// ============================================================================
+// CASHOUT
+// ============================================================================
+async function handleCashout(uid, body, res) {
   const now = Date.now();
+  const rawClientTime = Number(body.clientTime);
+  const clientTime = Number.isFinite(rawClientTime)
+    ? Math.min(now, rawClientTime)
+    : now;
+
   const round = await getCurrentRound(now);
-  if (now < round.bettingEndsAt) throw err(409, 'Flight has not started yet.');
-  if (now >= round.crashAt) throw err(409, 'Plane already flew away.');
+
+  if (body.roundId && body.roundId !== round.roundId) {
+    throw err(409, 'Round has already ended.');
+  }
+
+  // Client must have been flying
+  if (clientTime < round.bettingEndsAt) {
+    throw err(409, 'Flight has not started yet.');
+  }
+  // Server must still be inside the grace window
+  if (now >= round.crashAt + CASHOUT_GRACE_MS) {
+    throw err(409, 'Plane already flew away.');
+  }
+  // Client must have clicked before the crash
+  if (clientTime >= round.crashAt) {
+    throw err(409, 'Plane already flew away.');
+  }
+
+  const elapsed = Math.max(0, clientTime - round.bettingEndsAt);
+  const multiplier = Math.floor(multiplierAt(elapsed) * 100) / 100;
+
+  const betId = betIdFor(uid, round.roundId);
+  const betRef = db.collection('aviatorBets').doc(betId);
+  const userRef = db.collection('users').doc(uid);
 
   const result = await db.runTransaction(async tx => {
-    const stateSnap = await tx.get(db.collection('aviatorState').doc('current'));
+    const [stateSnap, userSnap, betSnap] = await Promise.all([
+      tx.get(db.collection('aviatorState').doc('current')),
+      tx.get(userRef),
+      tx.get(betRef)
+    ]);
+
     if (!stateSnap.exists || stateSnap.data().roundId !== round.roundId) {
       throw err(409, 'Round changed, cashout failed.');
     }
-    const currentNow = Date.now();
     const s = stateSnap.data();
-    if (currentNow >= s.crashAt) throw err(409, 'Plane already flew away.');
+    const txNow = Date.now();
+    if (txNow >= s.crashAt + CASHOUT_GRACE_MS) throw err(409, 'Plane already flew away.');
+    if (clientTime >= s.crashAt) throw err(409, 'Plane already flew away.');
 
-    const elapsed = currentNow - s.bettingEndsAt;
-    const multiplier = Math.floor(multiplierAt(elapsed) * 100) / 100;
-
-    const userRef = db.collection('users').doc(uid);
-    const userSnap = await tx.get(userRef);
     if (!userSnap.exists) throw err(404, 'User profile not found');
-
-    const betSnap = await tx.get(
-      db.collection('aviatorBets')
-        .where('uid', '==', uid)
-        .where('roundId', '==', round.roundId)
-        .limit(1)
-    );
-    if (betSnap.empty) throw err(404, 'No active bet found.');
-
-    const betDoc = betSnap.docs[0];
-    const bet = betDoc.data();
+    if (!betSnap.exists) throw err(404, 'No active bet found.');
+    const bet = betSnap.data();
     if (bet.cashedOut) throw err(409, 'Bet already cashed out.');
 
     const payoutCents = Math.round(bet.amountCents * multiplier);
@@ -314,10 +373,10 @@ async function handleCashout(uid, req, res) {
     const newBalance = balanceCents + payoutCents;
 
     tx.update(userRef, { balance: taka(newBalance) });
-    tx.update(betDoc.ref, {
+    tx.update(betRef, {
       cashedOut: true,
       cashoutMultiplier: multiplier,
-      cashoutAt: currentNow,
+      cashoutAt: txNow,
       payoutCents
     });
     tx.create(db.collection('walletTransactions').doc(), {
@@ -325,7 +384,7 @@ async function handleCashout(uid, req, res) {
       type: 'aviator_cashout', direction: 'credit',
       amount: taka(payoutCents), amountCents: payoutCents,
       balanceBefore: taka(balanceCents), balanceAfter: taka(newBalance),
-      createdAt: currentNow
+      createdAt: txNow
     });
 
     return { newBalance, payoutCents, multiplier };
@@ -347,7 +406,7 @@ app.post('*', auth, async (req, res) => {
     const { action } = req.body || {};
     if (action === 'state') return await handleState(req.uid, req, res);
     if (action === 'bet') return await handleBet(req.uid, req.body, res);
-    if (action === 'cashout') return await handleCashout(req.uid, req, res);
+    if (action === 'cashout') return await handleCashout(req.uid, req.body, res);
     return res.status(400).json({ success: false, error: 'Unknown action' });
   } catch (e) {
     console.error('[aviator]', e);
