@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+
+<html lang="en"> <head> <meta charset="UTF-8" /> <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+<title>404 - Page Not Found | BD win777</title>
+
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0b111b" />
+<meta name="description" content="The page you're looking for could not be found. Return to BD win777 homepage." />
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+<link rel="stylesheet" href="/css/styles.css" />
+
+<link rel="icon" type="image/png" href="/logo.png" />
+<link rel="apple-touch-icon" href="/logo.png" />
+
+<style>
+    .errorPage {
+        min-height: 75vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 35px 15px;
+    }
+
+    .errorCard {
+        width: 100%;
+        max-width: 520px;
+        text-align: center;
+        padding: 40px 25px;
+        border-radius: 18px;
+        background: var(--card, #151e2b);
+        border: 1px solid var(--border, rgba(255,255,255,.08));
+        box-shadow: 0 15px 45px rgba(0,0,0,.25);
+    }
+
+    .errorIcon {
+        width: 95px;
+        height: 95px;
+        margin: 0 auto 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: rgba(255,190,60,.1);
+        border: 1px solid rgba(255,190,60,.2);
+        color: var(--gold, #ffc247);
+        font-size: 38px;
+    }
+
+    .errorCode {
+        font-size: clamp(65px, 15vw, 100px);
+        line-height: 1;
+        font-weight: 900;
+        color: var(--gold, #ffc247);
+        margin: 0 0 12px;
+        letter-spacing: 5px;
+    }
+
+    .errorCard h1 {
+        font-size: 23px;
+        margin: 0 0 12px;
+        color: var(--text, #fff);
+    }
+
+    .errorCard p {
+        font-size: 14px;
+        line-height: 1.7;
+        color: var(--text-muted, #9ba8b8);
+        margin: 0 0 25px;
+    }
+
+    .errorActions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .errorActions a {
+        min-width: 145px;
+        padding: 12px 20px;
+        border-radius: 9px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: .2s ease;
+    }
+
+    .errorHome {
+        background: var(--gold, #ffc247);
+        color: #151515;
+    }
+
+    .errorBack {
+        background: rgba(255,255,255,.06);
+        color: var(--text, #fff);
+        border: 1px solid var(--border, rgba(255,255,255,.12));
+    }
+
+    .errorActions a:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.08);
+    }
+
+    .errorBrand {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 25px;
+        font-size: 19px;
+        font-weight: 800;
+        color: var(--text, #fff);
+    }
+
+    .errorBrand img {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
+    }
+
+    .errorBottom {
+        margin-top: 25px;
+        font-size: 11px;
+        color: var(--text-muted, #9ba8b8);
+    }
+
+    @media(max-width:480px) {
+        .errorCard {
+            padding: 35px 18px;
+        }
+
+        .errorActions {
+            flex-direction: column;
+        }
+
+        .errorActions a {
+            width: 100%;
+        }
+    }
+</style>
+
+
+</head>
+
+<body> <div class="wrap">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+        <a href="/" class="brand" style="text-decoration:none;color:inherit;">
+            <img class="brandLogo" src="/logo.png" alt="BD win777" />
+            <span>BD win777</span>
+        </a>
+
+        <div class="topRight">
+            <a href="/login" class="betBtn" style="text-decoration:none;padding:9px 16px;">
+                <i class="fa-solid fa-user"></i> Log in
+            </a>
+        </div>
+    </header>
+
+    <!-- 404 CONTENT -->
+    <main class="errorPage">
+        <section class="errorCard">
+
+            <div class="errorBrand">
+                <img src="/logo.png" alt="" />
+                <span>BD win777</span>
+            </div>
+
+            <div class="errorIcon">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+
+            <div class="errorCode">404</div>
+
+            <h1>Oops! Page Not Found</h1>
+
+            <p>
+                The page you're looking for doesn't exist,
+                may have been moved, or the link might be incorrect.
+                Don't worry, you can return to our homepage.
+            </p>
+
+            <div class="errorActions">
+                <a href="/" class="errorHome">
+                    <i class="fa-solid fa-house"></i>
+                    Back to Home
+                </a>
+
+                <a href="javascript:history.back()" class="errorBack">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    Go Back
+                </a>
+            </div>
+
+            <div class="errorBottom">
+                <i class="fa-solid fa-shield-halved"></i>
+                BD win777 · Play responsibly · 18+ only
+            </div>
+
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="footer-bottom">
+            <p>&copy; 2026 BD win777. All rights reserved. Play responsibly.</p>
+        </div>
+    </footer>
+
+</div>
+
+
+</body> </html>
