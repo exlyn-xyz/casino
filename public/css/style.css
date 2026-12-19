@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap");
 /* =========================================================
    BD win777 — stylesheet
    Dark theme, wallet/account UI
@@ -2146,5 +2147,837 @@ body.is-guest #onboardCard {
 @media (max-width: 600px) {
     body.is-guest .heroMain {
         max-width: 42rem;
+    }
+}
+
+
+/* ========================================================================
+   BD win777 homepage redesign
+   Direction: INDUSTRIAL — black surfaces, IBM Plex Mono, phosphor green,
+   flat panels and one-pixel rules. Existing functional selectors are kept.
+   ======================================================================== */
+:root {
+    color-scheme: dark;
+    --bg: #000000;
+    --bg-panel: #0b0c0a;
+    --bg-panel2: #111512;
+    --bg-input: #070907;
+    --border: #26312a;
+    --text: #e7f0e9;
+    --text-muted: #839188;
+    --gold: #00e676;
+    --gold-dim: rgba(0, 230, 118, 0.10);
+    --green: #00e676;
+    --green-dark: #008f4a;
+    --red: #ff5252;
+    --red-dark: #8f2727;
+    --purple: #00b85f;
+    --neon-red: var(--red);
+    --neon-green: var(--green);
+    --neon-blue: #00e676;
+    --neon-purple: var(--purple);
+    --crimson: var(--red);
+    --crimson-dark: var(--red-dark);
+    --radius: 0;
+    --radius-sm: 0;
+    --shadow: none;
+    --shadow-sm: none;
+    --transition: 160ms ease;
+    --signal: #00e676;
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+    font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+}
+
+html,
+body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+body {
+    overflow-x: hidden;
+    background-color: #000;
+}
+
+button,
+input,
+select,
+textarea {
+    border-radius: 0 !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
+}
+
+.wrap {
+    width: min(100%, 1480px);
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 0 clamp(14px, 2.2vw, 30px) 42px;
+}
+
+/* Header */
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 68px;
+    padding: 11px 16px;
+    margin: 0;
+    background: #050705;
+    border: 0;
+    border-top: 2px solid var(--signal);
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+}
+
+.brandLogo {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: #050705;
+    object-fit: cover;
+}
+
+.topRight {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.whoami {
+    max-width: 190px;
+    gap: 8px;
+    padding: 4px 10px 4px 4px;
+    border: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 11px;
+}
+
+.whoami:hover {
+    border-color: var(--border);
+    background: var(--bg-panel2);
+}
+
+.whoami span { font-weight: 600; }
+
+.whoami .av,
+#whoAv {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--bg-panel2);
+    color: var(--signal);
+}
+
+.balance-switch {
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--bg-input);
+}
+
+.balance-switch button {
+    min-height: 29px;
+    padding: 4px 10px;
+    border-radius: 0;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.balance-switch button.active {
+    background: var(--signal);
+    color: #001b0b;
+    box-shadow: none;
+}
+
+.bdtBadge {
+    padding: 6px 10px;
+    border: 1px solid rgba(0, 230, 118, 0.40);
+    border-radius: 0;
+    background: var(--gold-dim);
+    color: var(--signal);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.bonus-indicator {
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--bg-panel2);
+    color: var(--signal);
+    font-size: 10px;
+}
+
+.iconBtn {
+    width: 35px;
+    height: 35px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--bg-panel2);
+    color: var(--text-muted);
+    box-shadow: none;
+}
+
+.iconBtn:hover {
+    border-color: var(--signal);
+    background: #0d1d13;
+    color: var(--signal);
+}
+
+.notificationBadge {
+    top: -5px;
+    right: -5px;
+    min-width: 17px;
+    height: 17px;
+    border-radius: 0;
+    background: var(--red);
+    color: #fff;
+    font-size: 9px;
+}
+
+/* A compact navigation row built only from existing site destinations/actions. */
+.lobbyNav {
+    display: flex;
+    align-items: stretch;
+    min-height: 46px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+    background: #080a08;
+    scrollbar-width: none;
+}
+
+.lobbyNav::-webkit-scrollbar { display: none; }
+
+.lobbyNav a {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 46px;
+    padding: 0 16px;
+    border-right: 1px solid #1c241f;
+    color: #aab7ad;
+    font-size: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color var(--transition), background var(--transition);
+}
+
+.lobbyNav a i { color: var(--signal); font-size: 12px; }
+.lobbyNav a:hover,
+.lobbyNav a.nav-current {
+    background: #0d1b12;
+    color: var(--signal);
+}
+
+.lobbyNav .navSpacer { flex: 1 0 12px; }
+
+.lobbyNav a.nav-join {
+    min-width: 138px;
+    border-right: 0;
+    background: var(--signal);
+    color: #001b0b;
+}
+
+.lobbyNav a.nav-join i { color: #001b0b; }
+.lobbyNav a.nav-join:hover { background: #43f59a; color: #001b0b; }
+
+/* Lobby layout: hero and account entry sit side by side on desktop. */
+#screen-lobby.active {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(285px, 0.85fr);
+    align-items: stretch;
+    gap: 14px;
+}
+
+#screen-lobby > .hero {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 310px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid #21402d;
+    border-left: 3px solid var(--signal);
+    border-radius: 0;
+    background: #080b09;
+    box-shadow: none;
+}
+
+#screen-lobby > .hero::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 31%;
+    height: 100%;
+    content: "";
+    pointer-events: none;
+    background: #07170d;
+    border-left: 1px solid rgba(0, 230, 118, 0.25);
+    clip-path: polygon(35% 0, 100% 0, 100% 100%, 0 100%);
+    opacity: 0.75;
+}
+
+.heroBody {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr);
+    align-items: center;
+    gap: 22px;
+    min-height: 308px;
+    padding: clamp(24px, 3.1vw, 42px);
+}
+
+.heroMain { min-width: 0; max-width: 680px; }
+
+.heroMain h1 {
+    max-width: 640px;
+    margin: 0 0 15px;
+    color: #f0fff4;
+    font-size: clamp(28px, 3.3vw, 48px);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -1.7px;
+}
+
+.heroMain h1 span { color: var(--signal); }
+
+.heroMain p {
+    max-width: 520px;
+    margin: 0;
+    color: #99a89d;
+    font-size: 11px;
+    line-height: 1.9;
+}
+
+.heroTiles {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-width: 0;
+    gap: 0;
+    border-left: 1px solid #294132;
+}
+
+.heroTile {
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    grid-template-rows: auto auto;
+    align-items: start;
+    column-gap: 10px;
+    padding: 13px 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    text-align: left;
+}
+
+.heroTile + .heroTile { border-top: 1px solid #26372d; }
+.heroTile i { grid-row: 1 / span 2; margin: 2px 0 0; color: var(--signal); font-size: 14px; }
+.heroTile b { margin: 0; color: var(--text); font-size: 11px; font-weight: 700; }
+.heroTile span { margin: 3px 0 0; color: var(--text-muted); font-size: 9px; }
+
+#lobbyBonusInfo {
+    position: relative;
+    z-index: 2;
+    padding: 11px 24px;
+    border-top: 1px solid #294132;
+    background: #0c1d12;
+    color: var(--text);
+    font-size: 10px;
+}
+
+/* Payment strip reflects the three methods already wired into the deposit modal. */
+.paymentRail {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+    min-height: 48px;
+    margin: 0 0 2px;
+    border: 1px solid var(--border);
+    background: #080a08;
+}
+
+.paymentRailLabel {
+    padding: 0 16px;
+    color: var(--text-muted);
+    font-size: 9px;
+    text-transform: none;
+}
+
+.paymentRail strong {
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 0 19px;
+    border-left: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.paymentRail strong:first-of-type { color: #f18bb7; }
+.paymentRail strong:nth-of-type(2) { color: #f1a957; }
+.paymentRail strong:nth-of-type(3) { color: #a78df5; }
+
+/* Guest access card */
+#onboardCard {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 310px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--signal);
+    border-radius: 0;
+    background: #0b0c0a;
+    box-shadow: none;
+}
+
+.authHead {
+    padding: 28px 24px 14px;
+    text-align: left;
+}
+
+.authHead .logoCircle {
+    width: 43px;
+    height: 43px;
+    margin: 0 0 20px;
+    border: 1px solid rgba(0, 230, 118, 0.38);
+    border-radius: 0;
+    background: #0c1d12;
+    color: var(--signal);
+    font-size: 17px;
+}
+
+.authHead h2 {
+    margin: 0 0 7px;
+    color: #effff3;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+}
+
+.authHead p {
+    max-width: 340px;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.authBody { padding: 9px 24px 27px; }
+.authLinks { display: grid; grid-template-columns: 1fr; gap: 8px; max-width: none; }
+
+.authLinks .betBtn {
+    display: inline-flex;
+    width: 100%;
+    min-height: 43px;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+    border-radius: 0;
+    text-decoration: none;
+    font-size: 11px;
+}
+
+.authLinks .betBtn.cancel { background: #111512; }
+
+/* Account and dynamic game sections */
+#profilesCard,
+#gamesCard {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: #090b09;
+    box-shadow: none;
+}
+
+.lobbyCard h3 {
+    margin: 0 0 15px;
+    color: #dce9df;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.accountHead {
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.accountIcon,
+.accountGear {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--bg-panel2);
+    color: var(--signal);
+}
+
+.lobbyCard .accountTitle h3 { margin: 0; color: var(--text); font-size: 13px; }
+.accountTitle div { color: var(--text-muted); font-size: 10px; }
+.accountGear:hover { border-color: var(--signal); color: var(--signal); }
+.userPanel { border: 1px solid var(--border); border-radius: 0; background: #070907; }
+.profileChip { border: 1px solid var(--border); border-radius: 0; background: #0e120f; }
+.profileChip.active { border-color: var(--signal); }
+.profileChip .info .nm { color: var(--text); }
+.profileChip .info .bal { color: var(--signal); font-variant-numeric: tabular-nums; }
+
+.gameGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 9px;
+}
+
+.gameGrid:empty { display: none; }
+
+.gameCard {
+    min-height: 132px;
+    padding: 15px 13px;
+    border: 1px solid #27342c;
+    border-radius: 0;
+    background: #101511;
+    text-align: left;
+    box-shadow: none;
+    transition: border-color var(--transition), background-color var(--transition);
+}
+
+.gameCard:hover {
+    border-color: var(--signal);
+    background: #0d1b12;
+}
+
+.gameCard .icon { margin-bottom: 12px; color: var(--signal); font-size: 23px; }
+.gameCard .title { margin-bottom: 5px; color: var(--text); font-size: 11px; font-weight: 700; }
+.gameCard .desc { color: var(--text-muted); font-size: 9px; }
+.gameCard .pill { padding: 3px 7px; border-radius: 0; background: var(--gold-dim); color: var(--signal); font-size: 8px; }
+.gameCard.disabled { opacity: 0.45; }
+
+/* Buttons and payment/account controls */
+.betBtn,
+.authSubmitBtn {
+    border: 1px solid var(--signal);
+    border-radius: 0;
+    background: var(--signal);
+    color: #001b0b;
+    font-weight: 700;
+    box-shadow: none;
+}
+
+.betBtn:hover,
+.authSubmitBtn:hover { filter: brightness(1.08); }
+.betBtn:active,
+.authSubmitBtn:active { transform: translateY(1px); box-shadow: none; }
+.betBtn.cancel {
+    border: 1px solid var(--border);
+    background: #111512;
+    color: var(--text);
+}
+.betBtn.cancel:hover { border-color: var(--signal); color: var(--signal); }
+
+.field { gap: 7px; }
+.field label { color: var(--text-muted); font-size: 10px; }
+.field input,
+.field select,
+.authField input,
+.authField select,
+.hostRow input,
+.hostRow select,
+.smallInput {
+    min-height: 39px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--bg-input);
+    color: var(--text);
+    font-size: 11px;
+}
+
+.field input:focus,
+.field select:focus,
+.authField input:focus,
+.authField select:focus,
+.hostRow input:focus,
+.hostRow select:focus { border-color: var(--signal); box-shadow: none; }
+
+.hostSection { border-color: var(--border); }
+.hostSection h4 { color: var(--signal); font-size: 11px; }
+.hostRow button,
+.refreshBtn,
+.accountGear,
+.modalBox .closeModal {
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: #111512;
+    color: var(--text);
+}
+
+.hostRow button:hover,
+.refreshBtn:hover,
+.modalBox .closeModal:hover { border-color: var(--signal); color: var(--signal); }
+
+.methodCard,
+.payMethodGrid .methodCard {
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: #111512;
+    color: var(--text);
+}
+
+.methodCard.active,
+.payMethodGrid .methodCard.active {
+    border-color: var(--signal);
+    background: #0c1d12;
+    color: var(--signal);
+}
+
+.guideBox,
+.historyItem,
+.notifItem,
+.fairLogItem,
+.reqRow,
+.plyRow,
+.adminOverview .ov,
+.userPanel {
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: #090c0a;
+}
+
+/* Footer */
+.footer {
+    margin-top: 26px;
+    padding: 23px 22px 16px;
+    border: 1px solid var(--border);
+    border-top: 2px solid #1b5e38;
+    border-radius: 0;
+    background: #060806;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin-bottom: 20px;
+}
+
+.footer-col h4 {
+    margin-bottom: 10px;
+    color: var(--signal);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.footer-col a {
+    display: block;
+    padding: 4px 0;
+    color: var(--text-muted);
+    font-size: 10px;
+    text-decoration: none;
+}
+
+.footer-col a:hover { color: var(--signal); }
+.footer-bottom { padding-top: 14px; border-color: var(--border); }
+.footer-bottom .badge-row { gap: 13px; margin-bottom: 8px; }
+.footer-bottom .badge-row span { padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text-muted); font-size: 9px; }
+.footer-bottom p { color: #758078; font-size: 9px; }
+.footer-bottom .badge-row span + span::before { content: "|"; margin-right: 13px; color: var(--signal); }
+
+/* Support chat, modals and system feedback */
+.chat-widget { right: 20px; bottom: 20px; }
+.chat-toggle {
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--signal);
+    border-radius: 0;
+    background: var(--signal);
+    color: #001b0b;
+    box-shadow: none;
+}
+.chat-toggle:hover { background: #43f59a; transform: translateY(-1px); }
+.chat-box {
+    width: 360px;
+    border: 1px solid var(--signal);
+    border-radius: 0;
+    background: #080b09;
+    box-shadow: none;
+}
+.chat-header { padding: 13px 15px; border-bottom: 1px solid var(--border); background: #0d140f; }
+.chat-header h4 { color: var(--signal); font-size: 11px; }
+.chat-header .close-chat { border-radius: 0; }
+.chat-messages { gap: 8px; padding: 13px; }
+.chat-msg { border-radius: 0; font-size: 10px; }
+.chat-msg.user { border: 1px solid #225337; border-radius: 0; background: #0c1d12; }
+.chat-input-row { gap: 7px; padding: 11px; border-top: 1px solid var(--border); }
+.chat-input-row input { min-height: 39px; border: 1px solid var(--border); border-radius: 0; background: #050705; }
+.chat-input-row button { min-width: 40px; min-height: 39px; border-radius: 0; background: var(--signal); color: #001b0b; }
+
+.modalOverlay { background: rgba(0, 0, 0, 0.86); backdrop-filter: none; }
+.modalBox {
+    max-width: 520px;
+    padding: 22px;
+    border: 1px solid #31563d;
+    border-top: 2px solid var(--signal);
+    border-radius: 0;
+    background: #090c0a;
+    box-shadow: none;
+}
+.modalBox h3 { margin-bottom: 16px; color: var(--signal); font-size: 13px; font-weight: 700; }
+.modalBox .closeModal { min-height: 39px; margin-top: 15px; padding: 9px 12px; font-size: 10px; }
+.modalBox .closeModal.settingsLink { background: #111512; border-color: var(--border); }
+.toast { padding: 10px 14px; border: 1px solid var(--border); border-radius: 0; background: #101511; box-shadow: none; font-size: 10px; }
+.toast.success { border-color: var(--signal); background: #0c1d12; }
+.toast.error { border-color: var(--red); background: #21100f; }
+
+#welcomeBanner {
+    padding: 13px 44px 13px 16px;
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--signal);
+    border-radius: 0;
+    background: #090c0a;
+    box-shadow: none;
+}
+.wbTitle { color: var(--signal); font-size: 11px; font-weight: 700; }
+.wbText { color: var(--text-muted); font-size: 10px; }
+#welcomeBanner button { border-radius: 0; background: #111512; color: var(--text-muted); }
+
+/* Keep the existing account visibility rules in charge of all member controls. */
+body:not(.is-authenticated) .member-only { display: none !important; }
+body.is-authenticated .guest-only { display: none !important; }
+body.is-guest #onboardCard { display: flex; }
+body.is-authenticated #screen-lobby > .hero { grid-column: 1 / -1; }
+/* The existing hero tiles are descriptive feature information, not gated controls. */
+body.is-guest #screen-lobby .heroTiles.member-only { display: grid !important; }
+
+@media (max-width: 900px) {
+    .topbar { position: relative; top: auto; align-items: center; flex-wrap: wrap; }
+    .topRight { width: auto; flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; }
+    #screen-lobby.active { grid-template-columns: minmax(0, 1fr) minmax(260px, 0.82fr); }
+    .heroBody { grid-template-columns: 1fr; gap: 18px; }
+    .heroTiles { grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #294132; border-left: 0; }
+    .heroTile { grid-template-columns: 20px 1fr; padding: 11px 10px 4px 0; }
+    .heroTile + .heroTile { border-top: 0; border-left: 1px solid #26372d; padding-left: 10px; }
+    #screen-lobby > .hero { min-height: 300px; }
+    #onboardCard { min-height: 300px; }
+}
+
+@media (max-width: 680px) {
+    .wrap { padding: 0 12px 30px; }
+    .topbar { gap: 10px; padding: 10px 12px; }
+    .brandLogo { width: 31px; height: 31px; }
+    .brand span { font-size: 13px; }
+    .topRight { width: 100%; justify-content: flex-start; gap: 6px; }
+    .lobbyNav { margin-bottom: 12px; }
+    .lobbyNav a { min-height: 42px; padding: 0 12px; font-size: 9px; }
+    #screen-lobby.active { display: grid; grid-template-columns: 1fr; gap: 11px; }
+    #screen-lobby > .hero,
+    #onboardCard,
+    .paymentRail,
+    #profilesCard,
+    #gamesCard { grid-column: 1 / -1; grid-row: auto; }
+    #screen-lobby > .hero { min-height: 0; }
+    .heroBody { min-height: 0; padding: 25px 20px; }
+    .heroMain h1 { max-width: 480px; font-size: clamp(27px, 8vw, 36px); letter-spacing: -1.1px; }
+    .heroMain p { max-width: 440px; font-size: 10px; }
+    .heroTiles { grid-template-columns: 1fr; }
+    .heroTile { grid-template-columns: 22px 1fr; padding: 9px 0; }
+    .heroTile + .heroTile { border-top: 1px solid #26372d; border-left: 0; padding-left: 0; }
+    #onboardCard { min-height: auto; }
+    .authHead { padding: 22px 20px 12px; }
+    .authBody { padding: 8px 20px 20px; }
+    .authLinks { grid-template-columns: 1fr 1fr; }
+    .paymentRail { min-height: 42px; }
+    .paymentRailLabel { flex: 1 0 100%; padding: 8px 12px 2px; }
+    .paymentRail strong { flex: 1 1 0; justify-content: center; min-height: 35px; padding: 0 9px; }
+    #profilesCard,
+    #gamesCard { padding: 15px; }
+    .gameGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .gameCard { min-height: 118px; padding: 12px 10px; }
+    .footer { margin-top: 20px; padding: 18px 15px 13px; }
+    .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .chat-widget { right: 13px; bottom: 13px; }
+    .chat-box { width: min(360px, calc(100vw - 26px)); bottom: 56px; max-height: min(460px, calc(100vh - 90px)); }
+    .modalBox { max-width: calc(100vw - 24px); max-height: 92vh; padding: 17px; }
+}
+
+@media (max-width: 390px) {
+    .wrap { padding-right: 8px; padding-left: 8px; }
+    .topRight { gap: 4px; }
+    .whoami { max-width: 108px; }
+    .bdtBadge { padding: 5px 7px; font-size: 10px; }
+    .iconBtn { width: 31px; height: 31px; }
+    .balance-switch button { padding: 4px 7px; font-size: 9px; }
+    .lobbyNav a { gap: 6px; padding: 0 9px; }
+    .authLinks { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }
