@@ -1,10 +1,10 @@
 (() => {
   'use strict';
 
-  const MIN_STAKE = 1;
+  const MIN_STAKE = 10;
   const MAX_STAKE_PER_BALL = 1000;
-  const MAX_TOTAL_STAKE = 10000;
-  const HISTORY_LIMIT = 15;
+  const MAX_TOTAL_STAKE = 100000;
+  const HISTORY_LIMIT = 30;
   const FIREBASE_CONFIG = {
     apiKey: 'AIzaSyBYgC9_4_Sv2Ikqw5I2gKUWYJ-lhAybNRE',
     authDomain: 'kmhiu-2693c.firebaseapp.com',
