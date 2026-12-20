@@ -6,7 +6,7 @@ const express = require('express');
 const serverless = require('serverless-http');
 const admin = require('firebase-admin');
 
-const RTP = 0.15;
+const RTP = 0.90;
 const HOUSE_EDGE = 1 - RTP;
 const BETTING_DURATION = 8000;
 const CRASH_DURATION = 3000;
