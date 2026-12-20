@@ -6,7 +6,7 @@ const express = require('express');
 const serverless = require('serverless-http');
 const admin = require('firebase-admin');
 
-const RTP = 0.95;
+const RTP = 0.15;
 const HOUSE_EDGE = 1 - RTP;
 const BETTING_DURATION = 8000;
 const CRASH_DURATION = 3000;
@@ -115,13 +115,14 @@ async function handleState(uid, res) {
   const balance = userSnap.exists ? Number(userSnap.data().balance || 0) : 0;
   return res.json({ success:true, state, bets, bet:bets[0], balance, history });
 }
-async function handleBet(uid, body, res) {
+async function handleBet(uid, body, res, receivedAt) {
   const slot = Number(body.slot);
   if (![1,2].includes(slot)) throw err(400,'Choose betting panel 1 or 2.');
   const amount = cents(body.amount);
   if (!Number.isSafeInteger(amount) || amount < MIN_BET_CENTS || amount > MAX_BET_CENTS)
     throw err(400,'Bet must be between ৳10 and ৳1,000.');
-  const now = req.receivedAt || Date.now(), round = await getCurrentRound(now);
+  const requestAt = Number.isFinite(receivedAt) ? receivedAt : Date.now();
+  const now = requestAt, round = await getCurrentRound(now);
   if (body.roundId && body.roundId !== round.roundId) throw err(409,'Round changed. Please retry.');
   const betId = betIdFor(uid, round.roundId, slot);
   const userRef = db.collection('users').doc(uid), betRef = db.collection('aviatorBets').doc(betId);
@@ -129,7 +130,7 @@ async function handleBet(uid, body, res) {
     const stateRef = db.collection('aviatorState').doc('current');
     const stateSnap = await tx.get(stateRef);
     if (!stateSnap.exists || stateSnap.data().roundId !== round.roundId) throw err(409,'Round changed. Please retry.');
-    const s = stateSnap.data(), txNow = req.receivedAt || Date.now();
+    const s = stateSnap.data(), txNow = requestAt;
     // Server ingress time is authoritative. Firestore processing time must not
     // reject a bet that reached this server before the betting deadline.
     if (txNow >= s.bettingEndsAt) throw err(409,'Betting is closed. Next round is coming.');
@@ -152,10 +153,11 @@ async function handleBet(uid, body, res) {
   });
   return res.json({success:true,betId,slot,roundId:round.roundId,amount:taka(amount),balance:taka(result.newBalance)});
 }
-async function handleCashout(uid, body, res) {
+async function handleCashout(uid, body, res, receivedAt) {
   const slot = Number(body.slot);
   if (![1,2].includes(slot)) throw err(400,'Choose betting panel 1 or 2.');
-  const now = req.receivedAt || Date.now(), round = await getCurrentRound(now);
+  const requestAt = Number.isFinite(receivedAt) ? receivedAt : Date.now();
+  const now = requestAt, round = await getCurrentRound(now);
   if (body.roundId && body.roundId !== round.roundId) throw err(409,'Round has changed.');
   const betId = betIdFor(uid,round.roundId,slot);
   const betRef = db.collection('aviatorBets').doc(betId), userRef = db.collection('users').doc(uid);
@@ -163,7 +165,7 @@ async function handleCashout(uid, body, res) {
     const stateRef = db.collection('aviatorState').doc('current');
     const [stateSnap,userSnap,betSnap] = await Promise.all([tx.get(stateRef),tx.get(userRef),tx.get(betRef)]);
     if (!stateSnap.exists || stateSnap.data().roundId !== round.roundId) throw err(409,'Round changed. Refreshing game state.');
-    const s = stateSnap.data(), txNow = req.receivedAt || Date.now();
+    const s = stateSnap.data(), txNow = requestAt;
     // Cashout valuation uses when this request first reached our server, not
     // when Firestore finished its reads/transaction. Never trust client clocks.
     if (txNow < s.bettingEndsAt) throw err(409,'Flight has not started.');
@@ -189,8 +191,8 @@ app.post('*',auth,async(req,res)=>{
   try {
     const {action}=req.body||{};
     if(action==='state') return await handleState(req.uid,res);
-    if(action==='bet') return await handleBet(req.uid,req.body,res);
-    if(action==='cashout') return await handleCashout(req.uid,req.body,res);
+    if(action==='bet') return await handleBet(req.uid,req.body,res,req.receivedAt);
+    if(action==='cashout') return await handleCashout(req.uid,req.body,res,req.receivedAt);
     return res.status(400).json({success:false,error:'Unknown action'});
   } catch(e) {
     console.error('[aviator]',e);
