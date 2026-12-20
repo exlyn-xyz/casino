@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b19"><title>Aviator · BD win777</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="aviator.css">
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div class="av-shell">
+<header class="topbar">
+  <a class="brand" href="/" aria-label="BD win777 home"><span class="brand-mark">✦</span> BD<span>win777</span></a>
+  <div class="top-meta"><span class="live-dot"></span><span>LIVE ROUND</span><div class="wallet"><small>WALLET BALANCE</small><strong id="avBalance">Connecting…</strong></div></div>
+</header>
+<main class="main">
+  <div class="page-head"><div><div class="crumb">GAMES <i>/</i> CRASH <i>/</i> AVIATOR</div><h1>AVIATOR <span>✈</span></h1><p>Place your bets. Watch the flight. Cash out in time.</p></div><div class="fair-chip"><b>95%</b><span>THEORETICAL RTP</span><i></i><span>PROVABLY FAIR</span></div></div>
+  <section class="game-card" aria-label="Aviator game">
+    <div class="game-topline"><span><i class="live-dot"></i> ROUND IN PROGRESS</span><span id="avRoundLabel">ROUND —</span></div>
+    <div class="game-stage" id="avStage">
+      <canvas id="avCanvas" aria-label="Live plane flight animation"></canvas>
+      <div class="stage-overlay"><div id="avStatus" class="status-label">CONNECTING TO GAME</div><div id="avMultiplier" class="multiplier">1.00×</div><div id="avCrash" class="crash-label" hidden></div><div id="avBetOutcome" class="outcome" hidden></div></div>
+      <div class="stage-foot"><span>SERVER-SYNCED FLIGHT</span><span id="avSeedHash">SEED HASH: WAITING</span></div>
+    </div>
+    <div class="history-row"><div class="history-title">PREVIOUS FLIGHTS <small>LAST 20</small></div><div id="avHistory" class="history-list">Loading history…</div></div>
+  </section>
+  <section class="betting-section">
+    <div class="section-title"><div><span class="section-kicker">PLACE YOUR WAGER</span><h2>Betting panels</h2></div><span class="panel-note">Two independent bets · One flight</span></div>
+    <div class="panels">
+      <article class="bet-panel" data-slot="1">
+        <div class="panel-head"><span class="panel-index">01</span><div><h3>BET PANEL 1</h3><small>MAIN BET</small></div><span class="panel-state" id="avPanelState1">READY</span></div>
+        <label for="avBet1">BET AMOUNT <span>BDT (৳)</span></label>
+        <div class="amount-wrap"><span>৳</span><input id="avBet1" type="number" min="10" max="1000" step="1" value="50" inputmode="decimal"></div>
+        <div class="quick-row" data-quick="1"><button type="button" data-bet="1" data-amount="10">10</button><button type="button" data-bet="1" data-amount="50">50</button><button type="button" data-bet="1" data-amount="100">100</button><button type="button" data-bet="1" data-amount="500">500</button><button type="button" id="avHalf1">½</button><button type="button" id="avTwice1">2×</button><button type="button" id="avMax1">MAX</button></div>
+        <button type="button" class="bet-action bet-green" id="avAction1" disabled>CONNECTING…</button>
+        <div class="panel-result" id="avResult1">Waiting for next betting round</div>
+      </article>
+      <article class="bet-panel" data-slot="2">
+        <div class="panel-head"><span class="panel-index">02</span><div><h3>BET PANEL 2</h3><small>SECOND BET</small></div><span class="panel-state" id="avPanelState2">READY</span></div>
+        <label for="avBet2">BET AMOUNT <span>BDT (৳)</span></label>
+        <div class="amount-wrap"><span>৳</span><input id="avBet2" type="number" min="10" max="1000" step="1" value="100" inputmode="decimal"></div>
+        <div class="quick-row" data-quick="2"><button type="button" data-bet="2" data-amount="10">10</button><button type="button" data-bet="2" data-amount="50">50</button><button type="button" data-bet="2" data-amount="100">100</button><button type="button" data-bet="2" data-amount="500">500</button><button type="button" id="avHalf2">½</button><button type="button" id="avTwice2">2×</button><button type="button" id="avMax2">MAX</button></div>
+        <button type="button" class="bet-action bet-green" id="avAction2" disabled>CONNECTING…</button>
+        <div class="panel-result" id="avResult2">Waiting for next betting round</div>
+      </article>
+    </div>
+    <p class="global-message" id="avMessage" aria-live="polite">Connecting to secure game server…</p>
+  </section>
+  <section class="fair-info"><div class="fair-icon">✓</div><div><h3>Provably fair rounds</h3><p>A SHA-256 server-seed hash is published before each round. The server reveals the seed after the crash so the result can be independently verified. The 95% RTP is a theoretical long-run return, not a guarantee for an individual session.</p></div></section>
+  <footer>18+ only · Play responsibly. Set limits and never wager money you cannot afford to lose. <span>BD win777 · AVIATOR</span></footer>
+</main>
+</div>
+<script src="aviator.js"></script>
+</body></html>
