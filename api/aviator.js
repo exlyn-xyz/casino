@@ -38,6 +38,9 @@ function betIdFor(uid, roundId, slot) {
   return crypto.createHash('sha256').update(`${uid}:${roundId}:${slot}`).digest('hex').slice(0, 32);
 }
 async function auth(req, res, next) {
+  // Timestamp the action as soon as it reaches our server, before token checks
+  // and Firestore work. Database/transaction latency must not move a click later.
+  req.receivedAt = Date.now();
   const h = req.headers.authorization || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : '';
   if (!token) return res.status(401).json({ success:false, error:'Missing auth token' });
@@ -118,7 +121,7 @@ async function handleBet(uid, body, res) {
   const amount = cents(body.amount);
   if (!Number.isSafeInteger(amount) || amount < MIN_BET_CENTS || amount > MAX_BET_CENTS)
     throw err(400,'Bet must be between ৳10 and ৳1,000.');
-  const now = Date.now(), round = await getCurrentRound(now);
+  const now = req.receivedAt || Date.now(), round = await getCurrentRound(now);
   if (body.roundId && body.roundId !== round.roundId) throw err(409,'Round changed. Please retry.');
   const betId = betIdFor(uid, round.roundId, slot);
   const userRef = db.collection('users').doc(uid), betRef = db.collection('aviatorBets').doc(betId);
@@ -126,8 +129,9 @@ async function handleBet(uid, body, res) {
     const stateRef = db.collection('aviatorState').doc('current');
     const stateSnap = await tx.get(stateRef);
     if (!stateSnap.exists || stateSnap.data().roundId !== round.roundId) throw err(409,'Round changed. Please retry.');
-    const s = stateSnap.data(), txNow = Date.now();
-    // Server receipt time is authoritative. Client timestamps are deliberately ignored.
+    const s = stateSnap.data(), txNow = req.receivedAt || Date.now();
+    // Server ingress time is authoritative. Firestore processing time must not
+    // reject a bet that reached this server before the betting deadline.
     if (txNow >= s.bettingEndsAt) throw err(409,'Betting is closed. Next round is coming.');
     const [userSnap, existing] = await Promise.all([tx.get(userRef),tx.get(betRef)]);
     if (existing.exists) throw err(409,`Panel ${slot} already has a bet this round.`);
@@ -151,7 +155,7 @@ async function handleBet(uid, body, res) {
 async function handleCashout(uid, body, res) {
   const slot = Number(body.slot);
   if (![1,2].includes(slot)) throw err(400,'Choose betting panel 1 or 2.');
-  const now = Date.now(), round = await getCurrentRound(now);
+  const now = req.receivedAt || Date.now(), round = await getCurrentRound(now);
   if (body.roundId && body.roundId !== round.roundId) throw err(409,'Round has changed.');
   const betId = betIdFor(uid,round.roundId,slot);
   const betRef = db.collection('aviatorBets').doc(betId), userRef = db.collection('users').doc(uid);
@@ -159,8 +163,9 @@ async function handleCashout(uid, body, res) {
     const stateRef = db.collection('aviatorState').doc('current');
     const [stateSnap,userSnap,betSnap] = await Promise.all([tx.get(stateRef),tx.get(userRef),tx.get(betRef)]);
     if (!stateSnap.exists || stateSnap.data().roundId !== round.roundId) throw err(409,'Round changed. Refreshing game state.');
-    const s = stateSnap.data(), txNow = Date.now();
-    // No client-supplied time/grace: payout uses server receipt time only.
+    const s = stateSnap.data(), txNow = req.receivedAt || Date.now();
+    // Cashout valuation uses when this request first reached our server, not
+    // when Firestore finished its reads/transaction. Never trust client clocks.
     if (txNow < s.bettingEndsAt) throw err(409,'Flight has not started.');
     if (txNow >= s.crashAt) throw err(409,'Plane already crashed.');
     if (!userSnap.exists) throw err(404,'User profile not found.');
